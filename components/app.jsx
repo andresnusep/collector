@@ -586,6 +586,17 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     upsertProfileDebounced(profile);
   }, [profile, hydrated]);
 
+  // Denormalize the collection size onto the profile so the PUBLIC profile
+  // can show a records count — visitors can't read the records table (RLS is
+  // user-scoped), so the count has to live on the publicly-readable profile
+  // row. Updating profile.recordCount triggers the write-through above.
+  React.useEffect(() => {
+    if (!hydrated) return;
+    if (profile.recordCount !== records.length) {
+      setProfile(p => ({ ...p, recordCount: records.length }));
+    }
+  }, [records.length, hydrated]);
+
   // Write-through: records (diff upsert/delete)
   React.useEffect(() => {
     if (!hydrated) return;

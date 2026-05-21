@@ -146,6 +146,7 @@ function ProfileScreen({ profile, sets = [], gigs = [], records = [],
   return (
     <div style={{ maxWidth: 920, margin: '0 auto', padding: '8px 0 60px' }}>
       <ProfileHeader profile={profile} isOwner={isOwner}
+        recordsCount={records.length || profile.recordCount || 0}
         setsCount={visibleSets.length}
         gigsCount={visibleGigs.length}
         followerCount={followerCount}
@@ -182,7 +183,7 @@ function ProfileScreen({ profile, sets = [], gigs = [], records = [],
 
 // ─────────── Header ───────────
 
-function ProfileHeader({ profile, isOwner, setsCount, gigsCount,
+function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCount,
                          followerCount, followingCount, isFollowing, canFollow,
                          followBusy, onFollow, onShowFollowers, onShowFollowing,
                          onEdit, onShare }) {
@@ -347,10 +348,11 @@ function ProfileHeader({ profile, isOwner, setsCount, gigsCount,
 
       {/* Fact-sheet stat strip */}
       <div className="cs-profile-stats" style={{
-        display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)',
+        display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)',
         borderRadius: 14, overflow: 'hidden',
         background: 'var(--panel)', border: '1px solid var(--border)',
       }}>
+        <StatCell value={recordsCount} label="Records" />
         <StatCell value={setsCount} label="Sets" />
         <StatCell value={gigsCount} label="Gigs" />
         <StatCell value={followerCount} label="Followers"
