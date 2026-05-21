@@ -9,10 +9,11 @@ function CalendarView({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig }) {
   const [editing, setEditing] = React.useState(null); // null | { ...gig } (new or existing)
 
   const today = new Date().toISOString().slice(0, 10);
-  // Normalize status from playedAt — a manual override can still set it,
-  // but if absent we infer from the date.
+  // Status is always derived from the date so a gig moves itself from
+  // "upcoming" to "past" the moment its date rolls by — even if it was
+  // saved earlier with a stale status:'upcoming'. A dated gig in the past
+  // is past, full stop. Only undated gigs fall back to "upcoming".
   const inferStatus = (g) => {
-    if (g.status) return g.status;
     if (!g.playedAt) return 'upcoming';
     return g.playedAt < today ? 'played' : 'upcoming';
   };
