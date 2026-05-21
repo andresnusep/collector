@@ -314,8 +314,8 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                           fontFamily: 'JetBrains Mono, monospace', fontSize: 8, fontWeight: 700,
                           letterSpacing: 0.5, padding: '1px 6px', borderRadius: 999,
                           border: '1px solid color-mix(in oklab, var(--accent) 55%, transparent)',
-                          background: 'color-mix(in oklab, var(--accent) 10%, transparent)',
-                          color: 'var(--accent)', textTransform: 'uppercase',
+                          background: 'color-mix(in oklab, var(--accent) 16%, var(--panel))',
+                          color: 'var(--fg)', textTransform: 'uppercase',
                           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                           maxWidth: 130, display: 'inline-block', flexShrink: 0, lineHeight: 1.5,
                         }}>{label}</span>
