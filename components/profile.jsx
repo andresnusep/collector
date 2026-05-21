@@ -540,8 +540,10 @@ function ProfileCalendarPanel({ gigs, isOwner }) {
     );
   }
   const today = new Date().toISOString().slice(0, 10);
-  const status = (g) => g.status
-    || (g.playedAt && g.playedAt < today ? 'played' : 'upcoming');
+  // Derive status purely from the date so a gig moves to "past" the moment
+  // its date passes — a stale stored status:'upcoming' must not pin it to
+  // the top of the upcoming list (same fix as the workspace calendar).
+  const status = (g) => (g.playedAt && g.playedAt < today ? 'played' : 'upcoming');
   const upcoming = gigs.filter(g => status(g) === 'upcoming')
     .sort((a, b) => (a.playedAt || '￿').localeCompare(b.playedAt || '￿'));
   const past = gigs.filter(g => status(g) === 'played')

@@ -484,6 +484,15 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
         };
       }
 
+      // Stamp the collection size onto the profile at hydration so the public
+      // profile shows an accurate, per-DJ records count without waiting for a
+      // later reactive pass. (Visitors can't read the records table, so this
+      // denormalized count is the only number they can see.)
+      profileAfterMigration = {
+        ...profileAfterMigration,
+        recordCount: recordsAfterEnergyReset.length,
+      };
+
       setProfile(profileAfterMigration);
       setRecords(recordsAfterEnergyReset);
       setSavedSets(cleanedSets);
