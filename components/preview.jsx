@@ -195,3 +195,97 @@ function clearPreviewCache(prefix) {
 }
 
 window.iTunesPreview = { getPreview, getPreviewDuration, clearPreviewCache };
+
+// ─────────────────────────────────────────────────────────────────────────
+// PreviewPlayButton — a small self-contained play/stop control usable in any
+// track row (saved sets, set builder, etc.). It prefers an uploaded audio
+// file (AudioStore) and falls back to the iTunes 30s preview. A single shared
+// <audio> element is reused across every button, so starting one stops any
+// other that's playing — no overlapping previews.
+// ─────────────────────────────────────────────────────────────────────────
+let __csSharedAudio = null;
+function sharedAudio() {
+  if (!__csSharedAudio) __csSharedAudio = new Audio();
+  return __csSharedAudio;
+}
+
+function PreviewPlayButton({ trackKey, artist, title, size = 26 }) {
+  // idle | loading | playing | unavailable
+  const [status, setStatus] = React.useState('idle');
+  const statusRef = React.useRef(status);
+  statusRef.current = status;
+
+  // When another button announces it's starting, reset ourselves to idle.
+  React.useEffect(() => {
+    const onOther = (e) => {
+      if (e.detail?.key !== trackKey && (statusRef.current === 'playing' || statusRef.current === 'loading')) {
+        setStatus('idle');
+      }
+    };
+    window.addEventListener('cs-preview-play', onOther);
+    return () => window.removeEventListener('cs-preview-play', onOther);
+  }, [trackKey]);
+
+  // Stop playback if this row unmounts mid-play.
+  React.useEffect(() => () => {
+    if (statusRef.current === 'playing') { try { sharedAudio().pause(); } catch {} }
+  }, []);
+
+  const stop = () => {
+    try { sharedAudio().pause(); } catch {}
+    setStatus('idle');
+  };
+
+  const start = async () => {
+    setStatus('loading');
+    // Tell every other button to stand down.
+    window.dispatchEvent(new CustomEvent('cs-preview-play', { detail: { key: trackKey } }));
+    let src = null;
+    try { if (window.AudioStore) src = await window.AudioStore.getUrl(trackKey); } catch {}
+    if (!src && window.iTunesPreview) {
+      try { src = await window.iTunesPreview.getPreview(trackKey, artist, title); } catch {}
+    }
+    // A newer click may have superseded us while awaiting — bail if so.
+    if (statusRef.current !== 'loading') return;
+    if (!src) { setStatus('unavailable'); return; }
+    const a = sharedAudio();
+    a.src = src;
+    a.onended = () => { if (statusRef.current === 'playing') setStatus('idle'); };
+    try { await a.play(); setStatus('playing'); }
+    catch { setStatus('unavailable'); }
+  };
+
+  const onClick = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (status === 'playing' || status === 'loading') stop();
+    else start();
+  };
+
+  const isPlaying = status === 'playing';
+  const isLoading = status === 'loading';
+  const unavailable = status === 'unavailable';
+
+  return (
+    <button
+      onClick={onClick}
+      onMouseDown={(e) => e.stopPropagation()}
+      draggable={false}
+      title={unavailable ? 'No preview available' : (isPlaying ? 'Stop' : 'Play 30s preview')}
+      style={{
+        width: size, height: size, borderRadius: '50%', flexShrink: 0,
+        border: '1px solid ' + (isPlaying ? 'var(--accent)' : 'var(--border)'),
+        background: isPlaying ? 'var(--accent)' : 'transparent',
+        color: isPlaying ? 'var(--on-accent)' : (unavailable ? 'var(--dim)' : 'var(--fg)'),
+        cursor: unavailable ? 'default' : 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: Math.round(size * 0.42), lineHeight: 1, padding: 0,
+        opacity: unavailable ? 0.4 : 1,
+        transition: 'background 0.12s, border-color 0.12s',
+      }}>
+      {isLoading ? '…' : isPlaying ? '■' : unavailable ? '∅' : '▶'}
+    </button>
+  );
+}
+
+window.PreviewPlayButton = PreviewPlayButton;

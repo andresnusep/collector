@@ -485,6 +485,13 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
         <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
           title={record.title} artist={record.artist} size={40}
           style={{ width: 40, height: 40, borderRadius: 3 }} />
+        {window.PreviewPlayButton && (
+          <window.PreviewPlayButton
+            trackKey={resolved.tid}
+            artist={record.artist}
+            title={track.title || record.title}
+            size={26} />
+        )}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden',
             textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.title}</div>
