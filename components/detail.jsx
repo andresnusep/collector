@@ -300,6 +300,27 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                         background: 'var(--accent)', color: 'var(--on-accent)',
                       }}>MP3</span>
                     )}
+                    {/* Saved-set membership pill. Distinct from the live-builder
+                        tint (whole-row accent + ✓): an outlined accent pill that
+                        names the set, or "IN N SETS" when a track lives in
+                        several. Hover lists them all. */}
+                    {(() => {
+                      const inSets = (savedSets || []).filter(s => (s.trackIds || []).includes(tid));
+                      if (!inSets.length) return null;
+                      const names = inSets.map(s => s.name || 'Untitled set');
+                      const label = inSets.length === 1 ? names[0] : `In ${inSets.length} sets`;
+                      return (
+                        <span title={names.join(', ')} style={{
+                          fontFamily: 'JetBrains Mono, monospace', fontSize: 8, fontWeight: 700,
+                          letterSpacing: 0.5, padding: '1px 6px', borderRadius: 999,
+                          border: '1px solid color-mix(in oklab, var(--accent) 55%, transparent)',
+                          background: 'color-mix(in oklab, var(--accent) 10%, transparent)',
+                          color: 'var(--accent)', textTransform: 'uppercase',
+                          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                          maxWidth: 130, display: 'inline-block', flexShrink: 0, lineHeight: 1.5,
+                        }}>{label}</span>
+                      );
+                    })()}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Waveform seed={i * 37 + record.cover.hue} height={16} width={200}
