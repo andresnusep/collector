@@ -83,18 +83,32 @@ const ALT_VERSION_WORDS = [
   'nightcore', 'slowed', 'sped up', 'reverb', 'mariachi version',
 ];
 
+// Compilation / split-artist markers. On these records record.artist isn't
+// the performer of any given track, so the hard artist gate must NOT apply —
+// otherwise every preview on a comp gets rejected. We fall back to a
+// title-led match instead.
+const COMPILATION_ARTISTS = [
+  'various', 'various artists', 'va', 'v/a', 'v.a.', 'compilation',
+  'soundtrack', 'ost', 'original soundtrack', 'mixtape', 'unknown artist',
+];
+
 function scoreResult(r, wantArtist, wantTitle) {
   if (!r.previewUrl) return -Infinity; // no preview → useless
   const artistSim = similarity(r.artistName || '', wantArtist);
   const titleSim = similarity(r.trackName || '', wantTitle);
+  const isComp = COMPILATION_ARTISTS.includes(normalize(wantArtist));
   // Hard artist gate: a tribute/cover act that name-checks the real
   // artist in the album title can match the search query exactly while
   // having an entirely different artistName. Without this gate, a
   // "Doom Tribute Band" version of an MF Doom track sails through on
-  // title alone.
-  if (artistSim < 0.5) return -Infinity;
+  // title alone. Skipped for compilations, where the album artist is
+  // generic ("Various Artists") and the title is all we can trust.
+  if (!isComp && artistSim < 0.5) return -Infinity;
   // Artist match matters more than title match (wrong artist = wrong song).
-  let score = artistSim * 65 + titleSim * 35;
+  // On a compilation, lean almost entirely on the title.
+  let score = isComp
+    ? titleSim * 90 + artistSim * 10
+    : artistSim * 65 + titleSim * 35;
   const foundName = (r.trackName || '').toLowerCase();
   const foundCollection = (r.collectionName || '').toLowerCase();
   const wantName = String(wantTitle).toLowerCase();
@@ -119,7 +133,10 @@ function scoreResult(r, wantArtist, wantTitle) {
 async function fetchPreviewMeta(artist, title) {
   if (!artist || !title) return { url: null, durationMs: null };
   const cleanTitle = String(title).replace(/\s*\([^)]*\)/g, '').trim();
-  const term = `${artist} ${cleanTitle}`.trim();
+  // For compilations the album artist ("Various Artists") would pollute the
+  // search — drop it and search by title alone.
+  const isComp = COMPILATION_ARTISTS.includes(normalize(artist));
+  const term = (isComp ? cleanTitle : `${artist} ${cleanTitle}`).trim();
   const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=10`;
   try {
     const res = await fetch(url);
