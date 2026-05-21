@@ -424,8 +424,22 @@ function Root() {
     Storage.prototype.__origDel = origDel;
     const keys = ['cs-set', 'cs-records', 'cs-crates', 'cs-saved-sets',
       'cs-current-name', 'cs-profile'];
+    // Quota-safe writer. A full localStorage (Safari caps at ~5MB) would
+    // otherwise throw QuotaExceededError out of a render effect and crash the
+    // whole app into the ErrorBoundary ("The quota has been exceeded"). We
+    // first drop the disposable iTunes preview cache to free space and retry;
+    // if it still won't fit we swallow the error — a stale cache beats a
+    // dead app.
+    const safeSet = (k, v) => {
+      try { origSet(k, v); return; }
+      catch (err) {
+        try { origDel('cs-itunes-cache'); } catch {}
+        try { origSet(k, v); return; }
+        catch (err2) { console.warn('[storage] quota exceeded, write dropped:', k); }
+      }
+    };
     localStorage.getItem = (k) => keys.includes(k) ? origGet(ns + k) : origGet(k);
-    localStorage.setItem = (k, v) => keys.includes(k) ? origSet(ns + k, v) : origSet(k, v);
+    localStorage.setItem = (k, v) => keys.includes(k) ? safeSet(ns + k, v) : safeSet(k, v);
     localStorage.removeItem = (k) => keys.includes(k) ? origDel(ns + k) : origDel(k);
     // One-time migration: if the namespaced slot is empty but legacy un-prefixed
     // data exists, copy it over so existing users don't lose their collection.

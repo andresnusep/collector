@@ -1239,9 +1239,33 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
   const onPhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2_000_000) { alert('Please choose an image under 2 MB.'); return; }
+    if (file.size > 8_000_000) { alert('Please choose an image under 8 MB.'); return; }
+    // Downscale + re-encode before storing. A raw phone photo is multiple MB
+    // of base64 — far too big for localStorage (Safari ~5MB) and wasteful in
+    // the profile JSONB. Cap the long edge at 512px and encode JPEG q0.82,
+    // which lands around 40–120 KB regardless of source size.
     const reader = new FileReader();
-    reader.onload = () => update({ photo: reader.result });
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 512;
+        const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          update({ photo: canvas.toDataURL('image/jpeg', 0.82) });
+        } catch {
+          // Tainted canvas / decode failure — fall back to the raw data URL.
+          update({ photo: reader.result });
+        }
+      };
+      img.onerror = () => update({ photo: reader.result });
+      img.src = reader.result;
+    };
     reader.readAsDataURL(file);
   };
   const addGenre = () => {
