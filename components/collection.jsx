@@ -54,9 +54,13 @@ function GridCard({ record, onSelect, onAddToSet, inSet, density, showOverlays }
             <BpmBadge bpm={record.bpm} size={11} />
           </div>
         )}
-        {/* add button on hover */}
+        {/* Open-album button on hover. Opens the album view so the user can
+            pick individual tracks, rather than dumping the whole album into
+            the set. The accent fill / check still flags albums that already
+            have at least one track in the set. */}
         <button
-          onClick={(e) => { e.stopPropagation(); onAddToSet(record); }}
+          onClick={(e) => { e.stopPropagation(); onSelect(record); }}
+          title={inSet ? 'Open album — some tracks already in set' : 'Open album to pick tracks'}
           style={{
             position: 'absolute', bottom: 8, right: 8, zIndex: 2,
             width: 32, height: 32, borderRadius: 16,
@@ -147,7 +151,8 @@ function CollectionList({ records, onSelect, onAddToSet, inSet, density, showOve
             <div><EnergyDots level={r.energy} size={4} /></div>
             <div>
               <button
-                onClick={(e) => { e.stopPropagation(); onAddToSet(r); }}
+                onClick={(e) => { e.stopPropagation(); onSelect(r); }}
+                title={added ? 'Open album — some tracks already in set' : 'Open album to pick tracks'}
                 style={{
                   width: 28, height: 28, borderRadius: 14, border: 'none',
                   background: added ? 'var(--accent)' : 'var(--border)',
@@ -233,7 +238,8 @@ function CrateRow({ genre, records, onSelect, onAddToSet, inSet, showOverlays })
                 </div>
               )}
               <button
-                onClick={(e) => { e.stopPropagation(); onAddToSet(r); }}
+                onClick={(e) => { e.stopPropagation(); onSelect(r); }}
+                title={inSet(r.id) ? 'Open album — some tracks already in set' : 'Open album to pick tracks'}
                 style={{
                   position: 'absolute', bottom: 8, right: 8,
                   width: 30, height: 30, borderRadius: 15,
