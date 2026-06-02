@@ -156,7 +156,13 @@ async function fetchPreviewMeta(artist, title) {
     const hit = scored[0].r;
     const durationMs = typeof hit.trackTimeMillis === 'number' && hit.trackTimeMillis > 0
       ? hit.trackTimeMillis : null;
-    return { url: hit.previewUrl || null, durationMs };
+    // iTunes returns previewUrl as http:// by default. Force https:// so
+    // playing a preview from a secure page doesn't trigger mixed-content
+    // warnings / blocks. The Apple CDN supports both schemes identically.
+    const safeUrl = hit.previewUrl
+      ? hit.previewUrl.replace(/^http:\/\//i, 'https://')
+      : null;
+    return { url: safeUrl, durationMs };
   } catch { return { url: null, durationMs: null }; }
 }
 

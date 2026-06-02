@@ -1,12 +1,15 @@
 // Record cover — uses `imageUrl` (e.g. Discogs) when provided, else procedural SVG
 function RecordCover({ hue = 30, shape = 'stripes', title = '', artist = '', size = 220, style = {}, imageUrl = null }) {
   if (imageUrl) {
+    // Force https:// so old Discogs URLs cached as http:// don't trip the
+    // mixed-content warning on browsers that flag the whole page.
+    const safeImg = String(imageUrl).replace(/^http:\/\//i, 'https://');
     return (
       <div style={{
         width: size, height: size, position: 'relative', overflow: 'hidden',
         flexShrink: 0, background: '#0E0C0A', ...style,
       }}>
-        <img src={imageUrl} alt={`${artist} — ${title}`} referrerPolicy="no-referrer"
+        <img src={safeImg} alt={`${artist} — ${title}`} referrerPolicy="no-referrer"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         <div style={{
           position: 'absolute', inset: 0,
