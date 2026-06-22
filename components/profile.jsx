@@ -3,6 +3,11 @@
 // and the public /#u/{user_id} route (isOwner=false, public-only content,
 // reachable signed-out via the RLS policies set up in Phase 1).
 
+// Owner-only mode: only the owner's public-profile slug resolves; any other
+// slug or the legacy hash route lands on the maintenance screen so visitors
+// can't trigger Supabase reads. Update this when the owner changes their slug.
+const OWNER_SLUG = 'andres';
+
 const DEFAULT_PROFILE = {
   id: 'me',
   name: '',
@@ -1081,7 +1086,14 @@ function PublicProfilePage({ userId: initialUserId, slug, viewerSession, onExit 
   const viewerId = viewerSession?.user?.id || null;
   const follow = useFollowData(resolvedUserId, viewerId);
 
+  // Owner-only short-circuit: when the requested slug isn't the owner's (or
+  // when someone hits the legacy hash route /#u/{anything}), we never touch
+  // Supabase at all — just render the maintenance screen. Saves egress and
+  // keeps unauthenticated visitors locked out.
+  const isOwnerRoute = !!slug && slug.toLowerCase() === OWNER_SLUG.toLowerCase();
+
   React.useEffect(() => {
+    if (!isOwnerRoute) { setLoading(false); setNotFound(false); return; }
     let cancelled = false;
     setLoading(true); setNotFound(false);
     setResolvedUserId(initialUserId || null);
@@ -1112,7 +1124,15 @@ function PublicProfilePage({ userId: initialUserId, slug, viewerSession, onExit 
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [initialUserId, slug]);
+  }, [initialUserId, slug, isOwnerRoute]);
+
+  // Non-owner public routes get the maintenance screen with no Supabase
+  // calls behind it.
+  if (!isOwnerRoute) {
+    return window.MaintenanceScreen
+      ? <div className="app dark"><window.MaintenanceScreen /></div>
+      : null;
+  }
 
   return (
     <div style={{

@@ -356,7 +356,25 @@ function useHashRoute() {
 // dashboard (Settings → General → Pause) — that blocks any direct API hits
 // too, not just traffic from this front-end.
 // ─────────────────────────────────────────────────────────────────────────
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = false;
+// Owner-only mode. With Supabase on free tier we restrict access to a single
+// account so quota stays predictable. Anyone else who signs in lands on the
+// "Back soon" screen and gets signed out immediately. Lowercase comparison so
+// capitalization in the email field doesn't lock the owner out.
+const OWNER_EMAIL = 'andresnusep@gmail.com';
+
+// Shown to anyone who signs in with an email that isn't the owner's. We
+// reuse the maintenance copy and silently sign them out so their session
+// doesn't keep refreshing tokens in the background.
+function NonOwnerScreen() {
+  React.useEffect(() => { try { signOut(); } catch {} }, []);
+  return <MaintenanceScreen />;
+}
+
+// Expose so the public-profile route (defined in profile.jsx) can render the
+// same "Back soon" screen when a non-owner slug is requested, without
+// duplicating the markup.
+window.MaintenanceScreen = MaintenanceScreen;
 
 function MaintenanceScreen() {
   return (
@@ -508,6 +526,18 @@ function Root() {
   }
   if (!session) {
     return <SignInScreen tweaks={tweaks} />;
+  }
+
+  // Owner gate — anyone who isn't the configured owner sees the maintenance
+  // screen and gets signed out immediately so we don't pay for their auth
+  // refreshes or any accidental fetches. Owner passes through unchanged.
+  const sessionEmail = (session.user.email || '').toLowerCase();
+  if (sessionEmail !== OWNER_EMAIL.toLowerCase()) {
+    return (
+      <div className={`app ${tweaks.theme}`}>
+        <NonOwnerScreen />
+      </div>
+    );
   }
 
   return (
