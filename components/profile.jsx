@@ -6,7 +6,7 @@
 // Owner-only mode: only the owner's public-profile slug resolves; any other
 // slug or the legacy hash route lands on the maintenance screen so visitors
 // can't trigger Supabase reads. Update this when the owner changes their slug.
-const OWNER_SLUG = 'andres';
+const OWNER_SLUG = 'macthenarco';
 
 const DEFAULT_PROFILE = {
   id: 'me',
