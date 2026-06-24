@@ -14,11 +14,38 @@ class ErrorBoundary extends React.Component {
     // Surface to the console so the user can copy-paste a stack into a bug
     // report. We don't ship a remote error sink yet — that's a Bucket-4 item.
     console.error('[ErrorBoundary]', error, info && info.componentStack);
+    // Self-heal: if the error came from localStorage being full ("The quota
+    // has been exceeded"), drop the disposable caches immediately so the
+    // next try has room to write. The user still sees the screen — but the
+    // Try again / Reload buttons will succeed instead of looping.
+    const msg = String(error && error.message || error).toLowerCase();
+    if (msg.includes('quota') || msg.includes('exceeded')) {
+      try {
+        localStorage.removeItem('cs-itunes-cache');
+        localStorage.removeItem('cs-itunes-cache-v');
+      } catch {}
+    }
   }
   reset = () => {
     this.setState({ error: null });
   };
   reload = () => {
+    try { window.location.reload(); } catch {}
+  };
+  // Nuke localStorage and reload. Last-resort recovery for a wedged session.
+  // Cloud sync repopulates the collection / sets / gigs on next hydration, so
+  // no real data is lost — only the local cache.
+  reset_storage = () => {
+    if (!window.confirm('Clear local cache and reload? Your cloud data is safe.')) return;
+    try {
+      const keep = new Set(['cs-discogs-token', 'cs-discogs-user']);
+      const toDrop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && !keep.has(k)) toDrop.push(k);
+      }
+      toDrop.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    } catch {}
     try { window.location.reload(); } catch {}
   };
   render() {
@@ -48,10 +75,14 @@ class ErrorBoundary extends React.Component {
             border: '1px solid rgba(244,239,230,0.1)',
             marginBottom: 18,
           }}>{msg}</div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button onClick={this.reset} style={btnSecondary}>Try again</button>
             <button onClick={this.reload} style={btnPrimary}>Reload app</button>
           </div>
+          <button onClick={this.reset_storage} style={{
+            ...btnSecondary, marginTop: 14, borderColor: 'transparent',
+            color: 'rgba(244,239,230,0.45)', fontSize: 10,
+          }}>Clear local cache & reload</button>
         </div>
       </div>
     );
