@@ -170,7 +170,7 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
       )}
       {tab === 'sync' && (
         <MobileSync bpms={deckBpms} setBpms={setDeckBpms}
-          accent={accent} fg={fg} border={border} />
+          accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
       )}
       {tab === 'calendar' && (
         <MobileCalendar gigs={gigs || []} savedSets={savedSets || []}
@@ -198,7 +198,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
           }} style={{
             flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
             padding: '6px 0', background: 'transparent', border: 'none',
-            color: tab === t.id ? accent : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
+            // Accent yellow is unreadable as text on the light background
+            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
             cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <div style={{
