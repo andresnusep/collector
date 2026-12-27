@@ -214,7 +214,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   const handleDiscogsImport = (imported) => {
     setRecords(cur => {
       const byId = new Map(cur.map(r => [r.id, r]));
-      for (const r of imported) byId.set(r.id, { ...byId.get(r.id), ...r });
+      for (const r of imported) byId.set(r.id, window.mergeImportedRecord(byId.get(r.id), r));
       return Array.from(byId.values());
     });
   };
@@ -845,6 +845,22 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   React.useEffect(() => { localStorage.setItem('cs-sort', sortBy); }, [sortBy]);
   const sortedFiltered = sortRecords(filtered, sortBy);
 
+  const discogsSync = window.useDiscogsSync({ records, ready: hydrated, onImport: handleDiscogsImport });
+
+  // Shared by the phone and desktop layouts.
+  const recordModals = (
+    <>
+      <DiscogsImportModal open={importOpen}
+        existingRecords={records}
+        onClose={() => setImportOpen(false)}
+        onImport={handleDiscogsImport} />
+
+      <RecordFormModal open={formOpen} initial={editing}
+        onClose={() => setFormOpen(false)}
+        onSave={saveRecord} onDelete={deleteRecord} />
+    </>
+  );
+
   if (isPhone) {
     return (
       <div className={`app ${tweaks.theme}`} style={{
@@ -865,7 +881,13 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           onCreateSetWithTrack={createSetWithTrack}
           profile={profile} setProfile={setProfile}
           user={user} onSignOut={onSignOut}
+          discogsSync={discogsSync}
+          onOpenImport={() => setImportOpen(true)}
+          onAddRecord={openNewRecord} onEditRecord={openEditRecord}
+          onRefreshDiscogs={refreshDiscogsRecord}
+          onRefreshAlbumBpms={refreshAlbumBpms}
           darkMode={tweaks.theme === 'dark'} accent={ACCENTS[tweaks.accent] || tweaks.accent} />
+        {recordModals}
       </div>
     );
   }
@@ -1066,14 +1088,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
         })()}
       </div>
 
-      <DiscogsImportModal open={importOpen}
-        existingRecords={records}
-        onClose={() => setImportOpen(false)}
-        onImport={handleDiscogsImport} />
-
-      <RecordFormModal open={formOpen} initial={editing}
-        onClose={() => setFormOpen(false)}
-        onSave={saveRecord} onDelete={deleteRecord} />
+      {recordModals}
 
       <AnalyzeModal open={analyzeOpen} records={records}
         onClose={() => setAnalyzeOpen(false)}

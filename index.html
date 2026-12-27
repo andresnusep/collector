@@ -223,6 +223,15 @@
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 99;
   }
+
+  /* Add / edit / import forms on phones. 16px stops iOS zooming on focus. */
+  @media (max-width: 640px) {
+    .cs-form { padding: 18px !important; }
+    .cs-form input:not([type="checkbox"]), .cs-form select, .cs-form textarea { font-size: 16px !important; }
+    .cs-form .cs-track-row { grid-template-columns: 48px 1fr 1fr 1fr 28px !important; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .cs-form .cs-track-row > :nth-child(2) { grid-column: 2 / -1; }
+    .cs-form .cs-track-row > :nth-child(3) { grid-column: 2; }
+  }
 </style>
 </head>
 <body>

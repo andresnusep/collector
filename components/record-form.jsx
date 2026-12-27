@@ -73,7 +73,7 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: 20,
     }}>
-      <div onClick={(e) => e.stopPropagation()} style={{
+      <div className="cs-form" onClick={(e) => e.stopPropagation()} style={{
         width: 640, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto',
         background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 12,
         padding: 24, color: 'var(--fg)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)',
@@ -159,7 +159,7 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {draft.tracks.map((t, i) => (
-            <div key={i} style={{
+            <div key={i} className="cs-track-row" style={{
               display: 'grid', gridTemplateColumns: '50px 1fr 80px 70px 70px 28px',
               gap: 6, alignItems: 'center',
             }}>

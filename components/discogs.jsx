@@ -33,14 +33,15 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
     localStorage.setItem('cs-discogs-token', token.trim());
     setBusy(true);
     try {
-      const records = await fetchDiscogsCollection(username.trim(), token.trim(),
+      const result = await fetchDiscogsCollection(username.trim(), token.trim(),
         (page, total, imported, tracksDone, tracksTotal, skipped) =>
           setProgress({ page, total, imported,
             skipped: skipped || 0,
             tracksDone: tracksDone || 0, tracksTotal: tracksTotal || 0 }),
-        { existingIds: refetchAll ? new Set() : existingIds });
-      onImport(records);
-      setDone({ count: records.length, skipped: progress.skipped });
+        { existingIds, refetchAll });
+      onImport(result.records);
+      setDone({ count: result.records.length, skipped: result.skipped });
+      if (result.incomplete) setError('Lost the connection to Discogs partway. Import again to get the rest.');
     } catch (e) {
       setError(e.message || 'Import failed.');
     } finally {
@@ -58,7 +59,7 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
       <style>{`
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
       `}</style>
-      <div onClick={(e) => e.stopPropagation()} style={{
+      <div className="cs-form" onClick={(e) => e.stopPropagation()} style={{
         width: 460, maxWidth: '92vw', background: 'var(--panel)',
         border: '1px solid var(--border)', borderRadius: 12, padding: 24,
         color: 'var(--fg)', fontFamily: 'inherit',
@@ -148,8 +149,8 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
             border: '1px solid var(--accent)', fontSize: 13, color: 'var(--fg)',
           }}>
             {done.count === 0
-              ? <>No new records to import — your collection is up to date.</>
-              : <>Imported <b>{done.count}</b> new records with full tracklists.</>}
+              ? <>No records imported.</>
+              : <>Imported <b>{done.count}</b> records with full tracklists.</>}
             {done.skipped > 0 && (
               <div style={{ marginTop: 4, fontSize: 12, color: 'var(--dim)' }}>
                 {done.skipped} already-imported records left untouched. Use the
@@ -205,19 +206,24 @@ const secondaryBtnStyle = {
 
 // ─────────── API ───────────
 
+// Options:
+//   existingIds  Set of discogsIds already in the library.
+//   refetchAll   Also re-fetch the ones already in the library.
+//   since        Only consider releases added on Discogs after this time (ms).
+//                Used by the automatic check, so records deleted here on
+//                purpose don't keep coming back.
+// Returns { records, skipped, incomplete }. New records are fetched oldest
+// first and the run stops at the first failure, so a dropped connection
+// leaves nothing half-imported and the next run picks up where this ended.
 async function fetchDiscogsCollection(username, token, onProgress, opts = {}) {
-  const headers = {
-    'Authorization': `Discogs token=${token}`,
-    'User-Agent': 'CollectorStudio/0.4',
-  };
-  const perPage = 100;
-  let page = 1, totalPages = 1;
-  const all = [];
-  const existingIds = opts.existingIds instanceof Set ? opts.existingIds : new Set();
+  const headers = { 'Authorization': `Discogs token=${token}` };
+  const { existingIds = new Set(), refetchAll = false, since = 0 } = opts;
+  const byId = new Map();
 
-  // Step 1: paginate the collection for basic_information
-  while (page <= totalPages) {
-    const url = `https://api.discogs.com/users/${encodeURIComponent(username)}/collection/folders/0/releases?per_page=${perPage}&page=${page}`;
+  // Step 1: paginate the collection, newest first, for basic_information
+  let page = 1, totalPages = 1, reachedOld = false;
+  while (page <= totalPages && !reachedOld) {
+    const url = `https://api.discogs.com/users/${encodeURIComponent(username)}/collection/folders/0/releases?per_page=100&page=${page}&sort=added&sort_order=desc`;
     const res = await fetchWithRetry(url, { headers });
     if (!res.ok) {
       if (res.status === 401) throw new Error('Invalid token.');
@@ -228,21 +234,28 @@ async function fetchDiscogsCollection(username, token, onProgress, opts = {}) {
     totalPages = data.pagination?.pages || 1;
     for (const rel of data.releases || []) {
       const mapped = mapDiscogsRelease(rel);
-      if (mapped) all.push(mapped);
+      if (!mapped) continue;
+      if (since && mapped.addedAt <= since) { reachedOld = true; continue; }
+      if (!byId.has(mapped.discogsId)) byId.set(mapped.discogsId, mapped);
     }
-    onProgress?.(page, totalPages, all.length, 0, all.length, 0);
+    onProgress?.(page, totalPages, byId.size, 0, byId.size, 0);
     page++;
   }
+  const all = [...byId.values()].sort((a, b) => a.addedAt - b.addedAt);
 
-  // Smart-import skip: drop releases already in the local collection before
-  // the slow tracklist fetch. `existingIds` is empty when the user ticks
-  // "Re-fetch all" in the modal, so the original full-import behavior is preserved.
-  const skipped = all.filter(r => existingIds.has(r.discogsId)).length;
-  const toFetch = existingIds.size > 0
-    ? all.filter(r => !existingIds.has(r.discogsId))
-    : all;
+  // Step 2: some "new" records may already be in the cloud but not loaded on
+  // this device. Take the cloud copy: importing them again would overwrite
+  // their BPM, keys, ratings and notes.
+  const unknown = all.filter(r => !existingIds.has(r.discogsId));
+  const fromCloud = unknown.length
+    ? await window.Sync.fetchRecordsByIds(unknown.map(r => r.id)) : [];
+  const cloudIds = new Set(fromCloud.map(r => r.id));
+  const toFetch = (refetchAll ? all : unknown).filter(r => !cloudIds.has(r.id));
+  const skipped = all.length - toFetch.length - fromCloud.length;
 
-  // Step 2: fetch full tracklist per release (throttled for 60 req/min limit)
+  // Step 3: fetch full tracklist per release (throttled for 60 req/min limit)
+  const fetched = [];
+  let incomplete = false;
   for (let i = 0; i < toFetch.length; i++) {
     const rec = toFetch[i];
     try {
@@ -253,16 +266,120 @@ async function fetchDiscogsCollection(username, token, onProgress, opts = {}) {
         if (tracks.length) rec.tracks = tracks;
         if (full.notes) rec.notes = full.notes;
         if (full.styles?.length && rec.genre === 'Unknown') rec.genre = full.styles[0];
+      } else if (res.status !== 404) { // 404 = gone from Discogs; keep basic info
+        incomplete = true; break;
       }
-    } catch (e) { /* skip failed track fetch, keep basic info */ }
+    } catch { incomplete = true; break; }
+    fetched.push(rec);
     onProgress?.(totalPages, totalPages, toFetch.length, i + 1, toFetch.length, skipped);
     // Throttle: ~1.1s between calls keeps us under 60/min
     if (i < toFetch.length - 1) await new Promise(r => setTimeout(r, 1100));
   }
 
-  // Only return new records to be merged upstream — existing ones are
-  // untouched by the import path (use the per-album refresh to update them).
-  return toFetch;
+  return { records: [...fromCloud, ...fetched], skipped, incomplete };
+}
+
+// Merge a freshly imported record over one already in the library. Discogs
+// wins for catalogue data; everything the user (or the BPM lookup) filled in
+// stays.
+function mergeImportedRecord(existing, incoming) {
+  if (!existing) return incoming;
+  const old = existing.tracks || [];
+  // A lone track named after the release is the "no tracklist" placeholder.
+  const placeholder = incoming.tracks.length === 1
+    && incoming.tracks[0].title === incoming.title && old.length > 0;
+  return {
+    ...incoming,
+    ...existing,
+    artist: incoming.artist, title: incoming.title,
+    year: incoming.year || existing.year,
+    label: incoming.label || existing.label,
+    catalog: incoming.catalog || existing.catalog,
+    genre: incoming.genre !== 'Unknown' ? incoming.genre : existing.genre,
+    cover: { ...existing.cover, image: incoming.cover?.image || existing.cover?.image || null },
+    notes: existing.notes || incoming.notes || '',
+    tracks: placeholder ? old : incoming.tracks.map((t, i) => {
+      const prev = old[i];
+      return prev ? { ...t, ...prev, n: t.n, title: t.title,
+        len: t.len !== '0:00' ? t.len : prev.len } : t;
+    }),
+  };
+}
+
+// ─────────── Library sync ───────────
+
+const DISCOGS_CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
+const DISCOGS_RETRY_MS = 60 * 60 * 1000;
+
+// Pulls new records from Discogs: on demand via sync(), and by itself about
+// once a day while the app is open or when it's brought back to the front.
+function useDiscogsSync({ records, ready, onImport }) {
+  const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState('');
+  const [lastAt, setLastAt] = React.useState(() =>
+    Number(localStorage.getItem('cs-discogs-synced-at')) || 0);
+  const latest = React.useRef({});
+  latest.current = { records, onImport };
+  const running = React.useRef(false);
+  const lastTry = React.useRef(0);
+
+  const sync = React.useCallback(async ({ auto = false } = {}) => {
+    const username = localStorage.getItem('cs-discogs-user');
+    const token = localStorage.getItem('cs-discogs-token');
+    if (!username || !token || running.current) return;
+    const recs = latest.current.records;
+    const syncedAt = Number(localStorage.getItem('cs-discogs-synced-at')) || 0;
+    const since = recs.reduce((max, r) =>
+      r.discogsId != null ? Math.max(max, r.addedAt || 0) : max, syncedAt);
+    if (auto && !since) return; // never imported: leave the first run to the user
+    running.current = true;
+    lastTry.current = Date.now();
+    const startedAt = Date.now();
+    setBusy(true); setMessage('Checking Discogs…');
+    try {
+      const result = await fetchDiscogsCollection(username, token,
+        (page, pages, found, done, total) => {
+          if (done) setMessage(`Adding ${done} of ${total}…`);
+        },
+        { existingIds: new Set(recs.map(r => r.discogsId).filter(x => x != null)),
+          since: auto ? since : 0 });
+      const n = result.records.length;
+      if (n) latest.current.onImport(result.records);
+      if (result.incomplete) {
+        setMessage(`${n} added, then it stopped. Tap to continue`);
+        return;
+      }
+      localStorage.setItem('cs-discogs-synced-at', String(startedAt));
+      setLastAt(startedAt);
+      setMessage(n ? `${n} new record${n === 1 ? '' : 's'} added` : 'Up to date');
+    } catch (e) {
+      setMessage(/invalid token/i.test(e.message || '')
+        ? 'Discogs token not accepted' : "Couldn't check. Tap to retry");
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!ready) return;
+    const maybe = () => {
+      if (document.visibilityState !== 'visible') return;
+      const last = Number(localStorage.getItem('cs-discogs-synced-at')) || 0;
+      if (Date.now() - last < DISCOGS_CHECK_EVERY_MS) return;
+      if (Date.now() - lastTry.current < DISCOGS_RETRY_MS) return;
+      sync({ auto: true });
+    };
+    maybe();
+    document.addEventListener('visibilitychange', maybe);
+    const timer = setInterval(maybe, DISCOGS_RETRY_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', maybe);
+      clearInterval(timer);
+    };
+  }, [ready, sync]);
+
+  return { busy, message, lastAt, sync };
 }
 
 async function fetchWithRetry(url, opts, attempt = 0) {
@@ -323,7 +440,7 @@ function mapDiscogsRelease(rel) {
     id: `d${releaseId}`,
     source: 'discogs',
     discogsId: releaseId,
-    addedAt: Date.now(),
+    addedAt: Date.parse(rel.date_added) || Date.now(),
     artist: artistNames,
     title: info.title || 'Untitled',
     year: info.year || null,
@@ -350,7 +467,6 @@ async function refreshDiscogsRecord(record) {
   if (!token) throw new Error('Discogs token not found. Open Import once to save it.');
   const headers = {
     'Authorization': `Discogs token=${token}`,
-    'User-Agent': 'KollectorStudio/0.4',
   };
   const res = await fetchWithRetry(`https://api.discogs.com/releases/${record.discogsId}`, { headers });
   if (!res.ok) {
@@ -407,4 +523,5 @@ function mergeDiscogsIntoRecord(full, existing) {
   };
 }
 
-Object.assign(window, { DiscogsImportModal, fetchDiscogsCollection, refreshDiscogsRecord });
+Object.assign(window, { DiscogsImportModal, fetchDiscogsCollection, refreshDiscogsRecord,
+  mergeImportedRecord, useDiscogsSync });

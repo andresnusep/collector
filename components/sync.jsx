@@ -107,6 +107,21 @@ const Sync = {
   fetchProfile:     () => fetchSingleton('profiles'),
   upsertProfile:    async (p)  => { await upsertSingleton('profiles', p); announce('profile'); },
   fetchRecords:     () => fetchAll('records'),
+  // Unlike the fetches above this throws on failure: callers use it to decide
+  // what is safe to import, so "couldn't check" must not look like "not there".
+  fetchRecordsByIds: async (ids) => {
+    const { data: auth } = await sb().auth.getUser();
+    const user_id = auth?.user?.id;
+    if (!user_id) throw new Error('Not signed in.');
+    const out = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await sb().from('records').select('id, data')
+        .eq('user_id', user_id).in('id', ids.slice(i, i + 100));
+      if (error) throw new Error('Could not reach your cloud library.');
+      out.push(...(data || []).map(row => row.data));
+    }
+    return out;
+  },
   upsertRecord:     async (r)  => { await upsertRow('records', r.id, r); announce('records'); },
   deleteRecord:     async (id) => { await deleteRow('records', id); announce('records'); },
   fetchSavedSets:   () => fetchAll('saved_sets'),

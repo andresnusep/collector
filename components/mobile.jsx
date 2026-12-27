@@ -5,6 +5,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
                      onToggleTrackInSavedSet, onCreateSetWithTrack,
                      onAddGig, onUpdateGig, onDeleteGig,
                      profile, setProfile, user, onSignOut,
+                     discogsSync, onOpenImport, onAddRecord, onEditRecord,
+                     onRefreshDiscogs, onRefreshAlbumBpms,
                      darkMode, accent }) {
   const [tab, setTab] = React.useState('now');
   const [nowIdx, setNowIdx] = React.useState(0);
@@ -155,6 +157,9 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
       )}
       {tab === 'lib' && (
         <MobileLibrary records={records} search={libSearch} setSearch={setLibSearch}
+          discogsSync={discogsSync} onOpenImport={onOpenImport}
+          onAddRecord={onAddRecord} onEditRecord={onEditRecord}
+          onRefreshDiscogs={onRefreshDiscogs} onRefreshAlbumBpms={onRefreshAlbumBpms}
           accent={accent} fg={fg} soft={soft} border={border}
           setTrackIds={new Set(set)} onToggleTrack={onToggleTrack}
           savedSets={savedSets || []}
@@ -1155,7 +1160,44 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
 
 // ─────────── Library (all records) ───────────
 
+// Sync from Discogs + add by hand. With no saved login the sync button opens
+// the import form; "Setup" reopens it later to change login or re-fetch all.
+function MobileLibraryActions({ sync, onOpenImport, onAddRecord, accent, fg, soft, border }) {
+  const connected = !!(localStorage.getItem('cs-discogs-user')
+    && localStorage.getItem('cs-discogs-token'));
+  const status = !connected ? 'Tap to connect'
+    : sync.message ? sync.message
+    : sync.lastAt ? `Checked ${window.formatAgo(sync.lastAt)}`
+    : 'Tap to check for new records';
+  const button = {
+    borderRadius: 8, border: `1px solid ${border}`, background: soft, color: fg,
+    fontFamily: 'inherit', cursor: 'pointer', minHeight: 48, padding: '8px 12px',
+  };
+  return (
+    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+      <button disabled={sync.busy}
+        onClick={() => connected ? sync.sync() : onOpenImport()}
+        style={{ ...button, flex: 1, minWidth: 0, textAlign: 'left' }}>
+        <div style={{ fontSize: 13, fontWeight: 600 }}>Sync Discogs</div>
+        <div aria-live="polite" style={{ fontSize: 11, opacity: 0.6, marginTop: 1 }}>{status}</div>
+      </button>
+      {connected && (
+        <button onClick={onOpenImport} disabled={sync.busy} aria-label="Discogs setup"
+          style={{ ...button, width: 48, padding: 0, flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {Icon.Settings}
+        </button>
+      )}
+      <button onClick={onAddRecord} style={{ ...button, flexShrink: 0,
+        background: accent, color: '#0E0C0A', borderColor: 'transparent',
+        fontSize: 13, fontWeight: 700 }}>+ Add</button>
+    </div>
+  );
+}
+
 function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
+                         discogsSync, onOpenImport, onAddRecord, onEditRecord,
+                         onRefreshDiscogs, onRefreshAlbumBpms,
                          setTrackIds, onToggleTrack,
                          savedSets, onToggleTrackInSavedSet, onCreateSetWithTrack }) {
   const [sortBy, setSortBy] = React.useState('recent');
@@ -1173,6 +1215,9 @@ function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
         textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
       }}>{filtered.length} / {records.length} records</div>
 
+      <MobileLibraryActions sync={discogsSync} onOpenImport={onOpenImport}
+        onAddRecord={onAddRecord} accent={accent} fg={fg} soft={soft} border={border} />
+
       <MobileSearchRow search={search} setSearch={setSearch}
         placeholder="Search title, artist, label…"
         fg={fg} soft={soft} border={border} />
@@ -1187,12 +1232,56 @@ function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
         setTrackIds={setTrackIds} onToggleTrack={onToggleTrack}
         savedSets={savedSets}
         onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-        onCreateSetWithTrack={onCreateSetWithTrack} />
+        onCreateSetWithTrack={onCreateSetWithTrack}
+        onEditRecord={onEditRecord} onRefreshDiscogs={onRefreshDiscogs}
+        onRefreshAlbumBpms={onRefreshAlbumBpms} />
+    </div>
+  );
+}
+
+// Per-record actions shown under an open tracklist in the library.
+function MobileRecordActions({ record, onEdit, onRefreshDiscogs, onRefreshAlbumBpms, fg, border }) {
+  const [busy, setBusy] = React.useState('');
+  const [message, setMessage] = React.useState('');
+  const run = async (name, fn) => {
+    setBusy(name); setMessage('');
+    try { setMessage(await fn()); }
+    catch (e) { setMessage(e.message || 'Something went wrong. Try again.'); }
+    finally { setBusy(''); }
+  };
+  const missingBpm = record.tracks.some(t => t.bpm == null);
+  const style = {
+    flex: 1, minHeight: 40, borderRadius: 8, border: `1px solid ${border}`,
+    background: 'transparent', color: fg, fontFamily: 'inherit',
+    fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: busy ? 0.6 : 1,
+  };
+  return (
+    <div style={{ paddingTop: 10 }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        {record.discogsId != null && (
+          <button disabled={!!busy} style={style} onClick={() => run('discogs', async () => {
+            await onRefreshDiscogs(record);
+            return 'Updated from Discogs';
+          })}>{busy === 'discogs' ? 'Refreshing…' : 'Refresh'}</button>
+        )}
+        {missingBpm && (
+          <button disabled={!!busy} style={style} onClick={() => run('bpm', async () => {
+            const { hits } = await onRefreshAlbumBpms(record, (done, total) =>
+              setMessage(`Checked ${done} of ${total} tracks`));
+            return hits ? `BPM found for ${hits} track${hits === 1 ? '' : 's'}` : 'No BPM found';
+          })}>{busy === 'bpm' ? 'Finding…' : 'Find BPM'}</button>
+        )}
+        <button disabled={!!busy} style={style} onClick={() => onEdit(record)}>Edit</button>
+      </div>
+      {message && (
+        <div aria-live="polite" style={{ fontSize: 11, opacity: 0.6, marginTop: 6 }}>{message}</div>
+      )}
     </div>
   );
 }
 
 function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTrack,
+                            onEditRecord, onRefreshDiscogs, onRefreshAlbumBpms,
                             savedSets = [],
                             onToggleTrackInSavedSet, onCreateSetWithTrack }) {
   const [expanded, setExpanded] = React.useState(null);
@@ -1291,6 +1380,11 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
                     </div>
                   );
                 })}
+                {onEditRecord && (
+                  <MobileRecordActions record={r} onEdit={onEditRecord}
+                    onRefreshDiscogs={onRefreshDiscogs}
+                    onRefreshAlbumBpms={onRefreshAlbumBpms} fg={fg} border={border} />
+                )}
               </div>
             )}
           </div>
