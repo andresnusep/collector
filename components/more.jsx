@@ -17,7 +17,8 @@ function TrackRating({ value, onChange, size = 12 }) {
         return (
           <button key={n}
             onClick={(e) => { e.stopPropagation(); onChange(value === n ? 0 : n); }}
-            onMouseEnter={() => setHover(n)}
+            // Mouse only: on touch the hover sticks and hides a cleared rating
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHover(n); }}
             title={`${n} star${n === 1 ? '' : 's'}`}
             style={{
               width: size + 4, height: size + 4, padding: 0,
@@ -126,7 +127,81 @@ function SetTimeline({ resolved }) {
 
 // ─────────── Collection health dashboard ───────────
 
-function Dashboard({ records, set, savedSets = [], gigs = [] }) {
+// Artists by number of records. "Various" is a compilation credit, not an artist.
+function topArtists(records) {
+  const counts = new Map();
+  for (const r of records) {
+    const name = (r.artist || '').trim();
+    if (!name || /^(various( artists)?|unknown)$/i.test(name)) continue;
+    const key = name.toLowerCase();
+    const row = counts.get(key) || { key, label: name, value: 0 };
+    row.value++;
+    counts.set(key, row);
+  }
+  return [...counts.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}
+
+// Records by how many different saved sets they appear in. Several tracks from
+// one record in the same set count once.
+function mostUsedRecords(records, savedSets) {
+  const uses = new Map();
+  for (const s of savedSets) {
+    const ids = new Set((s.trackIds || []).map(tid => tid.slice(0, tid.lastIndexOf('-'))));
+    for (const id of ids) uses.set(id, (uses.get(id) || 0) + 1);
+  }
+  return records.filter(r => uses.has(r.id))
+    .map(r => ({ key: r.id, label: r.title, sub: r.artist, value: uses.get(r.id) }))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}
+
+// Rows of label, value and a thin bar. Bars use the text colour: the yellow
+// accent is too faint to compare on the light theme.
+function BarList({ title, rows, unit, empty, limit = 5 }) {
+  const [all, setAll] = React.useState(false);
+  const max = Math.max(1, ...rows.map(r => r.value));
+  const shown = all ? rows.slice(0, 50) : rows.slice(0, limit);
+  return (
+    <div style={{
+      padding: 20, border: '1px solid var(--border)', borderRadius: 10,
+      background: 'var(--panel)', minWidth: 0,
+    }}>
+      <SectionHeader>{title}</SectionHeader>
+      {rows.length === 0 ? (
+        <div style={{ fontSize: 13, color: 'var(--dim)' }}>{empty}</div>
+      ) : (
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {shown.map(r => (
+            <li key={r.key}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 5 }}>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {r.label}
+                  {r.sub && <span style={{ fontWeight: 400, color: 'var(--dim)' }}> · {r.sub}</span>}
+                </div>
+                <div style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                  {r.value}<span style={{ color: 'var(--dim)' }}> {unit}{r.value === 1 ? '' : 's'}</span>
+                </div>
+              </div>
+              <div style={{ height: 6, background: 'var(--hover)', borderRadius: 4 }}>
+                <div style={{ width: `${(r.value / max) * 100}%`, height: '100%',
+                  background: 'var(--fg)', borderRadius: '0 4px 4px 0' }} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rows.length > limit && (
+        <button onClick={() => setAll(v => !v)} style={{
+          marginTop: 8, marginBottom: -10, padding: '10px 0', background: 'transparent',
+          border: 'none', color: 'var(--dim)', fontSize: 13, cursor: 'pointer',
+        }}>{all ? 'Show less' : rows.length > 50 ? 'Show top 50' : `Show all ${rows.length}`}</button>
+      )}
+    </div>
+  );
+}
+
+// `compact` is the phone layout.
+function Dashboard({ records, set, savedSets = [], gigs = [], compact = false }) {
   const total = records.length;
   const allTracks = records.flatMap(r => r.tracks);
   const totalTracks = allTracks.length;
@@ -150,12 +225,18 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
   const genreCounts = {};
   for (const r of records) genreCounts[r.genre || 'Unknown'] = (genreCounts[r.genre || 'Unknown'] || 0) + 1;
   const genres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
-  const maxGenre = genres[0]?.[1] || 1;
 
   const yearCounts = {};
   for (const r of records) if (r.year) yearCounts[r.year] = (yearCounts[r.year] || 0) + 1;
   const years = Object.entries(yearCounts).map(([y, c]) => [Number(y), c]).sort((a, b) => a[0] - b[0]);
   const maxYear = years.length ? Math.max(...years.map(([, c]) => c)) : 1;
+
+  const decadeCounts = {};
+  for (const [y, c] of years) {
+    const d = Math.floor(y / 10) * 10;
+    decadeCounts[d] = (decadeCounts[d] || 0) + c;
+  }
+  const decades = Object.entries(decadeCounts).map(([d, c]) => ({ key: d, label: `${d}s`, value: c }));
 
   const totalValue = records.reduce((s, r) => s + (r.value || 0), 0);
   const bpms = allTracks.map(t => t.bpm).filter(b => b != null);
@@ -172,7 +253,7 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12,
+        display: 'grid', gridTemplateColumns: `repeat(${compact ? 2 : 4}, minmax(0, 1fr))`, gap: 12,
       }}>
         <StatCard label="Records" value={total} />
         <StatCard label="Tracks" value={totalTracks} />
@@ -180,38 +261,28 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
         <StatCard label="Avg BPM" value={avgBpm || '—'} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(3, 1fr)', gap: 12,
+        order: compact ? 1 : 0 /* last on the phone */ }}>
         <CoverageBar label="BPM data" done={withBpm} total={totalTracks} />
         <CoverageBar label="Key data" done={withKey} total={totalTracks} />
         <CoverageBar label="Never in a set" done={neverInSet} total={total} invert />
       </div>
 
-      <div style={{
-        padding: 20, border: '1px solid var(--border)', borderRadius: 10,
-        background: 'var(--panel)',
-      }}>
-        <SectionHeader>Genre breakdown</SectionHeader>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {genres.slice(0, 10).map(([g, c]) => (
-            <div key={g} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 120, fontSize: 12, overflow: 'hidden',
-                textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g}</div>
-              <div style={{ flex: 1, height: 8, background: 'var(--hover)', borderRadius: 4, overflow: 'hidden' }}>
-                <div style={{
-                  width: `${(c / maxGenre) * 100}%`, height: '100%',
-                  background: 'var(--accent)',
-                }} />
-              </div>
-              <div style={{
-                width: 40, textAlign: 'right', fontSize: 11,
-                fontFamily: 'JetBrains Mono, monospace', color: 'var(--dim)',
-              }}>{c}</div>
-            </div>
-          ))}
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: compact ? 'minmax(0, 1fr)' : 'repeat(3, minmax(0, 1fr))',
+        gap: 12, alignItems: 'start' }}>
+        <BarList title="Artists with most records" unit="record" rows={topArtists(records)}
+          empty="No artists yet." />
+        <BarList title="Biggest genres" unit="record"
+          rows={genres.map(([g, c]) => ({ key: g, label: g, value: c }))}
+          empty="No genres yet." />
+        <BarList title="Most used in sets" unit="set" rows={mostUsedRecords(records, savedSets)}
+          empty="Save a set and the records in it show up here." />
       </div>
 
-      {years.length > 0 && (
+      {compact && decades.length > 0 && (
+        <BarList title="Records by decade" unit="record" rows={decades} limit={20} />
+      )}
+      {!compact && years.length > 0 && (
         <div style={{
           padding: 20, border: '1px solid var(--border)', borderRadius: 10,
           background: 'var(--panel)',

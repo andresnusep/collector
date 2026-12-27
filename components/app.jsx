@@ -883,9 +883,14 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           user={user} onSignOut={onSignOut}
           discogsSync={discogsSync}
           onOpenImport={() => setImportOpen(true)}
-          onAddRecord={openNewRecord} onEditRecord={openEditRecord}
-          onRefreshDiscogs={refreshDiscogsRecord}
-          onRefreshAlbumBpms={refreshAlbumBpms}
+          onAddRecord={openNewRecord}
+          onRenameCrate={renameCrate} onDeleteCrate={deleteCrate}
+          recordActions={{
+            crates, onEdit: openEditRecord,
+            onRefreshDiscogs: refreshDiscogsRecord, onRefreshAlbumBpms: refreshAlbumBpms,
+            onRateRecord: rateRecord, onSetTrackEnergy: setTrackEnergy,
+            onAddToCrate: addToCrate, onRemoveFromCrate: removeFromCrate, onNewCrate: newCrate,
+          }}
           darkMode={tweaks.theme === 'dark'} accent={ACCENTS[tweaks.accent] || tweaks.accent} />
         {recordModals}
       </div>
@@ -1344,7 +1349,9 @@ function sortRecords(records, sortBy) {
     const bs = (r.tracks || []).map(t => t.bpm).filter(b => b != null);
     return bs.length ? bs.reduce((s, x) => s + x, 0) / bs.length : (r.bpm ?? 0);
   };
+  // Album stars first; older records may only have per-track ratings.
   const avgRating = (r) => {
+    if (r.rating) return r.rating;
     const rs = (r.tracks || []).map(t => t.rating || 0);
     return rs.length ? rs.reduce((s, x) => s + x, 0) / rs.length : 0;
   };

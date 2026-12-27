@@ -5,8 +5,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
                      onToggleTrackInSavedSet, onCreateSetWithTrack,
                      onAddGig, onUpdateGig, onDeleteGig,
                      profile, setProfile, user, onSignOut,
-                     discogsSync, onOpenImport, onAddRecord, onEditRecord,
-                     onRefreshDiscogs, onRefreshAlbumBpms,
+                     discogsSync, onOpenImport, onAddRecord,
+                     onRenameCrate, onDeleteCrate, recordActions,
                      darkMode, accent }) {
   const [tab, setTab] = React.useState('now');
   const [nowIdx, setNowIdx] = React.useState(0);
@@ -39,6 +39,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
   React.useEffect(() => { setNowIdx(0); }, [selectedSetId]);
   const current = queue[nowIdx % queue.length];
   const nextUp = queue[(nowIdx + 1) % queue.length];
+
+  const activeTab = tab === 'stats' ? 'lib' : tab; // stats lives inside Library
 
   const bg = darkMode ? '#0E0C0A' : '#F4EFE6';
   const fg = darkMode ? '#F4EFE6' : '#0E0C0A';
@@ -155,13 +157,23 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
           setTrackIds={new Set(set)} onToggleTrack={onToggleTrack}
           savedSets={savedSets || []}
           onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-          onCreateSetWithTrack={onCreateSetWithTrack} />
+          onCreateSetWithTrack={onCreateSetWithTrack}
+          onRenameCrate={onRenameCrate} onDeleteCrate={onDeleteCrate}
+          recordActions={recordActions} />
+      )}
+      {tab === 'stats' && (
+        <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
+          <BackHeader onBack={() => setTab('lib')} title="Library" fg={fg} border={border} />
+          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 14 }}>Stats</div>
+          <Dashboard compact records={records} set={set}
+            savedSets={savedSets || []} gigs={gigs || []} />
+        </div>
       )}
       {tab === 'lib' && (
         <MobileLibrary records={records} search={libSearch} setSearch={setLibSearch}
           discogsSync={discogsSync} onOpenImport={onOpenImport}
-          onAddRecord={onAddRecord} onEditRecord={onEditRecord}
-          onRefreshDiscogs={onRefreshDiscogs} onRefreshAlbumBpms={onRefreshAlbumBpms}
+          onAddRecord={onAddRecord} recordActions={recordActions}
+          onOpenStats={() => setTab('stats')}
           accent={accent} fg={fg} soft={soft} border={border}
           setTrackIds={new Set(set)} onToggleTrack={onToggleTrack}
           savedSets={savedSets || []}
@@ -199,14 +211,14 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
             padding: '6px 0', background: 'transparent', border: 'none',
             // Accent yellow is unreadable as text on the light background
-            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
+            color: activeTab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
             cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <div style={{
               width: 26, height: 26, borderRadius: 13,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: tab === t.id ? accent : 'transparent',
-              color: tab === t.id ? '#0E0C0A' : 'inherit',
+              background: activeTab === t.id ? accent : 'transparent',
+              color: activeTab === t.id ? '#0E0C0A' : 'inherit',
             }}>{t.icon}</div>
             <span style={{
               fontSize: 9, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 600,
@@ -1020,7 +1032,9 @@ function MobileSetDetail({ savedSet, records, onBack, onLoadSavedSet,
 
 function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg, soft, border,
                         setTrackIds, onToggleTrack,
-                        savedSets, onToggleTrackInSavedSet, onCreateSetWithTrack }) {
+                        savedSets, onToggleTrackInSavedSet, onCreateSetWithTrack,
+                        onRenameCrate, onDeleteCrate, recordActions }) {
+  const [naming, setNaming] = React.useState(false); // new-crate or rename form open
   const [crateSearch, setCrateSearch] = React.useState('');
   const [crateSort, setCrateSort] = React.useState('recent');
   const [insideSearch, setInsideSearch] = React.useState('');
@@ -1033,7 +1047,15 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
     setInsideSearch('');
     setInsideSort('recent');
     setInsideGenre('All');
+    setNaming(false);
   }, [openCrateId]);
+
+  const recordCount = (c) => c.recordIds.filter(id => records.some(r => r.id === id)).length;
+  const headerButton = {
+    height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${border}`,
+    background: 'transparent', color: fg, fontFamily: 'inherit',
+    fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0,
+  };
 
   if (open) {
     const openRecs = open.recordIds
@@ -1045,14 +1067,27 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
     return (
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
         <button onClick={() => setOpenCrateId(null)} style={{
-          background: 'transparent', border: 'none', color: accent,
+          background: 'transparent', border: 'none', color: fg,
           fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-          textTransform: 'uppercase', fontWeight: 700, padding: '6px 0',
+          textTransform: 'uppercase', fontWeight: 700, padding: '10px 0',
           cursor: 'pointer', marginBottom: 6,
         }}>← All crates</button>
-        <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5, marginBottom: 4 }}>
-          {open.name}
-        </div>
+        {naming ? (
+          <MobileNameForm autoFocus initial={open.name} placeholder="Crate name" submitLabel="Save"
+            onSubmit={(name) => { onRenameCrate(open.id, name); setNaming(false); }}
+            onCancel={() => setNaming(false)} />
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+            <div style={{ flex: 1, minWidth: 0, fontSize: 24, fontWeight: 700, letterSpacing: -0.5,
+              overflowWrap: 'anywhere' }}>{open.name}</div>
+            <button onClick={() => setNaming(true)} style={headerButton}>Rename</button>
+            <button style={headerButton} onClick={() => {
+              if (!confirm(`Delete the crate "${open.name}"? The records stay in your library.`)) return;
+              onDeleteCrate(open.id);
+              setOpenCrateId(null);
+            }}>Delete</button>
+          </div>
+        )}
         <div style={{
           fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
           textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
@@ -1067,11 +1102,17 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
           genres={insideGenres}
           fg={fg} soft={soft} border={border} />
 
+        {openRecs.length === 0 && (
+          <div style={{ padding: '20px 0', fontSize: 13, opacity: 0.7 }}>
+            Nothing in here yet. Open a record in the Library and tap Crates to add it.
+          </div>
+        )}
         <MobileRecordGrid records={filtered} accent={accent} fg={fg} border={border}
           setTrackIds={setTrackIds} onToggleTrack={onToggleTrack}
           savedSets={savedSets}
           onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-          onCreateSetWithTrack={onCreateSetWithTrack} />
+          onCreateSetWithTrack={onCreateSetWithTrack}
+          recordActions={recordActions} />
       </div>
     );
   }
@@ -1085,13 +1126,24 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
     visibleCrates.sort((a, b) =>
       (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
   } else if (crateSort === 'size') {
-    visibleCrates.sort((a, b) => b.recordIds.length - a.recordIds.length);
+    visibleCrates.sort((a, b) => recordCount(b) - recordCount(a));
   }
   // 'recent' = keep original order (list is already in created order)
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
-      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Crates</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Crates</div>
+        {!naming && (
+          <button onClick={() => setNaming(true)} style={{ ...headerButton,
+            background: accent, color: '#0E0C0A', borderColor: 'transparent', fontWeight: 700 }}>+ New</button>
+        )}
+      </div>
+      {naming && (
+        <MobileNameForm autoFocus placeholder="New crate name" submitLabel="Create"
+          onSubmit={(name) => { recordActions.onNewCrate(name); setNaming(false); }}
+          onCancel={() => setNaming(false)} />
+      )}
       <div style={{
         fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
         textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
@@ -1112,7 +1164,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
           padding: 30, textAlign: 'center', borderRadius: 10,
           border: `1px dashed ${border}`, opacity: 0.7, fontSize: 12,
         }}>
-          No crates yet. Create one from the desktop.
+          No crates yet. Tap + New to make one.
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 20 }}>
@@ -1153,7 +1205,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
                   </div>
                   <div style={{ fontSize: 10, opacity: 0.55,
                     fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5 }}>
-                    {c.recordIds.length} records
+                    {recordCount(c)} records
                   </div>
                 </div>
                 <div style={{ opacity: 0.4, fontSize: 16 }}>›</div>
@@ -1204,8 +1256,8 @@ function MobileLibraryActions({ sync, onOpenImport, onAddRecord, accent, fg, sof
 }
 
 function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
-                         discogsSync, onOpenImport, onAddRecord, onEditRecord,
-                         onRefreshDiscogs, onRefreshAlbumBpms,
+                         discogsSync, onOpenImport, onAddRecord,
+                         recordActions, onOpenStats,
                          setTrackIds, onToggleTrack,
                          savedSets, onToggleTrackInSavedSet, onCreateSetWithTrack }) {
   const [sortBy, setSortBy] = React.useState('recent');
@@ -1217,7 +1269,14 @@ function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
   const filtered = filterAndSort(records, { search, genre, sortBy });
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
-      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Library</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Library</div>
+        <button onClick={onOpenStats} style={{
+          height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${border}`,
+          background: 'transparent', color: fg, fontFamily: 'inherit',
+          fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        }}>Stats</button>
+      </div>
       <div style={{
         fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
         textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
@@ -1241,16 +1300,37 @@ function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
         savedSets={savedSets}
         onToggleTrackInSavedSet={onToggleTrackInSavedSet}
         onCreateSetWithTrack={onCreateSetWithTrack}
-        onEditRecord={onEditRecord} onRefreshDiscogs={onRefreshDiscogs}
-        onRefreshAlbumBpms={onRefreshAlbumBpms} />
+        recordActions={recordActions} />
     </div>
   );
 }
 
-// Per-record actions shown under an open tracklist in the library.
-function MobileRecordActions({ record, onEdit, onRefreshDiscogs, onRefreshAlbumBpms, fg, border }) {
+// One finger-sized button for a track's energy: each tap steps 1–5, then off.
+function MobileEnergyButton({ value, title, onChange }) {
+  const v = value >= 1 && value <= 5 ? Math.round(value) : 0;
+  const color = v <= 2 ? '#54C964' : v === 3 ? '#F2C744' : '#E74C5C'; // as EnergyMeter
+  return (
+    <button onClick={() => onChange(v === 5 ? 0 : v + 1)}
+      aria-label={`Energy for ${title}: ${v ? `${v} of 5` : 'not set'}`}
+      style={{
+        width: 32, height: 40, padding: 0, flexShrink: 0, border: 'none',
+        background: 'transparent', color: 'inherit', cursor: 'pointer',
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2, paddingBottom: 11,
+        touchAction: 'manipulation',
+      }}>
+      {[1, 2, 3, 4, 5].map(n => (
+        <span key={n} style={{ width: 4, height: 4 + n * 3, borderRadius: 1,
+          background: n <= v ? color : 'currentColor', opacity: n <= v ? 1 : 0.18 }} />
+      ))}
+    </button>
+  );
+}
+
+// Rating and actions shown under an open tracklist.
+function MobileRecordActions({ record, actions, fg, border }) {
   const [busy, setBusy] = React.useState('');
   const [message, setMessage] = React.useState('');
+  const [cratesOpen, setCratesOpen] = React.useState(false);
   const run = async (name, fn) => {
     setBusy(name); setMessage('');
     try { setMessage(await fn()); }
@@ -1258,38 +1338,120 @@ function MobileRecordActions({ record, onEdit, onRefreshDiscogs, onRefreshAlbumB
     finally { setBusy(''); }
   };
   const missingBpm = record.tracks.some(t => t.bpm == null);
+  const crateCount = actions.crates.filter(c => c.recordIds.includes(record.id)).length;
   const style = {
-    flex: 1, minHeight: 40, borderRadius: 8, border: `1px solid ${border}`,
+    flex: 1, minHeight: 40, padding: '0 4px', borderRadius: 8, border: `1px solid ${border}`,
     background: 'transparent', color: fg, fontFamily: 'inherit',
     fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: busy ? 0.6 : 1,
   };
   return (
-    <div style={{ paddingTop: 10 }}>
+    <div style={{ paddingTop: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 600 }}>Your rating</span>
+        <TrackRating value={record.rating || 0} size={28}
+          onChange={(n) => actions.onRateRecord(record.id, n)} />
+      </div>
       <div style={{ display: 'flex', gap: 6 }}>
+        <button disabled={!!busy} style={style} onClick={() => setCratesOpen(true)}>
+          {crateCount ? `Crates (${crateCount})` : 'Crates'}
+        </button>
         {record.discogsId != null && (
           <button disabled={!!busy} style={style} onClick={() => run('discogs', async () => {
-            await onRefreshDiscogs(record);
+            await actions.onRefreshDiscogs(record);
             return 'Updated from Discogs';
           })}>{busy === 'discogs' ? 'Refreshing…' : 'Refresh'}</button>
         )}
         {missingBpm && (
           <button disabled={!!busy} style={style} onClick={() => run('bpm', async () => {
-            const { hits } = await onRefreshAlbumBpms(record, (done, total) =>
+            const { hits } = await actions.onRefreshAlbumBpms(record, (done, total) =>
               setMessage(`Checked ${done} of ${total} tracks`));
             return hits ? `BPM found for ${hits} track${hits === 1 ? '' : 's'}` : 'No BPM found';
           })}>{busy === 'bpm' ? 'Finding…' : 'Find BPM'}</button>
         )}
-        <button disabled={!!busy} style={style} onClick={() => onEdit(record)}>Edit</button>
+        <button disabled={!!busy} style={style} onClick={() => actions.onEdit(record)}>Edit</button>
       </div>
       {message && (
         <div aria-live="polite" style={{ fontSize: 11, opacity: 0.6, marginTop: 6 }}>{message}</div>
+      )}
+      {cratesOpen && (
+        <MobileCratePicker record={record} actions={actions} onClose={() => setCratesOpen(false)} />
       )}
     </div>
   );
 }
 
+// Tick the crates a record belongs to, or start a new one with it.
+function MobileCratePicker({ record, actions, onClose }) {
+  return (
+    <div onClick={onClose} style={{
+      position: 'fixed', inset: 0, zIndex: 220, padding: 20,
+      background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      <div role="dialog" aria-label={`Crates for ${record.title}`} onClick={(e) => e.stopPropagation()} style={{
+        width: 380, maxWidth: '100%', maxHeight: '80vh', display: 'flex', flexDirection: 'column',
+        background: 'var(--panel)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 12,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px',
+          borderBottom: '1px solid var(--border)' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>Crates</div>
+            <div style={{ fontSize: 12, color: 'var(--dim)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{record.title}</div>
+          </div>
+          <IconButton onClick={onClose} title="Close">{Icon.X}</IconButton>
+        </div>
+        <div style={{ overflowY: 'auto', padding: 12 }}>
+          {actions.crates.map(c => {
+            const has = c.recordIds.includes(record.id);
+            return (
+              <button key={c.id} aria-pressed={has} style={trackAddRowStyle(has)}
+                onClick={() => (has ? actions.onRemoveFromCrate : actions.onAddToCrate)(c.id, record.id)}>
+                <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: 14, fontWeight: 600,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                <span style={trackAddCheckStyle(has)}>{has ? Icon.Check : Icon.Plus}</span>
+              </button>
+            );
+          })}
+          <MobileNameForm placeholder="New crate name" submitLabel="Create"
+            onSubmit={(name) => actions.onNewCrate(name, record.id)} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileNameForm({ initial = '', placeholder, submitLabel, onSubmit, onCancel, autoFocus }) {
+  const [name, setName] = React.useState(initial);
+  const button = {
+    height: 44, padding: '0 14px', borderRadius: 8, flexShrink: 0,
+    fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+  };
+  return (
+    <form style={{ display: 'flex', gap: 6, margin: '6px 0' }} onSubmit={(e) => {
+      e.preventDefault();
+      if (!name.trim()) return;
+      onSubmit(name.trim());
+      setName('');
+    }}>
+      <input value={name} onChange={e => setName(e.target.value)} autoFocus={autoFocus}
+        aria-label={placeholder} placeholder={placeholder} style={{
+          flex: 1, minWidth: 0, height: 44, padding: '0 12px', borderRadius: 8, boxSizing: 'border-box',
+          background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--fg)',
+          fontSize: 16, outline: 'none',
+        }} />
+      <button type="submit" disabled={!name.trim()} style={{ ...button, border: 'none',
+        background: 'var(--accent)', color: 'var(--on-accent)', opacity: name.trim() ? 1 : 0.5 }}>{submitLabel}</button>
+      {onCancel && (
+        <button type="button" onClick={onCancel} style={{ ...button, background: 'transparent',
+          border: '1px solid var(--border)', color: 'var(--fg)' }}>Cancel</button>
+      )}
+    </form>
+  );
+}
+
 function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTrack,
-                            onEditRecord, onRefreshDiscogs, onRefreshAlbumBpms,
+                            recordActions,
                             savedSets = [],
                             onToggleTrackInSavedSet, onCreateSetWithTrack }) {
   const [expanded, setExpanded] = React.useState(null);
@@ -1322,7 +1484,7 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
                 <div style={{ fontSize: 10, opacity: 0.6,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {r.artist} · {r.tracks.length} tracks
+                  {r.rating > 0 && `★ ${r.rating} · `}{r.artist} · {r.tracks.length} tracks
                 </div>
               </div>
               {inCount > 0 && (
@@ -1368,10 +1530,14 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: 11, fontWeight: 700, color: accent }}>{t.bpm ?? '—'}</div>
+                          fontSize: 11, fontWeight: 700 }}>{t.bpm ?? '—'}</div>
                         <div style={{ fontFamily: 'JetBrains Mono, monospace',
                           fontSize: 9, opacity: 0.6 }}>{t.key ?? '—'}</div>
                       </div>
+                      {recordActions && (
+                        <MobileEnergyButton value={t.energy} title={t.title}
+                          onChange={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
+                      )}
                       {onToggleTrack && (
                         <button onClick={() => setAddMenu({ record: r, trackIndex: i })}
                           title="Add to a set"
@@ -1388,10 +1554,8 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
                     </div>
                   );
                 })}
-                {onEditRecord && (
-                  <MobileRecordActions record={r} onEdit={onEditRecord}
-                    onRefreshDiscogs={onRefreshDiscogs}
-                    onRefreshAlbumBpms={onRefreshAlbumBpms} fg={fg} border={border} />
+                {recordActions && (
+                  <MobileRecordActions record={r} actions={recordActions} fg={fg} border={border} />
                 )}
               </div>
             )}
