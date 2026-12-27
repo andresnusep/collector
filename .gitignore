@@ -7,3 +7,6 @@ node_modules/
 supabase/.temp/
 supabase/.branches/
 supabase/logs/
+
+# Separate project, not part of this site (a stray gitlink breaks the Pages build)
+contento/

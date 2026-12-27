@@ -433,15 +433,29 @@ function Root() {
   // otherwise reads hit the unprefixed key while writes hit the prefixed one.
   const userId = session?.user?.id || null;
   if (window.__csUserId !== userId) {
-    const ns = userId ? `cs-u-${userId}-` : 'cs-';
-    const origGet = Storage.prototype.__origGet || localStorage.getItem.bind(localStorage);
-    const origSet = Storage.prototype.__origSet || localStorage.setItem.bind(localStorage);
-    const origDel = Storage.prototype.__origDel || localStorage.removeItem.bind(localStorage);
-    Storage.prototype.__origGet = origGet;
-    Storage.prototype.__origSet = origSet;
-    Storage.prototype.__origDel = origDel;
+    const ns = userId ? `cs-u-${userId}-` : '';
     const keys = ['cs-set', 'cs-records', 'cs-crates', 'cs-saved-sets',
       'cs-current-name', 'cs-profile'];
+    const proto = Storage.prototype;
+    if (!window.__csStorage) {
+      const native = { get: proto.getItem, set: proto.setItem, del: proto.removeItem };
+      // Earlier versions assigned the wrappers onto localStorage itself. Not
+      // every browser honours that, so note whether this one does: it tells
+      // the migration below which copy of the data was actually in use.
+      const probe = () => {};
+      localStorage.setItem = probe;
+      const instanceOverrideWorks = localStorage.setItem === probe;
+      // Clean up the probe, and the junk entries the old assignments left.
+      for (const m of ['getItem', 'setItem', 'removeItem']) {
+        delete localStorage[m];
+        native.del.call(localStorage, m);
+      }
+      window.__csStorage = { native, instanceOverrideWorks };
+    }
+    const { native, instanceOverrideWorks } = window.__csStorage;
+    const origGet = (k) => native.get.call(localStorage, k);
+    const origSet = (k, v) => native.set.call(localStorage, k, v);
+    const origDel = (k) => native.del.call(localStorage, k);
     // Quota-safe writer. A full localStorage (Safari caps at ~5MB) would
     // otherwise throw QuotaExceededError out of a render effect and crash the
     // whole app into the ErrorBoundary ("The quota has been exceeded"). We
@@ -449,21 +463,34 @@ function Root() {
     // if it still won't fit we swallow the error — a stale cache beats a
     // dead app.
     const safeSet = (k, v) => {
-      try { origSet(k, v); return; }
-      catch (err) {
-        try { origDel('cs-itunes-cache'); } catch {}
-        try { origSet(k, v); return; }
-        catch (err2) { console.warn('[storage] quota exceeded, write dropped:', k); }
-      }
+      try { origSet(k, v); return true; } catch {}
+      try { origDel('cs-itunes-cache'); origSet(k, v); return true; }
+      catch { console.warn('[storage] quota exceeded, write dropped:', k); return false; }
     };
-    localStorage.getItem = (k) => keys.includes(k) ? origGet(ns + k) : origGet(k);
-    localStorage.setItem = (k, v) => keys.includes(k) ? safeSet(ns + k, v) : safeSet(k, v);
-    localStorage.removeItem = (k) => keys.includes(k) ? origDel(ns + k) : origDel(k);
-    // One-time migration: if the namespaced slot is empty but legacy un-prefixed
-    // data exists, copy it over so existing users don't lose their collection.
+    // Patch the prototype, not the instance, so it applies in every browser.
+    // sessionStorage shares the prototype and must keep native behaviour.
+    const slot = (k) => keys.includes(k) ? ns + k : k;
+    proto.getItem = function (k) {
+      return this === localStorage ? origGet(slot(k)) : native.get.call(this, k);
+    };
+    proto.setItem = function (k, v) {
+      if (this === localStorage) safeSet(slot(k), v); else native.set.call(this, k, v);
+    };
+    proto.removeItem = function (k) {
+      if (this === localStorage) origDel(slot(k)); else native.del.call(this, k);
+    };
+    // One-time migration of un-prefixed data into the user's namespace. This
+    // MOVES rather than copies: holding the collection twice is what filled
+    // the quota. The old value goes first so the new one always has room.
     if (userId) {
       for (const k of keys) {
-        if (origGet(ns + k) == null && origGet(k) != null) origSet(ns + k, origGet(k));
+        const legacy = origGet(k);
+        if (legacy == null) continue;
+        const current = origGet(ns + k);
+        origDel(k);
+        if (current != null && instanceOverrideWorks) continue; // stale duplicate
+        origDel(ns + k);
+        if (!safeSet(ns + k, legacy)) safeSet(k, legacy);
       }
     }
     window.__csUserId = userId;
