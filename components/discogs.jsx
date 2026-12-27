@@ -1,6 +1,46 @@
 // Discogs import — modal drawer + fetch logic.
 // Uses a personal access token (Discogs → Settings → Developers → Generate new token).
-// Token + username are stored to localStorage so the user doesn't have to re-enter each time.
+// Token + username live in localStorage, plus the user's private Supabase auth
+// metadata so a login entered on one device works on the others. Never put them
+// in `profiles`: those rows are publicly readable.
+
+function localDiscogsLogin() {
+  return {
+    username: localStorage.getItem('cs-discogs-user') || '',
+    token: localStorage.getItem('cs-discogs-token') || '',
+  };
+}
+
+// Save on this device and to the account. A failed account save isn't fatal:
+// the login still works here.
+async function saveDiscogsLogin(username, token) {
+  localStorage.setItem('cs-discogs-user', username);
+  localStorage.setItem('cs-discogs-token', token);
+  if (!username || !token) return;
+  try {
+    const { error } = await window.supabaseClient.auth.updateUser({
+      data: { discogs: { username, token } } });
+    if (error) throw error;
+  } catch (e) { console.warn('[discogs] login not saved to account', e?.message); }
+}
+
+// Bring this device in line with the account. The account copy wins; if there
+// is none yet, this device's login is uploaded. Returns true when connected.
+async function syncDiscogsLogin() {
+  const local = localDiscogsLogin();
+  try {
+    const { data, error } = await window.supabaseClient.auth.getUser();
+    if (error) throw error;
+    const saved = data?.user?.user_metadata?.discogs;
+    if (saved?.username && saved?.token) {
+      localStorage.setItem('cs-discogs-user', saved.username);
+      localStorage.setItem('cs-discogs-token', saved.token);
+      return true;
+    }
+    if (local.username && local.token) await saveDiscogsLogin(local.username, local.token);
+  } catch (e) { console.warn('[discogs] login not synced', e?.message); }
+  return !!(local.username && local.token);
+}
 
 function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
   const [username, setUsername] = React.useState(() => localStorage.getItem('cs-discogs-user') || '');
@@ -16,6 +56,13 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
   // for anything the user already has. Must stay above the `!open` early
   // return so React's Rules of Hooks are satisfied (same hook order on
   // every render, regardless of `open`).
+  // The login may have arrived from the account after this first mounted.
+  React.useEffect(() => {
+    if (!open) return;
+    const login = localDiscogsLogin();
+    setUsername(login.username); setToken(login.token);
+  }, [open]);
+
   const existingIds = React.useMemo(() => {
     const s = new Set();
     for (const r of existingRecords || []) {
@@ -29,9 +76,8 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
   const startImport = async () => {
     setError(''); setDone(null);
     if (!username.trim() || !token.trim()) { setError('Username and token are required.'); return; }
-    localStorage.setItem('cs-discogs-user', username.trim());
-    localStorage.setItem('cs-discogs-token', token.trim());
     setBusy(true);
+    await saveDiscogsLogin(username.trim(), token.trim());
     try {
       const result = await fetchDiscogsCollection(username.trim(), token.trim(),
         (page, total, imported, tracksDone, tracksTotal, skipped) =>
@@ -91,7 +137,7 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
               fontWeight: 700, letterSpacing: 0.3,
               textDecoration: 'none', whiteSpace: 'nowrap',
               verticalAlign: 'baseline',
-            }}>discogs.com/settings/developers ↗</a>. Stored only in your browser.
+            }}>discogs.com/settings/developers ↗</a>. Saved privately to your account, so it works on all your devices.
         </p>
 
         <Field label="Discogs username">
@@ -361,25 +407,38 @@ function useDiscogsSync({ records, ready, onImport }) {
     }
   }, []);
 
+  const [, rerender] = React.useState(0);
+  // Fetch the login from the account; true if this device is now connected.
+  const connect = React.useCallback(async () => {
+    const ok = await syncDiscogsLogin();
+    rerender(n => n + 1);
+    return ok;
+  }, []);
+
   React.useEffect(() => {
     if (!ready) return;
+    let stopped = false;
     const maybe = () => {
+      if (stopped) return;
       if (document.visibilityState !== 'visible') return;
       const last = Number(localStorage.getItem('cs-discogs-synced-at')) || 0;
       if (Date.now() - last < DISCOGS_CHECK_EVERY_MS) return;
       if (Date.now() - lastTry.current < DISCOGS_RETRY_MS) return;
       sync({ auto: true });
     };
-    maybe();
+    connect().then(maybe);
     document.addEventListener('visibilitychange', maybe);
     const timer = setInterval(maybe, DISCOGS_RETRY_MS);
     return () => {
+      stopped = true;
       document.removeEventListener('visibilitychange', maybe);
       clearInterval(timer);
     };
-  }, [ready, sync]);
+  }, [ready, sync, connect]);
 
-  return { busy, message, lastAt, sync };
+  const login = localDiscogsLogin();
+  return { busy, message, lastAt, sync, connect,
+    connected: !!(login.username && login.token) };
 }
 
 async function fetchWithRetry(url, opts, attempt = 0) {
@@ -524,4 +583,4 @@ function mergeDiscogsIntoRecord(full, existing) {
 }
 
 Object.assign(window, { DiscogsImportModal, fetchDiscogsCollection, refreshDiscogsRecord,
-  mergeImportedRecord, useDiscogsSync });
+  mergeImportedRecord, useDiscogsSync, saveDiscogsLogin });

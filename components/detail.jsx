@@ -723,10 +723,10 @@ function DiscogsPill({ record, onRefresh }) {
       if (/token not found/i.test(e.message || '')) {
         const token = prompt(
           'Paste your Discogs personal access token to enable per-album refresh.\n\n' +
-          'Generate one at discogs.com/settings/developers — it\'s stored only in your browser.'
+          'Generate one at discogs.com/settings/developers.'
         );
         if (token && token.trim()) {
-          localStorage.setItem('cs-discogs-token', token.trim());
+          await window.saveDiscogsLogin(localStorage.getItem('cs-discogs-user') || '', token.trim());
           try {
             await onRefresh(record);
             setMsg('Updated');
