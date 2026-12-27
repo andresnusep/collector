@@ -1239,8 +1239,10 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
 // Sync from Discogs + add by hand. With no saved login the sync button opens
 // the import form; "Setup" reopens it later to change login or re-fetch all.
 function MobileLibraryActions({ sync, onOpenImport, onAddRecord, accent, fg, soft, border }) {
-  const connected = !!(localStorage.getItem('cs-discogs-user')
-    && localStorage.getItem('cs-discogs-token'));
+  const connected = sync.connected;
+  const onSync = async () => {
+    if (connected || await sync.connect()) sync.sync(); else onOpenImport();
+  };
   const status = !connected ? 'Tap to connect'
     : sync.message ? sync.message
     : sync.lastAt ? `Checked ${window.formatAgo(sync.lastAt)}`
@@ -1252,7 +1254,7 @@ function MobileLibraryActions({ sync, onOpenImport, onAddRecord, accent, fg, sof
   return (
     <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
       <button disabled={sync.busy}
-        onClick={() => connected ? sync.sync() : onOpenImport()}
+        onClick={onSync}
         style={{ ...button, flex: 1, minWidth: 0, textAlign: 'left' }}>
         <div style={{ fontSize: 13, fontWeight: 600 }}>Sync Discogs</div>
         <div aria-live="polite" style={{ fontSize: 11, opacity: 0.6, marginTop: 1 }}>{status}</div>
