@@ -10,6 +10,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
                      darkMode, accent }) {
   const [tab, setTab] = React.useState('now');
   const [nowIdx, setNowIdx] = React.useState(0);
+  // Sync tab readings, kept here so they survive switching tabs
+  const [deckBpms, setDeckBpms] = React.useState([null, null]);
   const [openCrateId, setOpenCrateId] = React.useState(null);
   const [libSearch, setLibSearch] = React.useState('');
   const [profileOpen, setProfileOpen] = React.useState(false);
@@ -166,6 +168,10 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
           onToggleTrackInSavedSet={onToggleTrackInSavedSet}
           onCreateSetWithTrack={onCreateSetWithTrack} />
       )}
+      {tab === 'sync' && (
+        <MobileSync bpms={deckBpms} setBpms={setDeckBpms}
+          accent={accent} fg={fg} border={border} />
+      )}
       {tab === 'calendar' && (
         <MobileCalendar gigs={gigs || []} savedSets={savedSets || []}
           onAddGig={onAddGig} onUpdateGig={onUpdateGig} onDeleteGig={onDeleteGig}
@@ -180,6 +186,7 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
       }}>
         {[
           { id: 'now', label: 'Gig', icon: Icon.Disc },
+          { id: 'sync', label: 'Sync', icon: Icon.Tap },
           { id: 'calendar', label: 'Cal', icon: Icon.Calendar },
           { id: 'lib', label: 'Library', icon: Icon.Dig },
           { id: 'crates', label: 'Crates', icon: Icon.Heart },
