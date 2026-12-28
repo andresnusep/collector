@@ -349,9 +349,9 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                     style={{
                       width: 28, height: 28, borderRadius: 14, border: 'none',
                       background: bpmMissed[i]
-                        ? 'color-mix(in oklab, #E74C5C 22%, transparent)'
+                        ? 'color-mix(in oklab, #E0312B 22%, transparent)'
                         : 'var(--border)',
-                      color: bpmMissed[i] ? '#E74C5C' : 'var(--fg)',
+                      color: bpmMissed[i] ? '#E0312B' : 'var(--fg)',
                       cursor: bpmRefreshing[i] ? 'wait' : 'pointer',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       padding: 0, flexShrink: 0, transition: 'all 0.2s',
@@ -679,7 +679,7 @@ function ActionPill({ icon, label, status, busy, color, onClick, title }) {
         e.currentTarget.style.borderColor = 'var(--border)';
       }}>
       <div style={{
-        width: 28, height: 28, borderRadius: 14, background: color, color: '#0E0C0A',
+        width: 28, height: 28, borderRadius: 14, background: color, color: '#222222',
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>{icon}</div>
       <div style={{ minWidth: 0, flex: 1 }}>
@@ -924,9 +924,9 @@ function EnergyMeter({ value, onChange, size = 10 }) {
   // Read-only mode with no energy → don't render at all so list rows
   // without a value don't get 5 empty placeholder dots.
   if (!interactive && v === 0) return null;
-  const colorFor = (n) => n <= 2 ? '#54C964'  // green (chill)
-    : n === 3 ? '#F2C744'                       // amber (mid)
-    : '#E74C5C';                                // red (peak)
+  const colorFor = (n) => n <= 2 ? '#1FA94C'  // green (chill)
+    : n === 3 ? '#F5B400'                       // amber (mid)
+    : '#E0312B';                                // red (peak)
   return (
     <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}
       title={v ? `Energy ${v}/5` : 'Set energy'}>

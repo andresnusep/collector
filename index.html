@@ -21,7 +21,7 @@
 <title>Kollector Studio — for vinyl DJs</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="description" content="A studio for vinyl DJs: catalog your collection, organize crates, build sets with harmonic mixing, and log your gigs." />
-<meta name="theme-color" content="#0E0C0A" />
+<meta name="theme-color" content="#222222" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Kollector Studio — for vinyl DJs" />
 <meta property="og:description" content="Catalog your records. Organize crates. Build sets. Log gigs." />
@@ -55,24 +55,24 @@
   }
 
   .app.dark {
-    --bg: #0E0C0A;
-    --fg: #F4EFE6;
-    --dim: rgba(244,239,230,0.55);
-    --border: rgba(244,239,230,0.10);
-    --hover: rgba(244,239,230,0.04);
-    --panel: #17130F;
-    --sidebar-bg: #0A0806;
-    --on-accent: #0E0C0A;
+    --bg: #222222;
+    --fg: #F1F1F1;
+    --dim: rgba(241,241,241,0.62);
+    --border: rgba(241,241,241,0.10);
+    --hover: rgba(241,241,241,0.04);
+    --panel: #2C2C2C;
+    --sidebar-bg: #1B1B1B;
+    --on-accent: #222222;
   }
   .app.light {
-    --bg: #F4EFE6;
-    --fg: #0E0C0A;
-    --dim: rgba(14,12,10,0.55);
-    --border: rgba(14,12,10,0.12);
-    --hover: rgba(14,12,10,0.04);
-    --panel: #FBF8F1;
-    --sidebar-bg: #EDE6D7;
-    --on-accent: #0E0C0A;
+    --bg: #F1F1F1;
+    --fg: #222222;
+    --dim: rgba(34,34,34,0.68);
+    --border: rgba(34,34,34,0.12);
+    --hover: rgba(34,34,34,0.04);
+    --panel: #FFFFFF;
+    --sidebar-bg: #E6E6E6;
+    --on-accent: #222222;
   }
   .app.warm {
     --bg: #1A1410;
@@ -89,10 +89,10 @@
   input { font-family: inherit; }
 
   /* Brand logo. The PNG is dark-on-transparent (KOLLECTOR in black, STUDIO in
-     yellow). On light themes it renders natively. On dark themes we flip the
-     luminance with invert() while preserving the yellow STUDIO via a hue
-     rotation — invert+hue-rotate(180) is a no-op for fully saturated yellow,
-     so STUDIO stays yellow while the black KOLLECTOR becomes cream. */
+     orange). On light themes it renders natively. On dark themes we flip the
+     luminance with invert() while keeping STUDIO orange via a hue
+     rotation — invert+hue-rotate(180) roughly cancels out on a saturated color,
+     so STUDIO stays orange while the black KOLLECTOR becomes white. */
   .app.dark .brand-logo, .app.warm .brand-logo {
     filter: invert(1) hue-rotate(180deg);
   }
@@ -237,10 +237,10 @@
 </style>
 </head>
 <body>
-<noscript style="position:fixed;inset:0;padding:20px;background:#0E0C0A;color:#F4EFE6;font-family:sans-serif">
+<noscript style="position:fixed;inset:0;padding:20px;background:#222222;color:#F1F1F1;font-family:sans-serif">
   Kollector Studio requires JavaScript. BPM and musical-key data via
-  <a href="https://acousticbrainz.org" style="color:#F4EFE6">AcousticBrainz</a> and
-  <a href="https://getsongbpm.com" style="color:#F4EFE6">GetSongBPM</a>.
+  <a href="https://acousticbrainz.org" style="color:#F1F1F1">AcousticBrainz</a> and
+  <a href="https://getsongbpm.com" style="color:#F1F1F1">GetSongBPM</a>.
   Catalog data from Discogs. Previews from iTunes.
 </noscript>
 
@@ -292,15 +292,14 @@
   }/*EDITMODE-END*/;
 
   const ACCENTS = {
-    acid: '#E8FF4A',
+    acid: '#F77848', // the brand orange; the key is what people's devices have saved
     hotpink: '#FF4A9E',
     cyan: '#4AE8FF',
-    tangerine: '#FF8A3D',
     violet: '#B07AFF',
   };
 </script>
 
-<script src="dist/app.js?v=34c0fbb8c9"></script>
+<script src="dist/app.js?v=f5930acf9f"></script>
 
 </body>
 </html>

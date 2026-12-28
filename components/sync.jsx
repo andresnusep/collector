@@ -478,12 +478,12 @@ function SyncNotice({ offline, onRetry, style }) {
   return (
     <div role="status" style={{
       display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 14px',
-      borderRadius: 8, background: '#0E0C0A', color: '#F4EFE6', fontSize: 13, ...style,
+      borderRadius: 8, background: '#222222', color: '#F1F1F1', fontSize: 13, ...style,
     }}>
       <span style={{ flex: 1 }}>{text}</span>
       <button onClick={() => { Outbox.flush(); onRetry(); }} style={{
         height: 40, padding: '0 14px', borderRadius: 6, border: 'none', flexShrink: 0,
-        background: 'rgba(244,239,230,0.14)', color: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        background: 'rgba(241,241,241,0.14)', color: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer',
       }}>Retry</button>
     </div>
   );

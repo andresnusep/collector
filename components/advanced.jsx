@@ -208,34 +208,34 @@ function ExportMenu({ resolved, setName }) {
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     // background
-    ctx.fillStyle = '#0E0C0A'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#222222'; ctx.fillRect(0, 0, W, H);
     // accent bar
-    ctx.fillStyle = '#E8FF4A'; ctx.fillRect(0, 0, 6, H);
+    ctx.fillStyle = '#F77848'; ctx.fillRect(0, 0, 6, H);
     // title
-    ctx.fillStyle = '#F4EFE6';
+    ctx.fillStyle = '#F1F1F1';
     ctx.font = 'bold 36px "Space Grotesk", sans-serif';
     ctx.fillText(name, 40, 60);
     ctx.font = '13px "JetBrains Mono", monospace';
-    ctx.fillStyle = 'rgba(244,239,230,0.55)';
+    ctx.fillStyle = 'rgba(241,241,241,0.55)';
     ctx.fillText(`${resolved.length} tracks · ${new Date().toLocaleDateString()}`, 40, 90);
     // header
-    ctx.fillStyle = 'rgba(244,239,230,0.12)';
+    ctx.fillStyle = 'rgba(241,241,241,0.12)';
     ctx.fillRect(40, 120, W - 80, 1);
     // rows
     resolved.forEach((r, i) => {
       const y = 160 + i * 48;
       ctx.font = 'bold 14px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#E8FF4A';
+      ctx.fillStyle = '#F77848';
       ctx.fillText(String(i + 1).padStart(2, '0'), 40, y);
       ctx.font = 'bold 16px "Space Grotesk", sans-serif';
-      ctx.fillStyle = '#F4EFE6';
+      ctx.fillStyle = '#F1F1F1';
       ctx.fillText(`${r.record.artist} — ${r.track.title}`.slice(0, 60), 90, y);
       ctx.font = '12px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(244,239,230,0.55)';
+      ctx.fillStyle = 'rgba(241,241,241,0.55)';
       const meta = [r.track.bpm ? `${r.track.bpm} BPM` : null, r.track.key, r.track.len]
         .filter(Boolean).join(' · ');
       ctx.fillText(meta, 90, y + 20);
-      ctx.fillStyle = 'rgba(244,239,230,0.08)';
+      ctx.fillStyle = 'rgba(241,241,241,0.08)';
       ctx.fillRect(40, y + 32, W - 80, 1);
     });
     canvas.toBlob(blob => {
@@ -1004,8 +1004,8 @@ function CrateRow({ crate, records, onOpen, onDelete }) {
         onMouseEnter={(e) => {
           e.stopPropagation();
           e.currentTarget.style.opacity = 1;
-          e.currentTarget.style.color = '#E74C5C';
-          e.currentTarget.style.borderColor = '#E74C5C';
+          e.currentTarget.style.color = '#E0312B';
+          e.currentTarget.style.borderColor = '#E0312B';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.opacity = 0.5;

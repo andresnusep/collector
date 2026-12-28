@@ -115,8 +115,8 @@ function MobileStats({ records, savedSets, onOpenArtist }) {
                   <span key={r.id} style={{ position: 'relative' }}>
                     <StatsCover record={r} style={{ width: '100%', height: 'auto', display: 'block' }} />
                     {i === STATS_MAX_COVERS - 1 && a.value > STATS_MAX_COVERS && (
-                      <span style={{ position: 'absolute', inset: 0, borderRadius: 4, background: 'rgba(14,12,10,0.7)',
-                        color: '#F4EFE6', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      <span style={{ position: 'absolute', inset: 0, borderRadius: 4, background: 'rgba(34,34,34,0.7)',
+                        color: '#F1F1F1', display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: 16, fontWeight: 700 }}>+{a.value - STATS_MAX_COVERS + 1}</span>
                     )}
                   </span>

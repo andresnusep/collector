@@ -429,7 +429,7 @@ function UndoBar({ text, action = 'Undo', onAction }) {
     <div role="status" style={{
       position: 'absolute', left: 18, right: 18, bottom: '100%', marginBottom: 10, zIndex: 40,
       display: 'flex', alignItems: 'center', gap: 10, padding: '4px 4px 4px 14px', borderRadius: 8,
-      background: '#0E0C0A', color: '#F4EFE6', border: '1px solid rgba(244,239,230,0.2)', fontSize: 14 }}>
+      background: '#222222', color: '#F1F1F1', border: '1px solid rgba(241,241,241,0.2)', fontSize: 14 }}>
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
       <button onClick={onAction} style={{ ...phoneButton, border: 'none', color: 'inherit', fontWeight: 700 }}>{action}</button>
     </div>

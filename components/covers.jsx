@@ -7,7 +7,7 @@ function RecordCover({ hue = 30, shape = 'stripes', title = '', artist = '', siz
     return (
       <div style={{
         width: size, height: size, position: 'relative', overflow: 'hidden',
-        flexShrink: 0, background: '#0E0C0A', ...style,
+        flexShrink: 0, background: '#222222', ...style,
       }}>
         <img src={safeImg} alt={`${artist} — ${title}`} referrerPolicy="no-referrer"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -121,7 +121,7 @@ function VinylDisc({ hue = 30, size = 220, peek = 0.3, style = {} }) {
   return (
     <div style={{
       width: size, height: size, borderRadius: '50%',
-      background: '#0A0907',
+      background: '#1A1A1A',
       position: 'relative', flexShrink: 0,
       boxShadow: 'inset 0 0 30px rgba(0,0,0,0.7), 0 4px 20px rgba(0,0,0,0.5)',
       ...style,
@@ -140,7 +140,7 @@ function VinylDisc({ hue = 30, size = 220, peek = 0.3, style = {} }) {
         boxShadow: 'inset 0 0 10px rgba(0,0,0,0.3)',
       }}>
         <div style={{
-          width: 6, height: 6, borderRadius: '50%', background: '#0A0907',
+          width: 6, height: 6, borderRadius: '50%', background: '#1A1A1A',
         }} />
       </div>
       {/* reflection */}

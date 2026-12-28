@@ -117,8 +117,8 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   const daily = React.useMemo(
     () => dailyRecords(records, savedSets || NO_TRACKS)[0], [records, savedSets, tab]);
   const openSet = findSet(openSetId);
-  const bg = darkMode ? '#0E0C0A' : '#F4EFE6';
-  const fg = darkMode ? '#F4EFE6' : '#0E0C0A';
+  const bg = darkMode ? '#222222' : '#F1F1F1';
+  const fg = darkMode ? '#F1F1F1' : '#222222';
   const soft = darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
   const border = darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
 
@@ -331,15 +331,15 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           }} style={{
             flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
             padding: '6px 0', background: 'transparent', border: 'none',
-            // Accent yellow is unreadable as text on the light background
-            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
+            // The accent is hard to read as text on the light background
+            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(241,241,241,0.5)' : 'rgba(34,34,34,0.5)'),
             cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <div style={{
               width: 26, height: 26, borderRadius: 13,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: tab === t.id ? accent : 'transparent',
-              color: tab === t.id ? '#0E0C0A' : 'inherit',
+              color: tab === t.id ? '#222222' : 'inherit',
             }}>{t.icon}</div>
             <span style={{
               fontSize: 9, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 600,
@@ -530,7 +530,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
       </div>
 
       {/* The one thing to read from across the booth is the BPM */}
-      <div style={{ background: accent, color: '#0E0C0A', borderRadius: 14, padding: '18px 16px 16px',
+      <div style={{ background: accent, color: '#222222', borderRadius: 14, padding: '18px 16px 16px',
         margin: '22px 0 8px', flexShrink: 0, minHeight: 128, boxSizing: 'border-box',
         display: 'flex', alignItems: 'flex-end', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -544,7 +544,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
             <>
               <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 12 }}>No BPM yet</div>
               <button onClick={onTapBpm} style={{ ...phoneButton, border: 'none',
-                background: '#0E0C0A', color: '#F4EFE6' }}>Tap it in Sync</button>
+                background: '#222222', color: '#F1F1F1' }}>Tap it in Sync</button>
             </>
           )}
         </div>
@@ -562,7 +562,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
               <span role="img" aria-label={`${t.energy} of 5`} style={{ display: 'flex', gap: 4 }}>
                 {[1, 2, 3, 4, 5].map(n => (
                   <span key={n} style={{ width: 8, height: 8, borderRadius: 4, boxSizing: 'border-box',
-                    border: '1.5px solid #0E0C0A', background: n <= t.energy ? '#0E0C0A' : 'transparent' }} />
+                    border: '1.5px solid #222222', background: n <= t.energy ? '#222222' : 'transparent' }} />
                 ))}
               </span>
             </>
@@ -589,7 +589,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           </div>
           <button onClick={() => onToggleMix(previous.tid, current.tid)} aria-pressed={mixed} style={{
             ...phoneButton, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8,
-            ...(mixed && { background: accent, color: '#0E0C0A', borderColor: 'transparent' }),
+            ...(mixed && { background: accent, color: '#222222', borderColor: 'transparent' }),
           }}>{mixed && Icon.Check} Good mix</button>
         </div>
       )}
@@ -646,7 +646,7 @@ function roundButton(on, border, fg, accent) {
   return {
     width: 40, height: 40, borderRadius: 20, padding: 0, flexShrink: 0, cursor: 'pointer',
     border: on ? 'none' : `1px solid ${border}`, background: on ? accent : 'transparent',
-    color: on ? '#0E0C0A' : fg, fontFamily: 'inherit', fontSize: 18, fontWeight: 700, lineHeight: 1,
+    color: on ? '#222222' : fg, fontFamily: 'inherit', fontSize: 18, fontWeight: 700, lineHeight: 1,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   };
 }
@@ -656,7 +656,7 @@ function roundButton(on, border, fg, accent) {
 function PreviewBtn({ state, size, onClick, accent, fg, border }) {
   const s = size || 30;
   let bg = 'transparent', color = fg, bd = border, content;
-  if (state === 'playing') { bg = accent; color = '#0E0C0A'; bd = accent;
+  if (state === 'playing') { bg = accent; color = '#222222'; bd = accent;
     content = <span style={{ fontSize: Math.round(s * 0.38), lineHeight: 1 }}>❚❚</span>; }
   else if (state === 'loading') { content = <span style={{
     fontFamily: 'JetBrains Mono, monospace', fontSize: Math.round(s * 0.32),
@@ -984,7 +984,7 @@ function MobileLibrary({ page, records, openId, daily, onOpenDaily, search, setS
 // steps the energy 1 to 5, then back to not set.
 function MobileTrackNumbers({ track, onSetEnergy }) {
   const v = track.energy >= 1 && track.energy <= 5 ? Math.round(track.energy) : 0;
-  const color = v <= 2 ? '#54C964' : v === 3 ? '#F2C744' : '#E74C5C'; // as EnergyMeter
+  const color = v <= 2 ? '#1FA94C' : v === 3 ? '#F5B400' : '#E0312B'; // as EnergyMeter
   return (
     <button onClick={() => onSetEnergy(v === 5 ? 0 : v + 1)}
       aria-label={`${track.bpm != null ? `${track.bpm} BPM` : 'No BPM'}${track.key ? `, key ${track.key}` : ''}. Energy for ${track.title}: ${v ? `${v} of 5` : 'not set'}`}
@@ -1195,7 +1195,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                 <span style={{
                   fontSize: 12, fontWeight: 700,
                   padding: '2px 6px', borderRadius: 4,
-                  background: accent, color: '#0E0C0A', flexShrink: 0,
+                  background: accent, color: '#222222', flexShrink: 0,
                 }}>{inCount} in set</span>
               )}
               <span style={{ opacity: 0.4, fontSize: 11, flexShrink: 0,
@@ -1289,7 +1289,7 @@ function MobileCalendar({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig,
         </div>
         <button onClick={startNew} style={{
           width: 36, height: 36, borderRadius: 18, border: 'none',
-          background: accent, color: '#0E0C0A',
+          background: accent, color: '#222222',
           fontSize: 20, fontWeight: 700, cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: 0, lineHeight: 1,
@@ -1374,7 +1374,7 @@ function MobileGigRow({ gig, savedSets, onEdit, onDelete, accent, fg, soft, bord
           display: 'inline-block',
           padding: '4px 8px', borderRadius: 999,
           background: isPast ? 'transparent' : accent,
-          color: isPast ? fg : '#0E0C0A',
+          color: isPast ? fg : '#222222',
           border: isPast ? `1px solid ${border}` : 'none',
           fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
           fontWeight: 700, letterSpacing: 0.8, textTransform: 'uppercase',
@@ -1391,7 +1391,7 @@ function MobileGigRow({ gig, savedSets, onEdit, onDelete, accent, fg, soft, bord
             <span style={{
               fontFamily: 'JetBrains Mono, monospace', fontSize: 8, fontWeight: 700,
               padding: '1px 5px', borderRadius: 3, letterSpacing: 0.8,
-              background: accent, color: '#0E0C0A', textTransform: 'uppercase',
+              background: accent, color: '#222222', textTransform: 'uppercase',
             }}>Public</span>
           )}
         </div>

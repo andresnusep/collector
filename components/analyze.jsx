@@ -99,8 +99,8 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
         {error && (
           <div style={{
             marginBottom: 12, padding: '10px 12px', borderRadius: 6,
-            background: 'color-mix(in oklab, #E74C5C 15%, transparent)',
-            border: '1px solid #E74C5C', fontSize: 12, color: '#FFB3B3',
+            background: 'color-mix(in oklab, #E0312B 15%, transparent)',
+            border: '1px solid #E0312B', fontSize: 12, color: '#FFB3B3',
           }}>{error}</div>
         )}
 

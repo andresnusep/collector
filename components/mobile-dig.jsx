@@ -11,7 +11,7 @@ function DigRecord({ record: r, size, onOpen, itemRef }) {
     <div ref={itemRef} style={{ position: 'absolute', top: 0, left: 0, width: size,
       transformStyle: 'preserve-3d', willChange: 'transform' }}>
       <div data-face="" onClick={onOpen} style={{ position: 'absolute', top: 0, left: 0, width: size, height: size,
-        overflow: 'hidden', background: '#1d1a17', cursor: 'pointer' }}>
+        overflow: 'hidden', background: '#2C2C2C', cursor: 'pointer' }}>
         {src ? <img src={src} alt="" decoding="async" referrerPolicy="no-referrer"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           : <RecordCover hue={hue} shape={shape} title={r.title} artist={r.artist} size={size} />}

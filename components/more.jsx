@@ -5,8 +5,8 @@
 function TrackRating({ value, onChange, size = 12 }) {
   const [hover, setHover] = React.useState(0);
   const active = hover || value || 0;
-  // Solid gold reads on cream, dark, and warm themes alike — using the
-  // accent (lime-yellow) washed out against light backgrounds. Slightly
+  // Solid gold reads on light, dark, and warm themes alike — using the
+  // accent washed out against light backgrounds. Slightly
   // wider gap so the stars don't run together.
   const STAR_ON = '#F5B400';
   return (
@@ -222,7 +222,7 @@ function mostUsedRecords(records, savedSets) {
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
 
-// Rows of label, value and a thin bar. Bars use the text colour: the yellow
+// Rows of label, value and a thin bar. Bars use the text colour: the accent
 // accent is too faint to compare on the light theme.
 function BarList({ title, rows, unit, empty, limit = 5 }) {
   const [all, setAll] = React.useState(false);
@@ -413,8 +413,8 @@ function StatCard({ label, value }) {
 function CoverageBar({ label, done, total, invert }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   const color = invert
-    ? (pct > 30 ? '#E74C5C' : 'var(--accent)')
-    : (pct > 70 ? 'var(--accent)' : pct > 40 ? 'oklch(0.75 0.16 55)' : '#E74C5C');
+    ? (pct > 30 ? '#E0312B' : 'var(--accent)')
+    : (pct > 70 ? 'var(--accent)' : pct > 40 ? 'oklch(0.75 0.16 55)' : '#E0312B');
   return (
     <div style={{
       padding: 16, border: '1px solid var(--border)', borderRadius: 10,
@@ -487,7 +487,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
   const [elapsed, setElapsed] = React.useState(0);
   const [running, setRunning] = React.useState(false);
 
-  const accentColor = accent || '#E8FF4A';
+  const accentColor = accent || '#F77848';
 
   React.useEffect(() => {
     const onKey = (e) => {
@@ -767,7 +767,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                               title="Add to set"
                               style={{
                                 width: 32, height: 32, borderRadius: 16, border: 'none',
-                                background: accentColor, color: '#0E0C0A',
+                                background: accentColor, color: '#222222',
                                 cursor: 'pointer', flexShrink: 0,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 fontSize: 18, fontWeight: 700, lineHeight: 1,
@@ -1119,8 +1119,8 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.opacity = 1;
-          e.currentTarget.style.color = '#E74C5C';
-          e.currentTarget.style.borderColor = '#E74C5C';
+          e.currentTarget.style.color = '#E0312B';
+          e.currentTarget.style.borderColor = '#E0312B';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.opacity = 0.6;
@@ -1324,7 +1324,7 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
         <div style={{ flex: 1 }} />
         <button onClick={() => {
           if (confirm(`Delete saved set "${savedSet.name}"?`)) onDelete(savedSet.id);
-        }} style={{ ...actBtn, borderColor: '#E74C5C', color: '#E74C5C' }}>
+        }} style={{ ...actBtn, borderColor: '#E0312B', color: '#E0312B' }}>
           Delete set
         </button>
       </div>

@@ -1360,7 +1360,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
       scrollbarWidth: 'thin',
     }}>
       {/* Wordmark — the brand-logo class flips luminance in dark/warm themes
-          while keeping STUDIO yellow (see index.html). <picture> serves WebP
+          while keeping STUDIO orange (see index.html). <picture> serves WebP
           where supported (60% smaller) and falls back to PNG elsewhere.
           The "For vinyl DJs · v1.0 BETA" tagline used to live under this
           logo; user moved it down to the attribution footer so it doesn't

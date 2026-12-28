@@ -31,7 +31,7 @@ function KeyBadge({ k, size = 14 }) {
       fontSize: size * 0.8, letterSpacing: 0.5,
       borderRadius: 4,
       background: empty ? 'var(--border)' : (isMinor ? 'oklch(0.72 0.16 55)' : 'oklch(0.72 0.14 210)'),
-      color: empty ? 'var(--dim)' : '#0E0C0A',
+      color: empty ? 'var(--dim)' : '#222222',
     }}>{k || '—'}</span>
   );
 }

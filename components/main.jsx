@@ -69,7 +69,7 @@ function MaintenanceScreen() {
     <div style={{
       minHeight: '100vh', display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-      background: 'var(--bg, #0E0C0A)', color: 'var(--fg, #EDE6DA)',
+      background: 'var(--bg, #222222)', color: 'var(--fg, #F1F1F1)',
       fontFamily: 'JetBrains Mono, monospace', padding: '40px 24px', gap: 18,
     }}>
       <picture>
@@ -82,7 +82,7 @@ function MaintenanceScreen() {
         color: 'var(--accent, #F5B400)',
       }}>Back soon</div>
       <div style={{
-        fontSize: 13, lineHeight: 1.7, maxWidth: 420, color: 'var(--dim, #8A8278)',
+        fontSize: 13, lineHeight: 1.7, maxWidth: 420, color: 'var(--dim, #8A8A8A)',
       }}>
         Kollector Studio is paused for brief maintenance. Your collection,
         sets and gigs are all safe — nothing has been lost. Check back in a
@@ -90,7 +90,7 @@ function MaintenanceScreen() {
       </div>
       <div style={{
         marginTop: 8, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase',
-        color: 'var(--dim, #8A8278)', opacity: 0.6,
+        color: 'var(--dim, #8A8A8A)', opacity: 0.6,
       }}>For vinyl DJs · v1.0 BETA</div>
     </div>
   );
