@@ -691,7 +691,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
   const [crateSort, setCrateSort] = React.useState('recent');
   const [insideSearch, setInsideSearch] = React.useState('');
   const [insideSort, setInsideSort] = React.useState('recent');
-  const [insideGenre, setInsideGenre] = React.useState('All');
+  const [insideChoice, setInsideGenre] = React.useState('All');
   const open = crates.find(c => c.id === openCrateId);
 
   // Reset inside-crate filters whenever we open a different crate
@@ -712,10 +712,10 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
   if (open) {
     const openRecs = open.recordIds
       .map(id => records.find(r => r.id === id)).filter(Boolean);
+    const insideGenres = genreOptions(openRecs);
+    const insideGenre = insideGenres.includes(insideChoice) ? insideChoice : 'All';
     const filtered = filterAndSort(openRecs,
       { search: insideSearch, genre: insideGenre, sortBy: insideSort });
-    const insideGenres = ['All',
-      ...[...new Set(openRecs.map(r => r.genre).filter(Boolean))].sort()];
     return (
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
         <BackHeader onBack={() => setOpenCrateId(null)} title="Crates" fg={fg} border={border} />
@@ -914,12 +914,13 @@ function MobileLibrary({ records, openId, daily, onOpenDaily, search, setSearch,
                          discogsSync, onOpenImport, onAddRecord, recordActions, setLibPage,
                          addTrackIds, onAddTrack }) {
   const [sortBy, setSortBy] = React.useState('recent');
-  const [genre, setGenre] = React.useState('All');
+  const [genreChoice, setGenre] = React.useState('All');
   const [menuOpen, setMenuOpen] = React.useState(false);
   const availableGenres = React.useMemo(
-    () => ['All', ...[...new Set(records.map(r => r.genre).filter(Boolean))].sort()],
+    () => genreOptions(records),
     [records]
   );
+  const genre = availableGenres.includes(genreChoice) ? genreChoice : 'All';
   const filtered = filterAndSort(records, { search, genre, sortBy });
   const count = plural(records.length, 'record');
   return (
@@ -1181,10 +1182,19 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                     <div key={i} style={{ padding: '0 4px',
                       borderBottom: i < r.tracks.length - 1 ? `1px solid ${border}` : 'none' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
-                      <div style={{
-                        fontFamily: 'JetBrains Mono, monospace',
-                        fontSize: 12, opacity: 0.7, width: 24, flexShrink: 0,
-                      }}>{t.n || String(i + 1).padStart(2, '0')}</div>
+                      <button onClick={() => recordActions.onToggleFavorite(r.id, i)} aria-pressed={!!t.fav}
+                        aria-label={`${t.n || i + 1}. Favorite ${t.title}`} style={{
+                          width: 36, minHeight: 44, margin: '0 -6px 0 -6px', padding: 0, flexShrink: 0,
+                          border: 'none', background: 'transparent', color: fg, cursor: 'pointer',
+                          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+                          fontFamily: 'JetBrains Mono, monospace', fontSize: 12, touchAction: 'manipulation',
+                        }}>
+                        <span style={{ opacity: t.fav ? 1 : 0.7 }}>{t.n || String(i + 1).padStart(2, '0')}</span>
+                        {t.fav && (
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="#E74C5C" aria-hidden="true">
+                            <path d="M12 21.2 3.2 12.4a5.5 5.5 0 0 1 7.8-7.8l1 1 1-1a5.5 5.5 0 0 1 7.8 7.8z" /></svg>
+                        )}
+                      </button>
                       <button onClick={() => setNoteTid(noteTid === tid ? null : tid)} aria-expanded={noteTid === tid}
                         aria-label={`${t.title}. ${t.note ? `Note: ${t.note}` : 'Add a note'}`} style={{
                           flex: 1, minWidth: 0, minHeight: 44, padding: 0, border: 'none', background: 'transparent',
@@ -1430,6 +1440,12 @@ function MobileSearchFilter({ search, setSearch, placeholder, genre, fg, soft, b
 
 // Compact native selects so iOS/Android pops the system picker.
 // 16px font keeps iOS from auto-zooming on focus.
+// Sits in the genre list, so finding favorites needs no extra button.
+const FAVORITES = 'Favorites';
+const genreOptions = (records) => ['All',
+  ...(records.some(r => r.tracks.some(t => t.fav)) ? [FAVORITES] : []),
+  ...[...new Set(records.map(r => r.genre).filter(Boolean))].sort()];
+
 function MobileFilterBar({ sortBy, setSortBy, genre, setGenre, genres, fg, soft, border }) {
   const sortOptions = [
     { id: 'recent', label: 'Recent' },
@@ -1464,7 +1480,7 @@ function MobileFilterBar({ sortBy, setSortBy, genre, setGenre, genres, fg, soft,
       </label>
       {genres && genres.length > 1 && (
         <label style={pillStyle}>
-          <span style={labelStyle}>Genre</span>
+          <span style={labelStyle}>Show</span>
           <select value={genre} onChange={e => setGenre(e.target.value)} style={selectStyle}>
             {genres.map(g => <option key={g} value={g}>{g}</option>)}
           </select>
@@ -1511,7 +1527,8 @@ function filterAndSort(records, { search, genre, sortBy }) {
     r.artist.toLowerCase().includes(q) ||
     (r.label || '').toLowerCase().includes(q)
   ) : records;
-  if (genre && genre !== 'All') out = out.filter(r => r.genre === genre);
+  if (genre === FAVORITES) out = out.filter(r => r.tracks.some(t => t.fav));
+  else if (genre && genre !== 'All') out = out.filter(r => r.genre === genre);
   if (window.sortRecords && sortBy) out = window.sortRecords(out, sortBy);
   return out;
 }

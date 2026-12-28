@@ -347,6 +347,12 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     }));
   };
 
+  const toggleFavorite = (recordId, trackIndex) => {
+    setRecords(cur => cur.map(r => r.id !== recordId ? r : {
+      ...r, tracks: r.tracks.map((t, i) => i === trackIndex ? { ...t, fav: !t.fav } : t),
+    }));
+  };
+
   const setTrackNote = (recordId, trackIndex, note) => {
     setRecords(cur => cur.map(r => r.id !== recordId ? r : {
       ...r, tracks: r.tracks.map((t, i) => i === trackIndex ? { ...t, note } : t),
@@ -965,7 +971,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           recordActions={{
             crates, onEdit: openEditRecord,
             onRefreshDiscogs: refreshDiscogsRecord, onRefreshAlbumBpms: refreshAlbumBpms,
-            onRateRecord: rateRecord, onSetTrackEnergy: setTrackEnergy, onSetTrackNote: setTrackNote,
+            onRateRecord: rateRecord, onSetTrackEnergy: setTrackEnergy, onSetTrackNote: setTrackNote, onToggleFavorite: toggleFavorite,
             onAddToCrate: addToCrate, onRemoveFromCrate: removeFromCrate, onNewCrate: newCrate,
           }}
           darkMode={tweaks.theme === 'dark'} accent={ACCENTS[tweaks.accent] || tweaks.accent} />
