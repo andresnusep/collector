@@ -56,14 +56,14 @@ function FilterPopover({ filters, setFilters, records }) {
   return (
     <div style={{ position: 'relative' }}>
       <button onClick={() => setOpen(o => !o)} style={{
-        padding: '8px 12px', borderRadius: 6,
-        background: active ? 'var(--accent)' : 'var(--hover)',
+        height: 40, padding: '0 14px', borderRadius: 10,
+        background: active ? 'var(--accent)' : 'var(--soft)',
         color: active ? 'var(--on-accent)' : 'var(--fg)',
-        border: '1px solid var(--border)', cursor: 'pointer',
-        fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+        border: 'none', cursor: 'pointer',
+        fontSize: 13, fontWeight: 500, fontFamily: 'inherit',
         display: 'flex', alignItems: 'center', gap: 6,
       }}>
-        ⚙ Filters{active ? ' •' : ''}
+        {Icon.Sliders} Filters{active ? ' •' : ''}
       </button>
       {open && (
         <>
@@ -1124,13 +1124,7 @@ function CrateRecordCard({ record, onSelect, onRemove, onAddToSet, inSet, densit
       <div style={{ position: 'relative', aspectRatio: '1 / 1' }}>
         <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
           title={record.title} artist={record.artist}
-          size={240} style={{ width: '100%', height: '100%' }} />
-        {showOverlays && (
-          <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 4, zIndex: 2 }}>
-            <KeyBadge k={record.key} size={11} />
-            <BpmBadge bpm={record.bpm} size={11} />
-          </div>
-        )}
+          size={240} style={{ width: '100%', height: '100%', borderRadius: 10 }} />
         <div style={{
           position: 'absolute', top: 8, right: 8, display: 'flex', gap: 6, zIndex: 2,
           opacity: hover ? 1 : 0, transition: 'opacity 0.15s',
@@ -1155,20 +1149,7 @@ function CrateRecordCard({ record, onSelect, onRemove, onAddToSet, inSet, densit
             boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
           }}>{inSet ? Icon.Check : Icon.Plus}</button>
       </div>
-      <div style={{ paddingTop: 10 }}>
-        <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-          color: 'var(--dim)', textTransform: 'uppercase',
-        }}>{record.genre} · {record.year}</div>
-        <div style={{
-          fontSize: density === 'compact' ? 14 : 16, fontWeight: 600,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>{record.title}</div>
-        <div style={{
-          fontSize: density === 'compact' ? 12 : 13, color: 'var(--dim)',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>{record.artist}</div>
-      </div>
+      <CardCaption record={record} density={density} showOverlays={showOverlays} />
     </div>
   );
 }

@@ -1354,7 +1354,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
 
   return (
     <aside style={{
-      background: 'var(--sidebar-bg)', borderRight: '1px solid var(--border)',
+      background: 'var(--sidebar-bg)',
       padding: '20px 16px', display: 'flex', flexDirection: 'column',
       overflowY: 'auto', overflowX: 'hidden', height: '100vh',
       scrollbarWidth: 'thin',
@@ -1378,15 +1378,14 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
       {/* Profile chip — click to open profile page (includes sign out) */}
       <button onClick={() => setView('profile')} style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-        padding: '8px 10px', borderRadius: 10, marginBottom: 20,
-        background: view === 'profile' ? 'var(--hover)' : 'transparent',
-        border: '1px solid var(--border)',
+        padding: '8px 10px', borderRadius: 12, marginBottom: 20,
+        background: view === 'profile' ? 'var(--panel)' : 'var(--soft)', border: 'none',
         color: 'var(--fg)', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
         minWidth: 0,
       }}>
         <ProfileAvatar profile={profile} size={34} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 700,
+          <div style={{ fontSize: 13, fontWeight: 600,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {profile.djName || profile.name || 'Set up profile'}
           </div>
@@ -1432,57 +1431,38 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
       <button onClick={onAddRecord} style={{
         marginBottom: 6, padding: '10px 12px',
         background: 'var(--accent)', color: 'var(--on-accent)',
-        border: 'none', borderRadius: 8,
-        cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
+        border: 'none', borderRadius: 10,
+        cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
         display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left',
-        letterSpacing: 0.3,
       }}>
         {Icon.Plus}
         <span style={{ flex: 1 }}>Add record</span>
       </button>
       <button onClick={onOpenImport} style={{
         marginBottom: 10, padding: '10px 12px',
-        background: 'transparent', color: 'var(--fg)',
-        border: '1px dashed var(--border)', borderRadius: 8,
-        cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+        background: 'var(--soft)', color: 'var(--fg)',
+        border: 'none', borderRadius: 10,
+        cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 500,
         display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--fg)'; }}>
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--border)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--soft)'; }}>
         {Icon.Discogs}
         <span style={{ flex: 1 }}>Import from Discogs</span>
       </button>
 
-      {/* Collection stats */}
-      <div style={{
-        padding: 12, borderRadius: 8, background: 'var(--hover)',
-        border: '1px solid var(--border)',
-      }}>
-        <div style={{
-          fontFamily: 'inherit', fontSize: 11,
-          color: 'var(--dim)', marginBottom: 8,
-        }}>Collection</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'inherit' }}>{stats.total}</div>
-            <div style={{ fontSize: 10, color: 'var(--dim)' }}>Records</div>
-          </div>
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'inherit' }}>{stats.genres}</div>
-            <div style={{ fontSize: 10, color: 'var(--dim)' }}>Genres</div>
-          </div>
-        </div>
-      </div>
+      <div style={{ fontSize: 12, color: 'var(--dim)', padding: '6px 6px 0' }}>
+        {stats.total} records · {stats.genres} genres</div>
 
       {/* API status */}
-      <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>
+      <div style={{ margin: '6px 6px 0', display: 'flex', gap: 14 }}>
         <ApiStatus label="Discogs" ok />
         <ApiStatus label="Match BPM" ok />
       </div>
 
       {/* Attribution — AcousticBrainz / GetSongBPM for BPM/key, iTunes for previews */}
       <div style={{
-        marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)',
+        margin: '14px 6px 0',
         fontFamily: 'inherit', fontSize: 11,
         color: 'var(--dim)', lineHeight: 1.5,
       }}>
@@ -1494,8 +1474,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
           style={{ color: 'var(--accent)', textDecoration: 'none' }}>GetSongBPM</a>
         {' '}· previews via iTunes
         <div style={{
-          marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)',
-          color: 'var(--dim)',
+          marginTop: 6,
         }}>For vinyl DJs · v4.0 Beta</div>
       </div>
     </aside>
@@ -1506,23 +1485,23 @@ function NavItem({ icon, label, active, onClick, badge, muted, accent }) {
   return (
     <button onClick={onClick} style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      padding: '8px 10px', borderRadius: 6, border: 'none',
-      background: active ? 'var(--accent)' : 'transparent',
-      color: active ? 'var(--on-accent)' : (muted ? 'var(--dim)' : 'var(--fg)'),
+      padding: '9px 10px', borderRadius: 10, border: 'none',
+      background: active ? 'var(--panel)' : 'transparent',
+      color: muted ? 'var(--dim)' : 'var(--fg)',
       cursor: 'pointer', width: '100%',
-      fontFamily: 'inherit', fontSize: 13, fontWeight: 500,
+      fontFamily: 'inherit', fontSize: 14, fontWeight: active ? 600 : 500,
       textAlign: 'left', transition: 'all 0.1s',
     }}
     onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--hover)'; }}
     onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent'; }}>
-      {icon}
+      <span style={{ display: 'flex', color: active ? 'var(--accent)' : 'inherit' }}>{icon}</span>
       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       {badge != null && (
         <span style={{
-          fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
-          padding: '2px 6px', borderRadius: 4,
-          background: active ? 'rgba(0,0,0,0.15)' : (accent ? 'var(--accent)' : 'var(--border)'),
-          color: active ? 'var(--on-accent)' : (accent ? 'var(--on-accent)' : 'var(--fg)'),
+          fontSize: 12, fontWeight: accent ? 600 : 500, fontVariantNumeric: 'tabular-nums',
+          padding: accent ? '1px 7px' : 0, borderRadius: 999,
+          background: accent ? 'var(--accent)' : 'transparent',
+          color: accent ? 'var(--on-accent)' : 'var(--dim)',
         }}>{badge}</span>
       )}
     </button>
@@ -1532,15 +1511,11 @@ function NavItem({ icon, label, active, onClick, badge, muted, accent }) {
 function ApiStatus({ label, ok }) {
   return (
     <div style={{
-      flex: 1, display: 'flex', alignItems: 'center', gap: 6,
-      padding: '6px 8px', borderRadius: 4,
-      border: '1px solid var(--border)',
-      fontFamily: 'inherit', fontSize: 11,
+      display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dim)',
     }}>
       <span style={{
         width: 6, height: 6, borderRadius: '50%',
         background: ok ? 'var(--match)' : 'oklch(0.65 0.2 20)',
-        boxShadow: ok ? '0 0 6px var(--match)' : 'none',
       }} />
       {label}
     </div>
@@ -1608,14 +1583,13 @@ function SortDropdown({ sortBy, setSortBy }) {
   return (
     <div style={{ position: 'relative' }}>
       <button onClick={() => setOpen(o => !o)} style={{
-        display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px',
-        borderRadius: 6, background: 'var(--hover)', border: '1px solid var(--border)',
-        color: 'var(--fg)', fontFamily: 'inherit', fontSize: 12, fontWeight: 500, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px',
+        borderRadius: 10, background: 'var(--soft)', border: 'none',
+        color: 'var(--fg)', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer',
       }}>
-        <span style={{ fontFamily: 'inherit', fontSize: 12,
-          color: 'var(--dim)' }}>Sort</span>
+        <span style={{ color: 'var(--dim)' }}>Sort</span>
         <span>{current.label}</span>
-        <span style={{ color: 'var(--dim)', fontSize: 9 }}>▾</span>
+        <span style={{ display: 'flex', color: 'var(--dim)' }}>{Icon.Down}</span>
       </button>
       {open && (
         <>
@@ -1703,15 +1677,14 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
             {/* Search */}
             <div style={{
               flex: 1, display: 'flex', alignItems: 'center', gap: 8,
-              padding: '8px 12px', borderRadius: 6,
-              background: 'var(--hover)', border: '1px solid var(--border)',
+              height: 40, padding: '0 14px', borderRadius: 10, background: 'var(--soft)',
             }}>
               <span style={{ color: 'var(--dim)' }}>{Icon.Search}</span>
               <input value={search} onChange={e => setSearch(e.target.value)}
                 placeholder="Search title, artist, label…"
                 style={{
                   flex: 1, background: 'transparent', border: 'none', outline: 'none',
-                  color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit',
+                  color: 'var(--fg)', fontSize: 14, fontFamily: 'inherit',
                 }} />
             </div>
 
@@ -1723,15 +1696,15 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
 
             {/* View style — stack-by-genre dropped; Crates covers manual
                 grouping better and the genre auto-grouping was rarely used. */}
-            <div style={{ display: 'flex', gap: 4, border: '1px solid var(--border)', borderRadius: 6, padding: 3 }}>
+            <div style={{ display: 'flex', gap: 2, background: 'var(--soft)', borderRadius: 10, padding: 4 }}>
               {[
                 { id: 'grid', icon: Icon.Grid },
                 { id: 'list', icon: Icon.List },
               ].map(v => (
                 <button key={v.id} onClick={() => setViewStyle(v.id)} style={{
-                  width: 28, height: 24, border: 'none', borderRadius: 4,
-                  background: viewStyle === v.id ? 'var(--accent)' : 'transparent',
-                  color: viewStyle === v.id ? 'var(--on-accent)' : 'var(--fg)',
+                  width: 34, height: 32, border: 'none', borderRadius: 7,
+                  background: viewStyle === v.id ? 'var(--panel)' : 'transparent',
+                  color: viewStyle === v.id ? 'var(--fg)' : 'var(--dim)',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>{v.icon}</button>
               ))}

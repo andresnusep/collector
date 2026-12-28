@@ -8,9 +8,9 @@ function Tag({ children, color, onClick, active = false, size = 'md' }) {
       display: 'inline-flex', alignItems: 'center', gap: 4,
       padding: pad, borderRadius: 999,
       fontSize: fs + 1, fontWeight: 500,
-      background: active ? (color || 'var(--accent)') : 'transparent',
+      background: active ? (color || 'var(--accent)') : 'var(--soft)',
       color: active ? 'var(--on-accent)' : (color || 'var(--fg)'),
-      border: `1px solid ${active ? (color || 'var(--accent)') : 'var(--border)'}`,
+      border: '1px solid transparent',
       cursor: onClick ? 'pointer' : 'default',
       whiteSpace: 'nowrap',
       transition: 'all 0.15s ease',
@@ -104,6 +104,8 @@ function IconButton({ children, onClick, active = false, title, size = 32 }) {
 // Lucide-style icons
 const Icon = {
   Search: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+  Sliders: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>,
+  Down: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>,
   Play: <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>,
   Pause: <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>,
   Plus: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>,

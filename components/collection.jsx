@@ -30,30 +30,20 @@ function GridCard({ record, onSelect, onAddToSet, inSet, density, showOverlays }
         transition: 'transform 0.2s ease',
         transform: hover ? 'translateY(-4px)' : 'none',
       }}>
-      {/* Peek vinyl behind sleeve */}
+      {/* The record slides out of its sleeve on hover */}
       <div style={{ position: 'relative', aspectRatio: '1 / 1' }}>
         <div style={{
           position: 'absolute', inset: 0,
-          transform: hover ? 'translateX(18%)' : 'translateX(4%)',
-          transition: 'transform 0.3s cubic-bezier(0.3, 0, 0.2, 1)',
+          transform: hover ? 'translateX(14%)' : 'none', opacity: hover ? 1 : 0,
+          transition: 'transform 0.3s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.2s',
         }}>
           <VinylDisc hue={record.cover.hue} size="100%" style={{ width: '100%', height: '100%' }} />
         </div>
         <div style={{ position: 'absolute', inset: 0 }}>
           <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
             title={record.title} artist={record.artist}
-            size={240} style={{ width: '100%', height: '100%' }} />
+            size={240} style={{ width: '100%', height: '100%', borderRadius: 10 }} />
         </div>
-        {/* overlays */}
-        {showOverlays && (
-          <div style={{
-            position: 'absolute', top: 8, left: 8,
-            display: 'flex', gap: 4, zIndex: 2,
-          }}>
-            <KeyBadge k={record.key} size={11} />
-            <BpmBadge bpm={record.bpm} size={11} />
-          </div>
-        )}
         {/* Open-album button on hover. Opens the album view so the user can
             pick individual tracks, rather than dumping the whole album into
             the set. The accent fill / check still flags albums that already
@@ -76,21 +66,22 @@ function GridCard({ record, onSelect, onAddToSet, inSet, density, showOverlays }
           {inSet ? Icon.Check : Icon.Plus}
         </button>
       </div>
-      <div style={{ paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <div style={{
-          fontFamily: 'inherit', fontSize: 11,
-          color: 'var(--dim)',
-        }}>{record.genre} · {record.year}</div>
-        <div style={{
-          fontSize: density === 'compact' ? 14 : 16, fontWeight: 600,
-          lineHeight: 1.2, color: 'var(--fg)',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>{record.title}</div>
-        <div style={{
-          fontSize: density === 'compact' ? 12 : 13, color: 'var(--dim)',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>{record.artist}</div>
-      </div>
+      <CardCaption record={record} density={density} showOverlays={showOverlays} />
+    </div>
+  );
+}
+
+// The lines under a cover. Key and BPM only show when the record has them.
+function CardCaption({ record, density, showOverlays }) {
+  const line = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+  const compact = density === 'compact';
+  return (
+    <div style={{ paddingTop: 12, lineHeight: 1.35 }}>
+      <div style={{ ...line, fontSize: compact ? 14 : 15, fontWeight: 600, color: 'var(--fg)' }}>{record.title}</div>
+      <div style={{ ...line, fontSize: compact ? 12 : 13, color: 'var(--fg)', opacity: 0.8 }}>{record.artist}</div>
+      <div style={{ ...line, fontSize: 12, color: 'var(--dim)', marginTop: 3 }}>
+        {[record.genre, record.year, showOverlays && record.key,
+          showOverlays && record.bpm != null && `${record.bpm} BPM`].filter(Boolean).join(' · ')}</div>
     </div>
   );
 }
@@ -267,4 +258,4 @@ function CrateRow({ genre, records, onSelect, onAddToSet, inSet, showOverlays })
   );
 }
 
-Object.assign(window, { CollectionGrid, CollectionList, CollectionStack });
+Object.assign(window, { CardCaption, CollectionGrid, CollectionList, CollectionStack });
