@@ -1,49 +1,85 @@
 // Mobile companion — gig-ready quick reference
 
-function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setCurrentSetName,
-                     onSaveSet, onToggleTrack, onRemoveFromSet, onReorderSet, onClearSet, onLoadSavedSet,
-                     onToggleTrackInSavedSet, onCreateSetWithTrack,
+function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
+                     onSaveSet, onCreateSet, onRenameSet, onDeleteSet, onChangeSetTracks,
                      onAddGig, onUpdateGig, onDeleteGig,
                      profile, setProfile, user, onSignOut,
                      discogsSync, syncNotice, onOpenImport, onAddRecord,
                      onRenameCrate, onDeleteCrate, recordActions, onSetTrackBpm,
                      darkMode, accent }) {
   const [tab, setTab] = React.useState('now');
-  const [nowIdx, setNowIdx] = React.useState(0);
   // Sync tab readings, kept here so they survive switching tabs
   const [deckBpms, setDeckBpms] = React.useState([null, null]);
+  const [libPage, setLibPage] = React.useState('records'); // 'records' | 'crates'
   const [openCrateId, setOpenCrateId] = React.useState(null);
   const [libSearch, setLibSearch] = React.useState('');
-  const [profileOpen, setProfileOpen] = React.useState(false);
-  const [calendarOpen, setCalendarOpen] = React.useState(false); // page inside Profile
-  const upcomingGigs = (gigs || []).filter(g => gigStatus(g) === 'upcoming').length;
-  // Now tab set selection: null = builder, else saved set id
-  const [selectedSetId, setSelectedSetId] = React.useState(null);
-  // Set tab sub-page: 'hub' (list), 'builder', or a saved set id (detail)
-  const [setPage, setSetPage] = React.useState('hub');
+  const [profilePage, setProfilePage] = React.useState(null); // null | 'main' | 'calendar' | 'stats'
+  const upcoming = (gigs || []).filter(g => gigStatus(g) === 'upcoming');
+  const [openSetId, setOpenSetId] = React.useState(null); // set open in the Sets tab
+  const findSet = (id) => (savedSets || []).find(s => s.id === id);
 
-  const activeSet = selectedSetId
-    ? (savedSets || []).find(s => s.id === selectedSetId)
-    : null;
-  const activeTrackIds = activeSet ? activeSet.trackIds : (set || []);
-  const activeSetLabel = activeSet
-    ? activeSet.name
-    : (currentSetName || 'Current builder');
+  // ── Gig: which set is playing, and where in it. Kept on this device so the
+  // place isn't lost when the phone closes the app mid-gig.
+  const [gig, setGig] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem('cs-gig-now')) || {}; } catch { return {}; }
+  });
+  React.useEffect(() => { localStorage.setItem('cs-gig-now', JSON.stringify(gig)); }, [gig]);
+  // Until one is picked: the set for the next gig, else the newest set.
+  const nextGigSet = [...upcoming]
+    .sort((a, b) => (a.playedAt || '9999').localeCompare(b.playedAt || '9999'))
+    .map(g => findSet(g.setId)).find(Boolean);
+  const gigSet = findSet(gig.setId) || nextGigSet || (savedSets || []).at(-1);
+  const queue = React.useMemo(
+    () => resolveTracks(gigSet?.trackIds, records), [gigSet?.trackIds, records]);
+  // Follow the track itself, so editing the set doesn't change what's playing.
+  const samePlace = gig.setId === gigSet?.id;
+  const found = samePlace ? queue.findIndex(q => q.tid === gig.tid) : 0;
+  const position = found >= 0 ? found : Math.max(0, Math.min(gig.idx || 0, queue.length - 1));
+  const playAt = (i) => {
+    const idx = (i + queue.length) % queue.length;
+    setGig({ setId: gigSet.id, idx, tid: queue[idx].tid });
+  };
 
-  const resolved = activeTrackIds.map(tid => {
-    const p = window.parseTrackId ? window.parseTrackId(tid) : null;
-    return p ? { tid, ...p } : null;
-  }).filter(Boolean);
-  const fallback = records.slice(0, 4).map((r) => ({
-    tid: `${r.id}-0`, record: r, track: r.tracks[0], idx: 0,
-  }));
-  const queue = resolved.length > 0 ? resolved : fallback;
-  React.useEffect(() => { setNowIdx(0); }, [selectedSetId]);
-  const current = queue[nowIdx % queue.length];
-  const nextUp = queue[(nowIdx + 1) % queue.length];
+  // ── "+" on a track. The first tap asks which set; after that it keeps adding
+  // to the same one until Done.
+  const [addSetId, setAddSetId] = React.useState(null);
+  const [picking, setPicking] = React.useState(null); // null | { tid?, title? }
+  const addSet = findSet(addSetId);
+  const addTrackIds = React.useMemo(() => new Set(addSet?.trackIds), [addSet?.trackIds]);
+  const onAddTrack = (tid, title) => {
+    if (!addSet) { setPicking({ tid, title }); return; }
+    onChangeSetTracks(addSet.id, addTrackIds.has(tid)
+      ? addSet.trackIds.filter(x => x !== tid) : [...addSet.trackIds, tid]);
+  };
+  const pickSet = (id) => {
+    const target = findSet(id);
+    if (picking.tid && !target.trackIds.includes(picking.tid)) {
+      onChangeSetTracks(id, [...target.trackIds, picking.tid]);
+    }
+    setAddSetId(id);
+    setPicking(null);
+  };
 
-  const activeTab = tab === 'stats' ? 'lib' : tab; // stats lives inside Library
+  // ── Set edits save right away, so each one can be undone for a few seconds.
+  const [undo, setUndo] = React.useState(null); // { id, trackIds, text }
+  React.useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  const editSet = (target, trackIds, text) => {
+    setUndo({ id: target.id, trackIds: target.trackIds, text });
+    onChangeSetTracks(target.id, trackIds);
+  };
 
+  // The web version still has a builder. If it holds something that isn't saved
+  // as a set, offer it in Sets.
+  const draftQueue = resolveTracks(set, records);
+  const webDraft = draftQueue.length > 0
+    && !(savedSets || []).some(s => s.trackIds.join() === set.join())
+    ? { name: currentSetName || 'From the web builder', queue: draftQueue } : null;
+
+  const openSet = findSet(openSetId);
   const bg = darkMode ? '#0E0C0A' : '#F4EFE6';
   const fg = darkMode ? '#F4EFE6' : '#0E0C0A';
   const soft = darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
@@ -67,13 +103,13 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
         }}>Kollector Studio</div>
         {profile && (
           <ProfileAvatar profile={profile} size={32}
-            onClick={() => { setCalendarOpen(false); setProfileOpen(true); }} />
+            onClick={() => setProfilePage('main')} />
         )}
       </div>
 
       {syncNotice}
 
-      {profileOpen && profile && (
+      {profilePage && profile && (
         <div style={{
           position: 'absolute', inset: 0, zIndex: 50, background: bg,
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
@@ -83,7 +119,7 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             display: 'flex', alignItems: 'center', gap: 10,
             borderBottom: `1px solid ${border}`,
           }}>
-            <button aria-label="Back" onClick={() => calendarOpen ? setCalendarOpen(false) : setProfileOpen(false)} style={{
+            <button aria-label="Back" onClick={() => setProfilePage(profilePage === 'main' ? null : 'main')} style={{
               width: 40, height: 40, borderRadius: 20,
               border: `1px solid ${border}`, background: 'transparent',
               color: fg, cursor: 'pointer',
@@ -93,9 +129,15 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             <div style={{
               fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2,
               textTransform: 'uppercase', opacity: 0.55,
-            }}>{calendarOpen ? 'Back to profile' : 'Profile'}</div>
+            }}>{profilePage === 'main' ? 'Profile' : 'Back to profile'}</div>
           </div>
-          {calendarOpen ? (
+          {profilePage === 'stats' ? (
+            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 20px' }}>
+              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 14 }}>Stats</div>
+              <Dashboard compact records={records} set={NO_TRACKS}
+                savedSets={savedSets || []} gigs={gigs || []} />
+            </div>
+          ) : profilePage === 'calendar' ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 14 }}>
               <MobileCalendar gigs={gigs || []} savedSets={savedSets || []}
                 onAddGig={onAddGig} onUpdateGig={onUpdateGig} onDeleteGig={onDeleteGig}
@@ -103,19 +145,26 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             </div>
           ) : (
           <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px 20px' }}>
-            <button onClick={() => setCalendarOpen(true)} style={{
-              width: '100%', minHeight: 56, marginBottom: 14, padding: '10px 14px',
-              display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
-              borderRadius: 10, border: `1px solid ${border}`, background: soft,
-              color: fg, fontFamily: 'inherit', cursor: 'pointer',
-            }}>
-              {Icon.Calendar}
-              <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Calendar</span>
-              <span style={{ fontSize: 12, opacity: 0.6 }}>
-                {upcomingGigs ? `${upcomingGigs} upcoming` : 'No upcoming gigs'}
-              </span>
-              <span style={{ opacity: 0.4, fontSize: 16 }}>›</span>
-            </button>
+            <div style={{ marginBottom: 14, borderRadius: 10, border: `1px solid ${border}`, background: soft }}>
+              {[
+                { page: 'calendar', icon: Icon.Calendar, label: 'Calendar',
+                  note: upcoming.length ? `${upcoming.length} upcoming` : 'No upcoming gigs' },
+                { page: 'stats', icon: Icon.Grid, label: 'Stats',
+                  note: plural(records.length, 'record') },
+              ].map((row, i) => (
+                <button key={row.page} onClick={() => setProfilePage(row.page)} style={{
+                  width: '100%', minHeight: 56, padding: '10px 14px',
+                  display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
+                  border: 'none', borderTop: i ? `1px solid ${border}` : 'none', background: 'transparent',
+                  color: fg, fontFamily: 'inherit', cursor: 'pointer',
+                }}>
+                  {row.icon}
+                  <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{row.label}</span>
+                  <span style={{ fontSize: 12, opacity: 0.6 }}>{row.note}</span>
+                  <span style={{ opacity: 0.4, fontSize: 16 }}>›</span>
+                </button>
+              ))}
+            </div>
             <ProfilePage hideCalendar profile={profile} setProfile={setProfile}
               records={records} savedSets={savedSets || []} gigs={gigs || []}
               user={user} onSignOut={onSignOut} />
@@ -138,106 +187,96 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
       )}
 
       {tab === 'now' && (
-        <MobileNow current={current} nextUp={nextUp} queueLen={queue.length}
-          position={nowIdx % queue.length}
-          queue={queue}
-          onJumpTo={(i) => setNowIdx(i)}
-          onNext={() => setNowIdx(i => (i + 1) % queue.length)}
-          onPrev={() => setNowIdx(i => (i - 1 + queue.length) % queue.length)}
-          savedSets={savedSets || []} selectedSetId={selectedSetId}
-          setSelectedSetId={setSelectedSetId} activeSetLabel={activeSetLabel}
-          records={records} setTrackIds={set} onAddTrack={onToggleTrack}
-          accent={accent} fg={fg} bg={bg} soft={soft} border={border} />
-      )}
-      {tab === 'set' && setPage === 'hub' && (
-        <MobileSetsHub savedSets={savedSets || []} records={records}
-          builderCount={(set || []).length} currentSetName={currentSetName}
-          onOpenBuilder={() => setSetPage('builder')}
-          onOpenSet={(id) => setSetPage(id)}
+        <MobileNow queue={queue} position={position} playAt={playAt} records={records}
+          savedSets={savedSets || []} gigSet={gigSet}
+          onPickSet={(id) => setGig({ setId: id, idx: 0 })}
+          onAddTracks={() => { setAddSetId(gigSet ? gigSet.id : null); setTab('lib'); }}
+          onAddSuggestion={(tid, title) =>
+            editSet(gigSet, [...gigSet.trackIds, tid], `Added ${title}`)}
           accent={accent} fg={fg} soft={soft} border={border} />
       )}
-      {tab === 'set' && setPage === 'builder' && (
-        <MobileSetBuilder queue={(set || []).map(tid => {
-          const p = window.parseTrackId ? window.parseTrackId(tid) : null;
-          return p ? { tid, ...p } : null;
-        }).filter(Boolean)}
-          currentSetName={currentSetName} setCurrentSetName={setCurrentSetName}
-          onBack={() => setSetPage('hub')}
-          onSaveSet={onSaveSet} onRemoveFromSet={onRemoveFromSet}
-          onReorderSet={onReorderSet} onClearSet={onClearSet}
-          onGoBrowse={() => setTab('lib')}
-          accent={accent} fg={fg} soft={soft} border={border} />
-      )}
-      {tab === 'set' && setPage !== 'hub' && setPage !== 'builder' && (
-        <MobileSetDetail savedSet={(savedSets || []).find(s => s.id === setPage)}
-          records={records}
-          onBack={() => setSetPage('hub')}
-          onLoadSavedSet={(id) => { onLoadSavedSet(id); setSetPage('builder'); }}
-          accent={accent} fg={fg} soft={soft} border={border} />
-      )}
-      {tab === 'crates' && (
+      {tab === 'set' && (openSet ? (
+        <MobileSetPage key={openSet.id} savedSet={openSet} records={records}
+          onBack={() => setOpenSetId(null)}
+          onRename={(name) => onRenameSet(openSet.id, name)}
+          onDelete={() => { onDeleteSet(openSet.id); setOpenSetId(null); setUndo(null); }}
+          onChange={(trackIds, text) => editSet(openSet, trackIds, text)}
+          onAddTracks={() => { setAddSetId(openSet.id); setTab('lib'); }}
+          onPlay={() => { setGig({ setId: openSet.id, idx: 0 }); setTab('now'); }} />
+      ) : (
+        <MobileSetsHub savedSets={savedSets || []} records={records} webDraft={webDraft}
+          onSaveWebDraft={() => onSaveSet(webDraft.name)}
+          onCreateSet={(name) => setOpenSetId(onCreateSet(name))}
+          onOpenSet={setOpenSetId} />
+      ))}
+      {tab === 'lib' && libPage === 'crates' && (
         <MobileCrates crates={crates || []} records={records}
           openCrateId={openCrateId} setOpenCrateId={setOpenCrateId}
           accent={accent} fg={fg} soft={soft} border={border}
-          setTrackIds={new Set(set)} onToggleTrack={onToggleTrack}
-          savedSets={savedSets || []}
-          onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-          onCreateSetWithTrack={onCreateSetWithTrack}
-          onRenameCrate={onRenameCrate} onDeleteCrate={onDeleteCrate}
+          addSet={addSet} addTrackIds={addTrackIds} onAddTrack={onAddTrack}
+          onMakeSet={(name) => setAddSetId(onCreateSet(name))}
+          onRenameCrate={onRenameCrate} onDeleteCrate={onDeleteCrate} setLibPage={setLibPage}
           recordActions={recordActions} />
       )}
-      {tab === 'stats' && (
-        <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
-          <BackHeader onBack={() => setTab('lib')} title="Library" fg={fg} border={border} />
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 14 }}>Stats</div>
-          <Dashboard compact records={records} set={set}
-            savedSets={savedSets || []} gigs={gigs || []} />
-        </div>
-      )}
-      {tab === 'lib' && (
+      {tab === 'lib' && libPage === 'records' && (
         <MobileLibrary records={records} search={libSearch} setSearch={setLibSearch}
           discogsSync={discogsSync} onOpenImport={onOpenImport}
-          onAddRecord={onAddRecord} recordActions={recordActions}
-          onOpenStats={() => setTab('stats')}
-          accent={accent} fg={fg} soft={soft} border={border}
-          setTrackIds={new Set(set)} onToggleTrack={onToggleTrack}
-          savedSets={savedSets || []}
-          onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-          onCreateSetWithTrack={onCreateSetWithTrack} />
+          onAddRecord={onAddRecord} recordActions={recordActions} setLibPage={setLibPage}
+          addTrackIds={addTrackIds} onAddTrack={onAddTrack}
+          accent={accent} fg={fg} soft={soft} border={border} />
       )}
       {tab === 'sync' && (
         <MobileSync bpms={deckBpms} setBpms={setDeckBpms}
-          records={records} setTrackIds={set || []} onSetTrackBpm={onSetTrackBpm}
+          records={records} setTrackIds={gigSet?.trackIds || NO_TRACKS} onSetTrackBpm={onSetTrackBpm}
           accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
+      )}
+      {picking && (
+        <MobileSetPicker title={picking.tid ? 'Add to a set' : 'Switch set'} subtitle={picking.title}
+          savedSets={savedSets || []} records={records} selectedId={addSetId}
+          onPick={pickSet} onClose={() => setPicking(null)}
+          onCreate={(name) => {
+            setAddSetId(onCreateSet(name, picking.tid ? [picking.tid] : []));
+            setPicking(null);
+          }} />
+      )}
+      {addSet && tab === 'lib' && (
+        <AddingToBar savedSet={addSet} records={records}
+          onSwitch={() => setPicking({})} onDone={() => setAddSetId(null)} />
       )}
       {/* Tab bar */}
       <div style={{
-        flexShrink: 0, display: 'flex',
+        flexShrink: 0, display: 'flex', position: 'relative',
         padding: '6px 6px calc(8px + env(safe-area-inset-bottom))',
         borderTop: `1px solid ${border}`, background: bg,
       }}>
+        {undo && (tab === 'set' || tab === 'now') && (
+          <UndoBar text={undo.text} onUndo={() => {
+            onChangeSetTracks(undo.id, undo.trackIds);
+            setUndo(null);
+          }} />
+        )}
         {[
           { id: 'now', label: 'Gig', icon: Icon.Disc },
           { id: 'sync', label: 'Sync', icon: Icon.Tap },
           { id: 'lib', label: 'Library', icon: Icon.Dig },
-          { id: 'crates', label: 'Crates', icon: Icon.Heart },
           { id: 'set', label: 'Sets', icon: Icon.Deck },
         ].map(t => (
           <button key={t.id} onClick={() => {
-            if (t.id === 'set') setSetPage('hub');
+            // Tapping the tab you're on goes back to its first page
+            if (t.id === tab) { setOpenSetId(null); setOpenCrateId(null); }
             setTab(t.id);
           }} style={{
             flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
             padding: '6px 0', background: 'transparent', border: 'none',
             // Accent yellow is unreadable as text on the light background
-            color: activeTab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
+            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(244,239,230,0.5)' : 'rgba(14,12,10,0.5)'),
             cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <div style={{
               width: 26, height: 26, borderRadius: 13,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: activeTab === t.id ? accent : 'transparent',
-              color: activeTab === t.id ? '#0E0C0A' : 'inherit',
+              background: tab === t.id ? accent : 'transparent',
+              color: tab === t.id ? '#0E0C0A' : 'inherit',
             }}>{t.icon}</div>
             <span style={{
               fontSize: 9, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 600,
@@ -250,87 +289,14 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
   );
 }
 
-// ─────────── Shared: saved-set picker ───────────
-
-function SetPicker({ savedSets, selectedSetId, setSelectedSetId, activeSetLabel,
-                    fg, soft, border, accent }) {
-  const [open, setOpen] = React.useState(false);
-  return (
-    <div style={{ position: 'relative', marginBottom: 12 }}>
-      <button onClick={() => setOpen(o => !o)} style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-        padding: '8px 12px', borderRadius: 8,
-        background: soft, border: `1px solid ${border}`,
-        color: fg, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
-      }}>
-        <span style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-          textTransform: 'uppercase', opacity: 0.55,
-        }}>Set</span>
-        <span style={{
-          flex: 1, fontSize: 12, fontWeight: 600,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>{activeSetLabel}</span>
-        <span style={{ opacity: 0.5, fontSize: 10 }}>{open ? '▲' : '▼'}</span>
-      </button>
-      {open && (
-        <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4,
-          background: soft, border: `1px solid ${border}`, borderRadius: 8,
-          zIndex: 20, maxHeight: 220, overflowY: 'auto',
-          backdropFilter: 'blur(8px)',
-        }}>
-          <PickerRow label="Current builder"
-            selected={selectedSetId === null} accent={accent}
-            onClick={() => { setSelectedSetId(null); setOpen(false); }} />
-          {savedSets.length === 0 ? (
-            <div style={{
-              padding: '10px 12px', fontSize: 11, opacity: 0.55, fontStyle: 'italic',
-            }}>No saved sets yet.</div>
-          ) : savedSets.map(s => (
-            <PickerRow key={s.id} label={s.name} sublabel={`${s.trackIds.length} tracks`}
-              selected={selectedSetId === s.id} accent={accent}
-              onClick={() => { setSelectedSetId(s.id); setOpen(false); }} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PickerRow({ label, sublabel, selected, accent, onClick }) {
-  return (
-    <button onClick={onClick} style={{
-      width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-      padding: '9px 12px', background: 'transparent', border: 'none',
-      borderBottom: '1px solid rgba(0,0,0,0.05)',
-      color: 'inherit', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
-    }}>
-      <span style={{
-        width: 6, height: 6, borderRadius: '50%',
-        background: selected ? accent : 'transparent',
-        border: selected ? 'none' : '1px solid currentColor',
-        opacity: selected ? 1 : 0.3, flexShrink: 0,
-      }} />
-      <span style={{ flex: 1, fontSize: 12, fontWeight: selected ? 700 : 500,
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-      {sublabel && (
-        <span style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, opacity: 0.55,
-        }}>{sublabel}</span>
-      )}
-    </button>
-  );
-}
-
 // Camelot harmonic distance lives in atoms.jsx → window.camelotDistance.
 
 // ─────────── Now (gig mode) ───────────
 
-function MobileNow({ current, nextUp, queueLen, position, queue, onJumpTo, onNext, onPrev,
-                    savedSets, selectedSetId, setSelectedSetId, activeSetLabel,
-                    records = [], setTrackIds = [], onAddTrack,
-                    accent, fg, bg, soft, border }) {
+function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPickSet,
+                    onAddTracks, onAddSuggestion, accent, fg, soft, border }) {
+  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const current = queue[position];
   // iTunes preview playback — shared <audio> element, one-track-at-a-time.
   const audioRef = React.useRef(null);
   const [playingTid, setPlayingTid] = React.useState(null);
@@ -376,32 +342,16 @@ function MobileNow({ current, nextUp, queueLen, position, queue, onJumpTo, onNex
   // early-return guard so order is stable.
   const curBpm = current && current.track ? current.track.bpm : null;
   const curKey = current && current.track ? current.track.key : null;
-  const hasRecords = records && records.length > 0 && queue && queue.length > 0;
   const suggestions = React.useMemo(() => {
     if (!current || curBpm == null) return [];
     const cd = window.camelotDistance || (() => 3);
-    let pool = [];
-    if (hasRecords) {
-      const recordsWithYou = new Set();
-      const setTids = new Set();
-      for (const q of queue) {
-        if (q.record) recordsWithYou.add(q.record.id);
-        if (q.tid) setTids.add(q.tid);
-      }
-      for (const rec of records) {
-        if (!recordsWithYou.has(rec.id)) continue;
-        for (let i = 0; i < (rec.tracks || []).length; i++) {
-          const tid = `${rec.id}-${i}`;
-          if (setTids.has(tid)) continue;
-          const t = rec.tracks[i];
-          if (t.bpm == null) continue;
-          pool.push({ tid, record: rec, track: t });
-        }
-      }
-    } else if (queue && queue.length > 1) {
-      pool = queue
-        .map((q, i) => ({ ...q, qIdx: i }))
-        .filter((q, i) => i !== position && q.track.bpm != null);
+    const pool = [];
+    const setTids = new Set(queue.map(q => q.tid));
+    for (const record of new Set(queue.map(q => q.record))) {
+      record.tracks.forEach((track, i) => {
+        const tid = `${record.id}-${i}`;
+        if (track.bpm != null && !setTids.has(tid)) pool.push({ tid, record, track });
+      });
     }
     const scored = pool.map(q => {
       const bpmDiff = Math.abs(q.track.bpm - curBpm);
@@ -410,8 +360,7 @@ function MobileNow({ current, nextUp, queueLen, position, queue, onJumpTo, onNex
     });
     scored.sort((a, b) => a.score - b.score);
     return scored.slice(0, 3);
-  }, [current, queue, position, curBpm, curKey, records, hasRecords]);
-  const fromCollection = hasRecords;
+  }, [current, queue, curBpm, curKey]);
 
   // Next 3 tracks in queue order (wraps around).
   const upNext = React.useMemo(() => {
@@ -424,262 +373,152 @@ function MobileNow({ current, nextUp, queueLen, position, queue, onJumpTo, onNex
     return out;
   }, [queue, position]);
 
+  const picker = pickerOpen && (
+    <MobileSetPicker title="Play a set" savedSets={savedSets} records={records} selectedId={gigSet?.id}
+      onPick={(id) => { onPickSet(id); setPickerOpen(false); }} onClose={() => setPickerOpen(false)} />
+  );
+  const setButton = gigSet && (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+      <button onClick={() => setPickerOpen(true)} aria-label={`Playing ${gigSet.name}. Choose another set`} style={{
+        flex: 1, minWidth: 0, height: 44, padding: 0, border: 'none', background: 'transparent', color: fg,
+        display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'inherit',
+        fontSize: 18, fontWeight: 700, cursor: 'pointer',
+      }}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{gigSet.name}</span>
+        <span style={{ opacity: 0.5, fontSize: 11 }}>▼</span>
+      </button>
+      {current && <span style={{ fontSize: 14, color: 'var(--dim)', fontVariantNumeric: 'tabular-nums' }}>
+        {position + 1} of {queue.length}</span>}
+    </div>
+  );
   if (!current) return (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: 40, textAlign: 'center', fontSize: 14, lineHeight: 1.5, color: 'var(--dim)' }}>
-      Add tracks from the Library to start a gig.
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
+      {setButton}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
+        justifyContent: 'center', gap: 16, textAlign: 'center', fontSize: 14, color: 'var(--dim)' }}>
+        {gigSet ? 'This set has no tracks yet.' : 'Make a set and it plays here.'}
+        <button onClick={onAddTracks} style={phoneButtonMain}>Add tracks</button>
+      </div>
+      {picker}
     </div>
   );
   const r = current.record, t = current.track;
+  const previewState = (tid) => loadingTid === tid ? 'loading'
+    : playingTid === tid ? 'playing' : missTid === tid ? 'miss' : 'idle';
+  const sectionTitle = { fontSize: 14, fontWeight: 700, marginBottom: 2 };
+  const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
+  // One line in Up next or Suggestions. Tapping the text plays it, if it can.
+  const row = ({ tid, record, track }, { note, onOpen, action }) => (
+    <div key={tid} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60,
+      borderBottom: `1px solid ${border}` }}>
+      <div onClick={onOpen} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12,
+        padding: '8px 0', cursor: onOpen ? 'pointer' : 'default' }}>
+        <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
+          title={record.title} artist={record.artist} size={44}
+          style={{ width: 44, height: 44, borderRadius: 4, flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ ...ellipsis, fontSize: 14, fontWeight: 600 }}>{track.title}</div>
+          <div style={{ ...ellipsis, fontSize: 12, color: 'var(--dim)', marginTop: 1 }}>{note}</div>
+        </div>
+        <TrackNumbers track={track} />
+      </div>
+      {action}
+    </div>
+  );
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column',
-      padding: '0 18px', overflowY: 'auto' }}>
+      padding: '0 18px 16px', overflowY: 'auto' }}>
       {/* Preload=none keeps mobile from buffering before the user hits play */}
       <audio ref={audioRef} style={{ display: 'none' }} preload="none"
         onEnded={() => setPlayingTid(null)} />
+      {setButton}
+      {picker}
 
-      <SetPicker savedSets={savedSets} selectedSetId={selectedSetId}
-        setSelectedSetId={setSelectedSetId} activeSetLabel={activeSetLabel}
-        fg={fg} soft={soft} border={border} accent={accent} />
-      <div style={{
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10,
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-        textTransform: 'uppercase', opacity: 0.55,
-      }}>
-        <span>Gig · now playing</span>
-        <span>{String(position + 1).padStart(2, '0')} / {String(queueLen).padStart(2, '0')}</span>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexShrink: 0 }}>
+        <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
+          title={r.title} artist={r.artist} size={96}
+          style={{ width: 96, height: 96, borderRadius: 6, flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{
+            fontSize: 20, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.15,
+            overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+          }}>{t.title}</div>
+          <div style={{ ...ellipsis, fontSize: 14, color: 'var(--dim)', marginTop: 4 }}>
+            {t.n ? `${t.n} · ` : ''}{r.artist}</div>
+        </div>
+        <PreviewBtn state={previewState(current.tid)} size={44}
+          onClick={() => togglePreview(current.tid, r.artist, t.title || r.title)}
+          accent={accent} fg={fg} border={border} />
       </div>
 
-      {/* Current track — medium cover, side+number chip above title */}
-      <div style={{
-        display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14,
-      }}>
-        <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
-          title={r.title} artist={r.artist} size={120}
-          style={{ width: 120, height: 120, borderRadius: 6,
-            boxShadow: '0 12px 28px rgba(0,0,0,0.35)', flexShrink: 0 }} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {(t.n || (window.EnergyMeter && t.energy >= 1 && t.energy <= 5)) && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5,
-              flexWrap: 'wrap',
-            }}>
-              {t.n && (
-                <span style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-                  letterSpacing: 1.2, padding: '2px 7px', borderRadius: 4,
-                  background: accent, color: '#0E0C0A',
-                }}>{t.n}</span>
-              )}
-              {window.EnergyMeter && t.energy >= 1 && t.energy <= 5 && (
-                <window.EnergyMeter value={t.energy} size={8} />
-              )}
-            </div>
+      {/* The one thing to read from across the booth is the BPM */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, margin: '16px 0 18px', flexShrink: 0,
+        fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 'min(100px, 25vw)', fontWeight: 700, lineHeight: 0.85, letterSpacing: -5, marginLeft: -5 }}>{t.bpm ?? '—'}</div>
+          <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 10 }}>BPM</div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '6px 12px', alignItems: 'baseline',
+          fontSize: 13, color: 'var(--dim)' }}>
+          {[['Key', t.key || '—'], ['RPM', r.rpm && r.rpm !== 33 ? r.rpm : '33⅓']].map(([label, value]) => (
+            <React.Fragment key={label}>
+              <span>{label}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, lineHeight: 1, color: fg }}>{value}</span>
+            </React.Fragment>
+          ))}
+          {t.energy >= 1 && t.energy <= 5 && (
+            <><span>Energy</span><EnergyMeter value={t.energy} size={8} /></>
           )}
-          <div style={{
-            fontSize: 17, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.15,
-            overflow: 'hidden', display: '-webkit-box',
-            WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-          }}>{t.title}</div>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 8, marginTop: 5,
-          }}>
-            <div style={{
-              flex: 1, minWidth: 0,
-              fontSize: 11, opacity: 0.6,
-              fontFamily: 'JetBrains Mono, monospace',
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}>{r.artist}</div>
-            <PreviewBtn
-              state={loadingTid === current.tid ? 'loading'
-                : playingTid === current.tid ? 'playing'
-                : missTid === current.tid ? 'miss' : 'idle'}
-              size={34}
-              onClick={() => togglePreview(current.tid, r.artist, t.title || r.title)}
-              accent={accent} fg={fg} border={border} />
-          </div>
         </div>
       </div>
 
-      <div style={{
-        display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 12,
-      }}>
-        <BigStat label="BPM" value={t.bpm ?? '—'} accent={accent} />
-        <BigStat label="Key" value={t.key ?? '—'} accent={accent} small />
-        <BigStat label="RPM" value={r.rpm ? (r.rpm === 33 ? '33⅓' : r.rpm) : '33⅓'}
-          accent={accent} small />
-      </div>
-
-      {/* Transport — moved up so it sits right under the big stats */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
-        <button onClick={onPrev} style={{
-          width: 52, padding: '12px 0', background: 'transparent',
-          color: fg, border: `1px solid ${border}`, borderRadius: 10,
-          fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer',
-        }}>←</button>
-        <button onClick={onNext} style={{
-          flex: 1, padding: '12px',
-          background: accent, color: '#0E0C0A', border: 'none', borderRadius: 10,
-          fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
-          fontFamily: 'inherit', cursor: 'pointer',
-        }}>Cue next →</button>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 22, flexShrink: 0 }}>
+        <button onClick={() => playAt(position - 1)} aria-label="Previous track"
+          style={{ ...phoneButton, width: 64, minHeight: 56, fontSize: 18 }}>←</button>
+        <button onClick={() => playAt(position + 1)}
+          style={{ ...phoneButtonMain, flex: 1, minHeight: 56, fontSize: 16, background: accent }}>Next track</button>
       </div>
 
       {upNext.length > 0 && (
-        <>
-          <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-            textTransform: 'uppercase', opacity: 0.55, marginBottom: 8,
-          }}>Up next</div>
-          <div style={{
-            display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 18,
-          }}>
-            {upNext.map((u, k) => (
-              <div key={u.tid} onClick={() => onJumpTo && onJumpTo(u.qIdx)} style={{
-                display: 'flex', gap: 12, alignItems: 'center', padding: 10,
-                borderRadius: 10, background: soft, border: `1px solid ${border}`,
-                cursor: onJumpTo ? 'pointer' : 'default',
-                // Subtle hierarchy: the immediate next track gets slightly more visual weight.
-                opacity: k === 0 ? 1 : 0.88,
-              }}>
-                <RecordCover hue={u.record.cover.hue} shape={u.record.cover.shape}
-                  imageUrl={u.record.cover.image}
-                  title={u.record.title} artist={u.record.artist} size={k === 0 ? 48 : 40}
-                  style={{ width: k === 0 ? 48 : 40, height: k === 0 ? 48 : 40,
-                    borderRadius: 4, flexShrink: 0 }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {u.track.n && (
-                    <div style={{
-                      fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
-                      fontWeight: 700, letterSpacing: 1,
-                      color: accent, marginBottom: 1,
-                    }}>{u.track.n}</div>
-                  )}
-                  <div style={{ fontSize: 12, fontWeight: 600,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {u.track.title}
-                  </div>
-                  <div style={{ fontSize: 10, opacity: 0.6,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {u.record.artist}
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                    fontSize: k === 0 ? 16 : 13, fontWeight: 700,
-                    color: accent, lineHeight: 1 }}>
-                    {u.track.bpm ?? '—'}
-                  </div>
-                  <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                    fontSize: 10, opacity: 0.7, marginTop: 2 }}>
-                    {u.track.key ?? '—'}
-                  </div>
-                </div>
-                <PreviewBtn
-                  state={loadingTid === u.tid ? 'loading'
-                    : playingTid === u.tid ? 'playing'
-                    : missTid === u.tid ? 'miss' : 'idle'}
-                  size={28}
-                  onClick={(e) => { e.stopPropagation();
-                    togglePreview(u.tid, u.record.artist, u.track.title || u.record.title); }}
-                  accent={accent} fg={fg} border={border} />
-              </div>
-            ))}
-          </div>
-        </>
+        <div style={{ marginBottom: 22 }}>
+          <div style={sectionTitle}>Up next</div>
+          {upNext.map(u => row(u, {
+            note: `${u.track.n ? `${u.track.n} · ` : ''}${u.record.artist}`,
+            onOpen: () => playAt(u.qIdx),
+            action: <PreviewBtn state={previewState(u.tid)} size={40}
+              onClick={() => togglePreview(u.tid, u.record.artist, u.track.title || u.record.title)}
+              accent={accent} fg={fg} border={border} />,
+          }))}
+        </div>
       )}
 
       {suggestions.length > 0 && (
-        <>
-          <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-            textTransform: 'uppercase', opacity: 0.55, marginBottom: 8,
-            display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap',
-          }}>
-            <span>Mix suggestions</span>
-            <span style={{ opacity: 0.7 }}>
-              · {fromCollection ? 'from records you brought' : 'from this set'}
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 16 }}>
-            {suggestions.map(s => {
-              const harm = s.keyPenalty === 0 ? 'same key'
-                : s.keyPenalty === 1 ? 'harmonic'
-                : s.keyPenalty <= 2 ? 'close' : 'clash';
-              const tag = s.bpmDiff === 0 ? 'exact BPM' : `±${s.bpmDiff} BPM`;
-              const good = s.bpmDiff <= 4 && s.keyPenalty <= 1;
-              const canAdd = fromCollection && onAddTrack;
-              const trackIndex = canAdd
-                ? s.record.tracks.findIndex(t => t === s.track)
-                : -1;
-              return (
-                <div key={s.tid} style={{
-                  display: 'flex', gap: 10, alignItems: 'center', padding: 10,
-                  borderRadius: 10, background: soft,
-                  border: `1px solid ${good ? accent : border}`,
-                  color: fg, fontFamily: 'inherit',
-                  width: '100%',
-                }}>
-                  <RecordCover hue={s.record.cover.hue} shape={s.record.cover.shape}
-                    imageUrl={s.record.cover.image}
-                    title={s.record.title} artist={s.record.artist} size={42}
-                    style={{ width: 42, height: 42, borderRadius: 4, flexShrink: 0 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600,
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {s.track.title}
-                    </div>
-                    {fromCollection && (
-                      <div style={{ fontSize: 10, opacity: 0.6,
-                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.3 }}>
-                        {s.record.artist}
-                      </div>
-                    )}
-                    <div style={{ fontSize: 10, opacity: 0.6,
-                      fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.3,
-                      marginTop: 1 }}>
-                      {tag} · {harm}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                      fontSize: 14, fontWeight: 700, color: good ? accent : fg }}>
-                      {s.track.bpm}
-                    </div>
-                    <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                      fontSize: 9, opacity: 0.65 }}>{s.track.key ?? '—'}</div>
-                  </div>
-                  {canAdd && trackIndex >= 0 ? (
-                    <button onClick={() => onAddTrack(s.record, trackIndex)}
-                      title="Add to set"
-                      style={{
-                        width: 30, height: 30, borderRadius: 15, border: 'none',
-                        background: accent, color: '#0E0C0A',
-                        cursor: 'pointer', flexShrink: 0,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 17, fontWeight: 700, lineHeight: 1,
-                      }}>+</button>
-                  ) : !fromCollection && onJumpTo && (
-                    <button onClick={() => onJumpTo(s.qIdx)}
-                      title="Jump to track" style={{
-                        padding: '5px 8px', borderRadius: 6,
-                        background: 'transparent',
-                        border: `1px solid ${border}`, color: fg,
-                        fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
-                        fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
-                        cursor: 'pointer', flexShrink: 0,
-                      }}>Jump</button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </>
+        <div>
+          <div style={sectionTitle}>Closest matches</div>
+          <div style={{ fontSize: 12, color: 'var(--dim)', marginBottom: 2 }}>From the records in this set</div>
+          {suggestions.map(s => row(s, {
+            note: [
+              s.bpmDiff === 0 ? 'Same BPM' : `±${+s.bpmDiff.toFixed(1)} BPM`,
+              ['same key', 'key fits', 'key is close'][Math.ceil(s.keyPenalty)] || 'key clashes',
+            ].join(', '),
+            action: <button onClick={() => onAddSuggestion(s.tid, s.track.title)}
+              aria-label={`Add ${s.track.title} to the set`} style={roundButton(false, border, fg, accent)}>+</button>,
+          }))}
+        </div>
       )}
     </div>
   );
+}
+
+function roundButton(on, border, fg, accent) {
+  return {
+    width: 40, height: 40, borderRadius: 20, padding: 0, flexShrink: 0, cursor: 'pointer',
+    border: on ? 'none' : `1px solid ${border}`, background: on ? accent : 'transparent',
+    color: on ? '#0E0C0A' : fg, fontFamily: 'inherit', fontSize: 18, fontWeight: 700, lineHeight: 1,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  };
 }
 
 // Compact play/pause circle for iTunes previews.
@@ -710,88 +549,14 @@ function PreviewBtn({ state, size, onClick, accent, fg, border }) {
   );
 }
 
-function BigStat({ label, value, accent, small }) {
-  return (
-    <div style={{ padding: 14, borderRadius: 10, background: accent, color: '#0E0C0A' }}>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', opacity: 0.7,
-      }}>{label}</div>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace',
-        fontSize: small ? 34 : 44, fontWeight: 700, lineHeight: 1, marginTop: 4,
-      }}>{value}</div>
-    </div>
-  );
-}
-
-// ─────────── Set screens: hub → builder/detail ───────────
-
-function SetTrackRow({ item, i, accent, soft, fg, border, onRemove, onMoveUp, onMoveDown }) {
-  const r = item.record, t = item.track;
-  const reorderBtnStyle = (disabled) => ({
-    width: 24, height: 20, borderRadius: 5,
-    border: `1px solid ${border}`, background: 'transparent',
-    color: fg, cursor: disabled ? 'default' : 'pointer',
-    opacity: disabled ? 0.25 : 0.75,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    padding: 0, fontSize: 10, lineHeight: 1, flexShrink: 0,
-  });
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 8, padding: 10,
-      borderRadius: 8, background: soft,
-    }}>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 12, fontWeight: 700,
-        color: accent, width: 22, textAlign: 'center',
-      }}>{String(i + 1).padStart(2, '0')}</div>
-      <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
-        title={r.title} artist={r.artist} size={42}
-        style={{ width: 42, height: 42, borderRadius: 3, flexShrink: 0 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12, fontWeight: 600,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-        <div style={{ fontSize: 10, opacity: 0.6,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.artist}</div>
-      </div>
-      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <div style={{ fontFamily: 'JetBrains Mono, monospace',
-          fontSize: 12, fontWeight: 700 }}>{t.bpm ?? '—'}</div>
-        <div style={{ fontFamily: 'JetBrains Mono, monospace',
-          fontSize: 9, opacity: 0.6 }}>{t.key ?? '—'}</div>
-      </div>
-      {(onMoveUp || onMoveDown) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 0 }}>
-          <button disabled={!onMoveUp}
-            onClick={onMoveUp ? () => onMoveUp() : undefined}
-            title="Move up" style={reorderBtnStyle(!onMoveUp)}>▲</button>
-          <button disabled={!onMoveDown}
-            onClick={onMoveDown ? () => onMoveDown() : undefined}
-            title="Move down" style={reorderBtnStyle(!onMoveDown)}>▼</button>
-        </div>
-      )}
-      {onRemove && (
-        <button onClick={onRemove} title="Remove from set" style={{
-          width: 24, height: 24, borderRadius: 12,
-          border: `1px solid ${border}`, background: 'transparent',
-          color: fg, cursor: 'pointer', flexShrink: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 13, lineHeight: 1,
-        }}>×</button>
-      )}
-    </div>
-  );
-}
-
 function BackHeader({ onBack, title, fg, border }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 10,
       padding: '4px 0 14px',
     }}>
-      <button onClick={onBack} style={{
-        width: 30, height: 30, borderRadius: 15,
+      <button aria-label="Back" onClick={onBack} style={{
+        width: 40, height: 40, borderRadius: 20,
         border: `1px solid ${border}`, background: 'transparent',
         color: fg, cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -805,258 +570,10 @@ function BackHeader({ onBack, title, fg, border }) {
   );
 }
 
-function MobileSetsHub({ savedSets, records, builderCount, currentSetName,
-                         onOpenBuilder, onOpenSet, accent, fg, soft, border }) {
-  return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
-      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Sets</div>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-        textTransform: 'uppercase', opacity: 0.55, marginBottom: 14,
-      }}>{savedSets.length} saved</div>
-
-      <button onClick={onOpenBuilder} style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-        padding: 12, borderRadius: 10, marginBottom: 10,
-        background: 'transparent', border: `1.5px dashed ${accent}`,
-        color: fg, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-      }}>
-        <div style={{
-          width: 42, height: 42, borderRadius: 6, background: accent,
-          color: '#0E0C0A', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 20, fontWeight: 700, flexShrink: 0,
-        }}>+</div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>Builder</div>
-          <div style={{ fontSize: 11, opacity: 0.6 }}>
-            {builderCount > 0
-              ? `${currentSetName || 'Unsaved set'} · ${builderCount} track${builderCount === 1 ? '' : 's'}`
-              : 'Start a new set'}
-          </div>
-        </div>
-        <span style={{ opacity: 0.5, fontSize: 14 }}>›</span>
-      </button>
-
-      {savedSets.length === 0 ? (
-        <div style={{
-          padding: 30, textAlign: 'center', borderRadius: 10,
-          border: `1px dashed ${border}`, opacity: 0.7, fontSize: 12, marginTop: 8,
-        }}>No saved sets yet. Build one and hit Save.</div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {savedSets.map(s => {
-            const firstRec = s.trackIds.length > 0
-              ? records.find(r => r.id === s.trackIds[0].split('-')[0])
-              : null;
-            const gigCount = Array.isArray(s.gigs) ? s.gigs.length : (s.gig ? 1 : 0);
-            return (
-              <button key={s.id} onClick={() => onOpenSet(s.id)} style={{
-                width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                padding: 10, borderRadius: 10, background: soft, border: 'none',
-                color: fg, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-              }}>
-                {firstRec ? (
-                  <RecordCover hue={firstRec.cover.hue} shape={firstRec.cover.shape}
-                    imageUrl={firstRec.cover.image}
-                    title={firstRec.title} artist={firstRec.artist} size={42}
-                    style={{ width: 42, height: 42, borderRadius: 4, flexShrink: 0 }} />
-                ) : (
-                  <div style={{ width: 42, height: 42, borderRadius: 4,
-                    background: border, flexShrink: 0 }} />
-                )}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</div>
-                  <div style={{ fontSize: 10, opacity: 0.6,
-                    fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5 }}>
-                    {s.trackIds.length} tracks{gigCount > 0 ? ` · ${gigCount} gig${gigCount === 1 ? '' : 's'}` : ''}
-                  </div>
-                </div>
-                <span style={{ opacity: 0.4, fontSize: 14 }}>›</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function MobileSetBuilder({ queue, currentSetName, setCurrentSetName, onBack,
-                             onSaveSet, onRemoveFromSet, onReorderSet, onClearSet, onGoBrowse,
-                             accent, fg, soft, border }) {
-  const totalMin = queue.reduce((sum, item) => {
-    const [m, s] = (item.track.len || '0:0').split(':').map(Number);
-    return sum + m + s / 60;
-  }, 0);
-  const save = () => {
-    const name = prompt('Name this set:', currentSetName || `Set ${new Date().toLocaleDateString()}`);
-    if (name && name.trim()) onSaveSet(name.trim());
-  };
-  return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
-      <BackHeader onBack={onBack} title="Sets · Builder" fg={fg} border={border} />
-
-      <input value={currentSetName || ''}
-        onChange={e => setCurrentSetName(e.target.value)}
-        placeholder="Name this set…"
-        style={{
-          width: '100%', padding: '8px 10px', borderRadius: 8,
-          background: 'transparent', border: `1px solid ${border}`,
-          color: fg, fontSize: 13, fontFamily: 'inherit', outline: 'none',
-          marginBottom: 10,
-        }} />
-
-      <div style={{ display: 'flex', justifyContent: 'space-between',
-        alignItems: 'baseline', marginBottom: 4 }}>
-        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6 }}>Set list</div>
-        <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 13, fontWeight: 700 }}>
-          {Math.floor(totalMin)}<span style={{ opacity: 0.5, fontSize: 10 }}>min</span>
-        </div>
-      </div>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-        textTransform: 'uppercase', opacity: 0.55, marginBottom: 14,
-      }}>{queue.length} tracks</div>
-
-      <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-        <button onClick={save} disabled={queue.length === 0} style={{
-          flex: 1, padding: '10px', borderRadius: 8,
-          background: accent, color: '#0E0C0A', border: 'none',
-          fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
-          fontFamily: 'inherit', cursor: queue.length === 0 ? 'default' : 'pointer',
-          opacity: queue.length === 0 ? 0.4 : 1,
-        }}>Save set</button>
-        <button onClick={() => { if (queue.length && confirm('Clear the builder set?')) onClearSet(); }}
-          style={{
-            padding: '10px 14px', borderRadius: 8,
-            background: 'transparent', color: fg, border: `1px solid ${border}`,
-            fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
-            fontFamily: 'inherit', cursor: 'pointer',
-          }}>Clear</button>
-      </div>
-
-      {queue.length === 0 ? (
-        <div style={{
-          padding: 30, textAlign: 'center', borderRadius: 10,
-          border: `1px dashed ${border}`, opacity: 0.7, fontSize: 12,
-        }}>
-          <div style={{ marginBottom: 12 }}>
-            Your set is empty. Add tracks from the Library or a Crate.
-          </div>
-          <button onClick={onGoBrowse} style={{
-            padding: '8px 14px', borderRadius: 6, border: 'none',
-            background: accent, color: '#0E0C0A',
-            fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
-            fontFamily: 'inherit', cursor: 'pointer',
-          }}>Browse library</button>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {queue.map((item, i) => (
-            <SetTrackRow key={item.tid} item={item} i={i}
-              accent={accent} soft={soft} fg={fg} border={border}
-              onRemove={() => onRemoveFromSet(item.tid)}
-              onMoveUp={onReorderSet && i > 0 ? () => onReorderSet(i, i - 1) : null}
-              onMoveDown={onReorderSet && i < queue.length - 1 ? () => onReorderSet(i, i + 1) : null} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function MobileSetDetail({ savedSet, records, onBack, onLoadSavedSet,
-                            accent, fg, soft, border }) {
-  if (!savedSet) {
-    return (
-      <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
-        <BackHeader onBack={onBack} title="Sets" fg={fg} border={border} />
-        <div style={{ padding: 20, opacity: 0.6, fontSize: 12 }}>Set not found.</div>
-      </div>
-    );
-  }
-  const queue = (savedSet.trackIds || []).map(tid => {
-    const p = window.parseTrackId ? window.parseTrackId(tid) : null;
-    return p ? { tid, ...p } : null;
-  }).filter(Boolean);
-  const totalMin = queue.reduce((sum, item) => {
-    const [m, s] = (item.track.len || '0:0').split(':').map(Number);
-    return sum + m + s / 60;
-  }, 0);
-  const gigs = Array.isArray(savedSet.gigs) ? savedSet.gigs
-    : (savedSet.gig ? [savedSet.gig] : []);
-  const sortedGigs = [...gigs].sort((a, b) =>
-    (b.playedAt || '').localeCompare(a.playedAt || ''));
-  return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
-      <BackHeader onBack={onBack} title="Sets" fg={fg} border={border} />
-
-      <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5, marginBottom: 2 }}>
-        {savedSet.name}
-      </div>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-        textTransform: 'uppercase', opacity: 0.55, marginBottom: 14,
-      }}>{queue.length} tracks · {Math.floor(totalMin)} min</div>
-
-      <button onClick={() => {
-        if (confirm(`Load "${savedSet.name}" into the builder? This replaces the current builder set.`))
-          onLoadSavedSet(savedSet.id);
-      }} style={{
-        width: '100%', padding: '10px', borderRadius: 8, marginBottom: 14,
-        background: accent, color: '#0E0C0A', border: 'none',
-        fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
-        fontFamily: 'inherit', cursor: 'pointer',
-      }}>Load into builder to edit</button>
-
-      {sortedGigs.length > 0 && (
-        <div style={{ marginBottom: 14 }}>
-          <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-            textTransform: 'uppercase', opacity: 0.55, marginBottom: 6,
-          }}>Gigs</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {sortedGigs.map(g => (
-              <div key={g.id} style={{
-                padding: 10, borderRadius: 8, background: soft, fontSize: 12,
-              }}>
-                <div style={{ fontWeight: 600, marginBottom: 2 }}>
-                  {g.venue || 'Untitled venue'}
-                </div>
-                <div style={{ fontSize: 10, opacity: 0.6,
-                  fontFamily: 'JetBrains Mono, monospace' }}>{g.playedAt || '—'}</div>
-                {g.notes && (
-                  <div style={{ fontSize: 11, opacity: 0.75, marginTop: 4 }}>{g.notes}</div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {queue.length === 0 ? (
-        <div style={{
-          padding: 30, textAlign: 'center', borderRadius: 10,
-          border: `1px dashed ${border}`, opacity: 0.7, fontSize: 12,
-        }}>This saved set is empty.</div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {queue.map((item, i) => (
-            <SetTrackRow key={item.tid} item={item} i={i}
-              accent={accent} soft={soft} fg={fg} border={border} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─────────── Crates explorer ───────────
 
 function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg, soft, border,
-                        setTrackIds, onToggleTrack,
-                        savedSets, onToggleTrackInSavedSet, onCreateSetWithTrack,
+                        addSet, addTrackIds, onAddTrack, onMakeSet, setLibPage,
                         onRenameCrate, onDeleteCrate, recordActions }) {
   const [naming, setNaming] = React.useState(false); // new-crate or rename form open
   const [crateSearch, setCrateSearch] = React.useState('');
@@ -1090,12 +607,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
       ...[...new Set(openRecs.map(r => r.genre).filter(Boolean))].sort()];
     return (
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
-        <button onClick={() => setOpenCrateId(null)} style={{
-          background: 'transparent', border: 'none', color: fg,
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-          textTransform: 'uppercase', fontWeight: 700, padding: '10px 0',
-          cursor: 'pointer', marginBottom: 6,
-        }}>← All crates</button>
+        <BackHeader onBack={() => setOpenCrateId(null)} title="Crates" fg={fg} border={border} />
         {naming ? (
           <MobileNameForm autoFocus initial={open.name} placeholder="Crate name" submitLabel="Save"
             onSubmit={(name) => { onRenameCrate(open.id, name); setNaming(false); }}
@@ -1112,30 +624,26 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
             }}>Delete</button>
           </div>
         )}
-        <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-          textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
-        }}>{filtered.length} / {openRecs.length} records</div>
+        <div style={{ fontSize: 13, color: 'var(--dim)', marginBottom: 10 }}>
+          {filtered.length === openRecs.length ? '' : `${filtered.length} of `}{plural(openRecs.length, 'record')}</div>
 
-        <MobileSearchRow search={insideSearch} setSearch={setInsideSearch}
-          placeholder="Search in this crate…"
-          fg={fg} soft={soft} border={border} />
-        <MobileFilterBar
+        <MobileSearchFilter search={insideSearch} setSearch={setInsideSearch}
+          placeholder="Search in this crate"
           sortBy={insideSort} setSortBy={setInsideSort}
-          genre={insideGenre} setGenre={setInsideGenre}
-          genres={insideGenres}
+          genre={insideGenre} setGenre={setInsideGenre} genres={insideGenres}
           fg={fg} soft={soft} border={border} />
 
+        {openRecs.length > 0 && !addSet && (
+          <button onClick={() => onMakeSet(open.name)}
+            style={{ ...phoneButton, width: '100%', marginBottom: 12 }}>Make a set from this crate</button>
+        )}
         {openRecs.length === 0 && (
           <div style={{ padding: '20px 0', fontSize: 13, opacity: 0.7 }}>
-            Nothing in here yet. Open a record in the Library and tap Crates to add it.
+            Nothing in here yet. Open a record and tap Crates to add it.
           </div>
         )}
         <MobileRecordGrid records={filtered} accent={accent} fg={fg} border={border}
-          setTrackIds={setTrackIds} onToggleTrack={onToggleTrack}
-          savedSets={savedSets}
-          onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-          onCreateSetWithTrack={onCreateSetWithTrack}
+          addTrackIds={addTrackIds} onAddTrack={onAddTrack}
           recordActions={recordActions} />
       </div>
     );
@@ -1156,24 +664,17 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Crates</div>
-        {!naming && (
-          <button onClick={() => setNaming(true)} style={{ ...headerButton,
-            background: accent, color: '#0E0C0A', borderColor: 'transparent', fontWeight: 700 }}>+ New</button>
-        )}
-      </div>
+      <LibraryHeader page="crates" setPage={setLibPage}
+        note={plural(crates.length, 'crate')}>
+        <button onClick={() => setNaming(n => !n)} aria-label="New crate"
+          style={{ ...roundButton(true, border, fg, accent), width: 44, height: 44, borderRadius: 22, fontSize: 22 }}>+</button>
+      </LibraryHeader>
       {naming && (
         <MobileNameForm autoFocus placeholder="New crate name" submitLabel="Create"
           onSubmit={(name) => { recordActions.onNewCrate(name); setNaming(false); }}
           onCancel={() => setNaming(false)} />
       )}
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-        textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
-      }}>{visibleCrates.length} / {crates.length} groups</div>
-
-      {crates.length > 0 && (
+      {crates.length > 8 && (
         <>
           <MobileSearchRow search={crateSearch} setSearch={setCrateSearch}
             placeholder="Search crates…"
@@ -1188,7 +689,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
           padding: 30, textAlign: 'center', borderRadius: 10,
           border: `1px dashed ${border}`, opacity: 0.7, fontSize: 12,
         }}>
-          No crates yet. Tap + New to make one.
+          No crates yet. Tap + to make one.
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 20 }}>
@@ -1227,10 +728,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {c.name}
                   </div>
-                  <div style={{ fontSize: 10, opacity: 0.55,
-                    fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5 }}>
-                    {recordCount(c)} records
-                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>{plural(recordCount(c), 'record')}</div>
                 </div>
                 <div style={{ opacity: 0.4, fontSize: 16 }}>›</div>
               </button>
@@ -1244,88 +742,96 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
 
 // ─────────── Library (all records) ───────────
 
-// Sync from Discogs + add by hand. With no saved login the sync button opens
-// the import form; "Setup" reopens it later to change login or re-fetch all.
-function MobileLibraryActions({ sync, onOpenImport, onAddRecord, accent, fg, soft, border }) {
-  const connected = sync.connected;
-  const onSync = async () => {
-    if (connected || await sync.connect()) sync.sync(); else onOpenImport();
+// "+" in the Library: add by hand, or check Discogs for new records. With no
+// saved login, checking opens the import form.
+function MobileAddMenu({ sync, onOpenImport, onAddRecord, onClose }) {
+  const check = async () => {
+    if (sync.connected || await sync.connect()) sync.sync();
+    else { onClose(); onOpenImport(); }
   };
-  const status = !connected ? 'Tap to connect'
+  const status = !sync.connected ? 'Tap to connect'
     : sync.message ? sync.message
     : sync.lastAt ? `Checked ${window.formatAgo(sync.lastAt)}`
     : 'Tap to check for new records';
-  const button = {
-    borderRadius: 8, border: `1px solid ${border}`, background: soft, color: fg,
-    fontFamily: 'inherit', cursor: 'pointer', minHeight: 48, padding: '8px 12px',
-  };
+  const row = (label, note, onClick, disabled) => (
+    <button key={label} onClick={onClick} disabled={disabled} style={{
+      width: '100%', minHeight: 56, padding: '8px 16px', border: 'none', background: 'transparent',
+      color: 'var(--fg)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer',
+    }}>
+      <div style={{ fontSize: 14, fontWeight: 600 }}>{label}</div>
+      {note && <div aria-live="polite" style={{ fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>{note}</div>}
+    </button>
+  );
   return (
-    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-      <button disabled={sync.busy}
-        onClick={onSync}
-        style={{ ...button, flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <div style={{ fontSize: 13, fontWeight: 600 }}>Sync Discogs</div>
-        <div aria-live="polite" style={{ fontSize: 11, opacity: 0.6, marginTop: 1 }}>{status}</div>
-      </button>
-      {connected && (
-        <button onClick={onOpenImport} disabled={sync.busy} aria-label="Discogs setup"
-          style={{ ...button, width: 48, padding: 0, flexShrink: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {Icon.Settings}
-        </button>
-      )}
-      <button onClick={onAddRecord} style={{ ...button, flexShrink: 0,
-        background: accent, color: '#0E0C0A', borderColor: 'transparent',
-        fontSize: 13, fontWeight: 700 }}>+ Add</button>
+    <>
+      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 30 }} />
+      <div style={{
+        position: 'absolute', top: '100%', right: 0, marginTop: 6, width: 260, zIndex: 31, padding: '4px 0',
+        background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 12,
+        boxShadow: '0 12px 32px rgba(0,0,0,0.25)',
+      }}>
+        {row('Add a record', null, () => { onClose(); onAddRecord(); })}
+        {row('Check Discogs', status, check, sync.busy)}
+        {sync.connected && row('Discogs settings', null, () => { onClose(); onOpenImport(); }, sync.busy)}
+      </div>
+    </>
+  );
+}
+
+// Records and crates are two views of the same shelf; the title switches them.
+function LibraryHeader({ page, setPage, note, children }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 12, position: 'relative' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', gap: 18 }}>
+          {[['records', 'Records'], ['crates', 'Crates']].map(([id, label]) => (
+            <button key={id} onClick={() => setPage(id)} aria-pressed={page === id} style={{
+              minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
+              color: 'var(--fg)', opacity: page === id ? 1 : 0.4,
+              fontFamily: 'inherit', fontSize: 26, fontWeight: 700, letterSpacing: -0.6,
+            }}>{label}</button>
+          ))}
+        </div>
+        <div aria-live="polite" style={{ fontSize: 13, color: 'var(--dim)' }}>{note}</div>
+      </div>
+      {children}
     </div>
   );
 }
 
 function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
-                         discogsSync, onOpenImport, onAddRecord,
-                         recordActions, onOpenStats,
-                         setTrackIds, onToggleTrack,
-                         savedSets, onToggleTrackInSavedSet, onCreateSetWithTrack }) {
+                         discogsSync, onOpenImport, onAddRecord, recordActions, setLibPage,
+                         addTrackIds, onAddTrack }) {
   const [sortBy, setSortBy] = React.useState('recent');
   const [genre, setGenre] = React.useState('All');
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const availableGenres = React.useMemo(
     () => ['All', ...[...new Set(records.map(r => r.genre).filter(Boolean))].sort()],
     [records]
   );
   const filtered = filterAndSort(records, { search, genre, sortBy });
+  const count = plural(records.length, 'record');
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 4 }}>Library</div>
-        <button onClick={onOpenStats} style={{
-          height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${border}`,
-          background: 'transparent', color: fg, fontFamily: 'inherit',
-          fontSize: 13, fontWeight: 600, cursor: 'pointer',
-        }}>Stats</button>
-      </div>
-      <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-        textTransform: 'uppercase', opacity: 0.55, marginBottom: 10,
-      }}>{filtered.length} / {records.length} records</div>
+      <LibraryHeader page="records" setPage={setLibPage}
+        note={(filtered.length === records.length ? count : `${filtered.length} of ${count}`)
+          + (discogsSync.message ? ` · ${discogsSync.message.replace(/\. Tap to .*/, '')}` : '')}>
+        <button onClick={() => setMenuOpen(o => !o)} aria-label="Add records" aria-expanded={menuOpen}
+          style={{ ...roundButton(true, border, fg, accent), width: 44, height: 44, borderRadius: 22, fontSize: 22 }}>+</button>
+        {menuOpen && (
+          <MobileAddMenu sync={discogsSync} onOpenImport={onOpenImport} onAddRecord={onAddRecord}
+            onClose={() => setMenuOpen(false)} />
+        )}
+      </LibraryHeader>
 
-      <MobileLibraryActions sync={discogsSync} onOpenImport={onOpenImport}
-        onAddRecord={onAddRecord} accent={accent} fg={fg} soft={soft} border={border} />
-
-      <MobileSearchRow search={search} setSearch={setSearch}
-        placeholder="Search title, artist, label…"
-        fg={fg} soft={soft} border={border} />
-
-      <MobileFilterBar
+      <MobileSearchFilter search={search} setSearch={setSearch}
+        placeholder="Search"
         sortBy={sortBy} setSortBy={setSortBy}
-        genre={genre} setGenre={setGenre}
-        genres={availableGenres}
+        genre={genre} setGenre={setGenre} genres={availableGenres}
         fg={fg} soft={soft} border={border} />
 
       <MobileRecordGrid records={filtered} accent={accent} fg={fg} border={border}
-        setTrackIds={setTrackIds} onToggleTrack={onToggleTrack}
-        savedSets={savedSets}
-        onToggleTrackInSavedSet={onToggleTrackInSavedSet}
-        onCreateSetWithTrack={onCreateSetWithTrack}
+        addTrackIds={addTrackIds} onAddTrack={onAddTrack}
         recordActions={recordActions} />
     </div>
   );
@@ -1357,6 +863,7 @@ function MobileRecordActions({ record, actions, fg, border }) {
   const [busy, setBusy] = React.useState('');
   const [message, setMessage] = React.useState('');
   const [cratesOpen, setCratesOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
   const run = async (name, fn) => {
     setBusy(name); setMessage('');
     try { setMessage(await fn()); }
@@ -1366,21 +873,24 @@ function MobileRecordActions({ record, actions, fg, border }) {
   const missingBpm = record.tracks.some(t => t.bpm == null);
   const crateCount = actions.crates.filter(c => c.recordIds.includes(record.id)).length;
   const style = {
-    flex: 1, minHeight: 40, padding: '0 4px', borderRadius: 8, border: `1px solid ${border}`,
+    flex: 1, minHeight: 44, padding: '0 4px', borderRadius: 8, border: `1px solid ${border}`,
     background: 'transparent', color: fg, fontFamily: 'inherit',
     fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: busy ? 0.6 : 1,
   };
   return (
     <div style={{ paddingTop: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <span style={{ fontSize: 12, fontWeight: 600 }}>Your rating</span>
-        <TrackRating value={record.rating || 0} size={28}
-          onChange={(n) => actions.onRateRecord(record.id, n)} />
-      </div>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <button disabled={!!busy} style={style} onClick={() => setCratesOpen(true)}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 6 }}>
+        <div style={{ flex: 1 }}>
+          <TrackRating value={record.rating || 0} size={28}
+            onChange={(n) => actions.onRateRecord(record.id, n)} />
+        </div>
+        <button style={{ ...style, flex: 'none', padding: '0 14px' }} onClick={() => setCratesOpen(true)}>
           {crateCount ? `Crates (${crateCount})` : 'Crates'}
         </button>
+        <button style={{ ...style, flex: 'none', width: 44, fontSize: 16 }} aria-label="More actions"
+          aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>···</button>
+      </div>
+      {moreOpen && <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
         {record.discogsId != null && (
           <button disabled={!!busy} style={style} onClick={() => run('discogs', async () => {
             await actions.onRefreshDiscogs(record);
@@ -1395,7 +905,7 @@ function MobileRecordActions({ record, actions, fg, border }) {
           })}>{busy === 'bpm' ? 'Finding…' : 'Find BPM'}</button>
         )}
         <button disabled={!!busy} style={style} onClick={() => actions.onEdit(record)}>Edit</button>
-      </div>
+      </div>}
       {message && (
         <div aria-live="polite" style={{ fontSize: 11, opacity: 0.6, marginTop: 6 }}>{message}</div>
       )}
@@ -1476,19 +986,13 @@ function MobileNameForm({ initial = '', placeholder, submitLabel, onSubmit, onCa
   );
 }
 
-function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTrack,
-                            recordActions,
-                            savedSets = [],
-                            onToggleTrackInSavedSet, onCreateSetWithTrack }) {
+// "+" adds a track to the set in progress; addTrackIds are the ones already in it.
+function MobileRecordGrid({ records, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
   const [expanded, setExpanded] = React.useState(null);
-  // Per-track add menu — { record, trackIndex } | null. Reuses the desktop
-  // TrackAddMenu modal exposed on window so we don't double the UI logic.
-  const [addMenu, setAddMenu] = React.useState(null);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 20 }}>
       {records.map(r => {
-        const inCount = setTrackIds
-          ? r.tracks.filter((_, i) => setTrackIds.has(`${r.id}-${i}`)).length : 0;
+        const inCount = r.tracks.filter((_, i) => addTrackIds.has(`${r.id}-${i}`)).length;
         const isOpen = expanded === r.id;
         return (
           <div key={r.id} style={{
@@ -1530,7 +1034,7 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
               }}>
                 {r.tracks.map((t, i) => {
                   const tid = `${r.id}-${i}`;
-                  const inSet = setTrackIds && setTrackIds.has(tid);
+                  const inSet = addTrackIds.has(tid);
                   return (
                     <div key={i} style={{
                       display: 'flex', alignItems: 'center', gap: 10,
@@ -1564,19 +1068,9 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
                         <MobileEnergyButton value={t.energy} title={t.title}
                           onChange={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
                       )}
-                      {onToggleTrack && (
-                        <button onClick={() => setAddMenu({ record: r, trackIndex: i })}
-                          title="Add to a set"
-                          style={{
-                            width: 26, height: 26, borderRadius: 13,
-                            border: inSet ? 'none' : `1px solid ${border}`,
-                            background: inSet ? accent : 'transparent',
-                            color: inSet ? '#0E0C0A' : fg,
-                            cursor: 'pointer', flexShrink: 0,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: 13, lineHeight: 1, fontWeight: 700,
-                          }}>{inSet ? '✓' : '+'}</button>
-                      )}
+                      <button onClick={() => onAddTrack(tid, t.title)} aria-pressed={inSet}
+                        aria-label={inSet ? `Remove ${t.title} from the set` : `Add ${t.title} to a set`}
+                        style={roundButton(inSet, border, fg, accent)}>{inSet ? '✓' : '+'}</button>
                     </div>
                   );
                 })}
@@ -1588,18 +1082,6 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
           </div>
         );
       })}
-      {addMenu && window.TrackAddMenu && (
-        <window.TrackAddMenu
-          record={addMenu.record} trackIndex={addMenu.trackIndex}
-          isInBuilder={setTrackIds && setTrackIds.has(`${addMenu.record.id}-${addMenu.trackIndex}`)}
-          savedSets={savedSets}
-          onToggleBuilder={() => onToggleTrack && onToggleTrack(addMenu.record, addMenu.trackIndex)}
-          onToggleInSavedSet={(setId) =>
-            onToggleTrackInSavedSet && onToggleTrackInSavedSet(setId, addMenu.record.id, addMenu.trackIndex)}
-          onCreateSetWithTrack={(name) =>
-            onCreateSetWithTrack && onCreateSetWithTrack(name, addMenu.record.id, addMenu.trackIndex)}
-          onClose={() => setAddMenu(null)} />
-      )}
     </div>
   );
 }
@@ -1775,17 +1257,40 @@ function MobileSearchRow({ search, setSearch, placeholder, fg, soft, border }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 8,
-      padding: '8px 12px', borderRadius: 8, background: soft,
+      height: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 8, background: soft,
       border: `1px solid ${border}`, marginBottom: 8,
     }}>
       <span style={{ opacity: 0.5, fontSize: 12 }}>⌕</span>
       <input value={search} onChange={e => setSearch(e.target.value)}
         placeholder={placeholder || 'Search…'}
         style={{
-          flex: 1, background: 'transparent', border: 'none', outline: 'none',
+          flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none',
           color: fg, fontSize: 16, fontFamily: 'inherit',
         }} />
     </div>
+  );
+}
+
+// Search, with sort and genre tucked behind one button.
+function MobileSearchFilter({ search, setSearch, placeholder, genre, fg, soft, border, ...filters }) {
+  const [open, setOpen] = React.useState(false);
+  const filtering = genre !== 'All';
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <MobileSearchRow search={search} setSearch={setSearch} placeholder={placeholder}
+            fg={fg} soft={soft} border={border} />
+        </div>
+        <button onClick={() => setOpen(o => !o)} aria-expanded={open}
+          aria-label={filtering ? `Filter: ${genre}` : 'Filter and sort'} style={{
+            ...phoneButton, height: 44, maxWidth: 120, flexShrink: 0,
+            background: open ? soft : 'transparent', borderColor: filtering ? fg : border,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}>{filtering ? genre : 'Filter'}</button>
+      </div>
+      {open && <MobileFilterBar genre={genre} {...filters} fg={fg} soft={soft} border={border} />}
+    </>
   );
 }
 

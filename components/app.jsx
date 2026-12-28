@@ -162,14 +162,12 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     return id;
   };
 
-  // Create an empty saved set straight from the Sets hub. User fills it
-  // later via per-album "Add to Set" menus. Set Builder remains for the
-  // live drag-and-drop composition workflow.
-  const createEmptySet = (name) => {
+  // Create a saved set, empty or with some tracks already in it.
+  const createEmptySet = (name, trackIds = []) => {
     const finalName = (name || '').trim() || `Set ${new Date().toLocaleDateString()}`;
     const id = `s${Date.now()}`;
     setSavedSets(ss => [...ss, {
-      id, name: finalName, trackIds: [], createdAt: Date.now(),
+      id, name: finalName, trackIds, createdAt: Date.now(),
     }]);
     return id;
   };
@@ -926,16 +924,11 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       }}>
         <MobileApp records={records} set={set} crates={crates} savedSets={savedSets}
           gigs={gigs}
-          currentSetName={currentSetName} setCurrentSetName={setCurrentSetName}
-          onSaveSet={saveCurrentSet}
-          onToggleTrack={toggleTrack}
-          onRemoveFromSet={removeFromSet}
-          onReorderSet={reorder}
-          onClearSet={() => setSet([])}
-          onLoadSavedSet={(id) => { const s = savedSets.find(x => x.id === id); if (s) { setSet(s.trackIds); setActiveSetId(id); setCurrentSetName(s.name); } }}
+          currentSetName={currentSetName}
+          onSaveSet={saveCurrentSet} onCreateSet={createEmptySet}
+          onRenameSet={renameSavedSet} onDeleteSet={deleteSavedSet}
+          onChangeSetTracks={updateSavedSetTracks}
           onAddGig={addGig} onUpdateGig={updateGig} onDeleteGig={deleteGig}
-          onToggleTrackInSavedSet={toggleTrackInSavedSet}
-          onCreateSetWithTrack={createSetWithTrack}
           profile={profile} setProfile={setProfile}
           user={user} onSignOut={onSignOut}
           discogsSync={discogsSync}

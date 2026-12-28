@@ -15,7 +15,7 @@ const VENDOR = [
 const SOURCES = [
   'data/records.js', 'data/audio-store.js', 'frames/ios-frame.jsx',
   ...['error-boundary', 'atoms', 'covers', 'collection', 'detail', 'set-builder',
-    'tap-sync', 'mobile', 'preview', 'discogs', 'record-form', 'analyze', 'advanced',
+    'tap-sync', 'mobile-sets', 'mobile', 'preview', 'discogs', 'record-form', 'analyze', 'advanced',
     'more', 'profile', 'auth', 'sync', 'calendar', 'app', 'main',
   ].map(name => `components/${name}.jsx`),
 ];
