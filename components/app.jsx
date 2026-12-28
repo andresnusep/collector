@@ -1403,10 +1403,10 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
         color: 'var(--dim)', marginBottom: 8, padding: '0 6px',
       }}>Workspace</div>
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 20 }}>
-        <NavItem icon={Icon.Dig} label="Collection"
+        <NavItem icon={Icon.Dig} label="Kollection"
           active={view === 'collection'} onClick={() => setView('collection')}
           badge={records.length} />
-        <NavItem icon={Icon.Heart} label="Crates"
+        <NavItem icon={Icon.Heart} label="Krates"
           active={view === 'crates'} onClick={() => { setActiveCrateId(null); setView('crates'); }}
           badge={crates.length > 0 ? crates.length : null} />
         <NavItem icon={Icon.Stack} label="Sets"
@@ -1415,7 +1415,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
         <NavItem icon={Icon.Deck} label="Set Builder"
           active={view === 'set'} onClick={() => setView('set')}
           badge={set.length > 0 ? set.length : null} accent={set.length > 0} />
-        <NavItem icon={Icon.Calendar} label="Calendar"
+        <NavItem icon={Icon.Calendar} label="Kalendar"
           active={view === 'calendar'} onClick={() => setView('calendar')}
           badge={gigs.length > 0 ? gigs.length : null} />
         <NavItem icon={Icon.Grid} label="Dashboard"
@@ -1677,10 +1677,10 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
             {view === 'collection' && <>Kollection<span style={{ color: 'var(--accent)' }}>.</span></>}
             {view === 'crates' && (activeCrateName
               ? <>{activeCrateName}<span style={{ color: 'var(--accent)' }}>.</span></>
-              : <>Crates<span style={{ color: 'var(--accent)' }}>.</span></>)}
+              : <>Krates<span style={{ color: 'var(--accent)' }}>.</span></>)}
             {view === 'set' && <>Set builder<span style={{ color: 'var(--accent)' }}>.</span></>}
             {view === 'sets' && <>Your sets<span style={{ color: 'var(--accent)' }}>.</span></>}
-            {view === 'calendar' && <>Calendar<span style={{ color: 'var(--accent)' }}>.</span></>}
+            {view === 'calendar' && <>Kalendar<span style={{ color: 'var(--accent)' }}>.</span></>}
             {view === 'dashboard' && <>Dashboard<span style={{ color: 'var(--accent)' }}>.</span></>}
           </h1>
         </div>
