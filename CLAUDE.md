@@ -8,3 +8,7 @@ Static React app served by GitHub Pages from the root of `main`. Pushing to `mai
   Add new files there.
 - Write user data through `Sync` (`components/sync.jsx`). It queues every change on the device until
   Supabase confirms it.
+  It merges with what other devices saved (`components/merge.jsx`), so pass the version an edit started
+  from as `base`.
+- A track id is `recordId-index`. Anything that reorders, adds or removes tracks must call `moveTracks`
+  (`components/app.jsx`) so sets, good mixes and notes stay on the right track.

@@ -6,7 +6,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
                      profile, setProfile, user, onSignOut,
                      discogsSync, syncNotice, onOpenImport, onAddRecord,
                      onRenameCrate, onDeleteCrate, recordActions, onSetTrackBpm,
-                     darkMode, accent }) {
+                     backup, darkMode, accent }) {
   const [tab, setTab] = React.useState('now');
   // Sync tab readings, kept here so they survive switching tabs
   const [deckBpms, setDeckBpms] = React.useState([null, null]);
@@ -15,7 +15,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   const [libSearch, setLibSearch] = React.useState('');
   const [libOpenId, setLibOpenId] = React.useState(null); // record to show opened up
   const [dailyOpen, setDailyOpen] = React.useState(false);
-  const [profilePage, setProfilePage] = React.useState(null); // null | 'main' | 'calendar' | 'stats'
+  const [profilePage, setProfilePage] = React.useState(null); // null | 'main' | 'calendar' | 'stats' | 'backup'
   const upcoming = (gigs || []).filter(g => gigStatus(g) === 'upcoming');
   const [openSetId, setOpenSetId] = React.useState(null); // set open in the Sets tab
   const findSet = (id) => (savedSets || []).find(s => s.id === id);
@@ -26,6 +26,15 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
     try { return JSON.parse(localStorage.getItem('cs-gig-now')) || {}; } catch { return {}; }
   });
   React.useEffect(() => { localStorage.setItem('cs-gig-now', JSON.stringify(gig)); }, [gig]);
+  // Same track, new place: its record's tracklist changed.
+  React.useEffect(() => {
+    const onMoved = ({ detail: { recordId, map } }) => {
+      const move = (tid) => tid && movedTrackIds([tid], recordId, map)[0];
+      setGig(g => ({ ...g, tid: move(g.tid), prevTid: move(g.prevTid) }));
+    };
+    window.addEventListener('cs-tracks-moved', onMoved);
+    return () => window.removeEventListener('cs-tracks-moved', onMoved);
+  }, []);
   // Until one is picked: the set for the next gig, else the newest set.
   const nextGigSet = [...upcoming]
     .sort((a, b) => (a.playedAt || '9999').localeCompare(b.playedAt || '9999'))
@@ -167,6 +176,14 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
                   setLibSearch(name); setLibPage('records'); setTab('lib'); setProfilePage(null);
                 }} />
             </div>
+          ) : profilePage === 'backup' ? (
+            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 20px' }}>
+              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 6 }}>Backup</div>
+              <div style={{ fontSize: 14, color: 'var(--dim)', lineHeight: 1.45, marginBottom: 16 }}>
+                Your records, sets, crates and gigs.
+              </div>
+              {backup}
+            </div>
           ) : profilePage === 'calendar' ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 14 }}>
               <MobileCalendar gigs={gigs || []} savedSets={savedSets || []}
@@ -181,6 +198,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
                   note: upcoming.length ? `${upcoming.length} upcoming` : 'No upcoming gigs' },
                 { page: 'stats', icon: Icon.Grid, label: 'Stats',
                   note: plural(records.length, 'record') },
+                { page: 'backup', icon: Icon.Download, label: 'Backup', note: 'Every day' },
               ].map((row, i) => (
                 <button key={row.page} onClick={() => setProfilePage(row.page)} style={{
                   width: '100%', minHeight: 56, padding: '10px 14px',

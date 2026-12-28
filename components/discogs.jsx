@@ -325,16 +325,33 @@ async function fetchDiscogsCollection(username, token, onProgress, opts = {}) {
   return { records: [...fromCloud, ...fetched], skipped, incomplete };
 }
 
+// Lay a tracklist from Discogs over the one we have, track by track, so what
+// the user filled in stays with its track. Returns the tracks and where each
+// old one went. Tracks Discogs no longer lists stay at the end if anything of
+// the user's hangs on them.
+function mergeTracklist(old, incoming, inUse, combine) {
+  const map = matchTracks(old, incoming);
+  const tracks = incoming.map((t, j) => combine(t, old[map.indexOf(j)]));
+  old.forEach((t, i) => {
+    if (map[i] >= 0 || !(t.note || t.fav || t.rating || t.energy != null || inUse(i))) return;
+    map[i] = tracks.push(t) - 1;
+  });
+  return { tracks, map };
+}
+
 // Merge a freshly imported record over one already in the library. Discogs
 // wins for catalogue data; everything the user (or the BPM lookup) filled in
-// stays.
-function mergeImportedRecord(existing, incoming) {
-  if (!existing) return incoming;
+// stays. Returns { record, map }, see mergeTracklist.
+function mergeImportedRecord(existing, incoming, inUse = () => false) {
+  if (!existing) return { record: incoming };
   const old = existing.tracks || [];
   // A lone track named after the release is the "no tracklist" placeholder.
   const placeholder = incoming.tracks.length === 1
     && incoming.tracks[0].title === incoming.title && old.length > 0;
-  return {
+  const { tracks, map } = placeholder ? { tracks: old } : mergeTracklist(old, incoming.tracks, inUse,
+    (t, prev) => prev ? { ...t, ...prev, n: t.n, title: t.title,
+      len: t.len !== '0:00' ? t.len : prev.len } : t);
+  return { map, record: {
     ...incoming,
     ...existing,
     artist: incoming.artist, title: incoming.title,
@@ -344,12 +361,8 @@ function mergeImportedRecord(existing, incoming) {
     genre: incoming.genre !== 'Unknown' ? incoming.genre : existing.genre,
     cover: { ...existing.cover, image: incoming.cover?.image || existing.cover?.image || null },
     notes: existing.notes || incoming.notes || '',
-    tracks: placeholder ? old : incoming.tracks.map((t, i) => {
-      const prev = old[i];
-      return prev ? { ...t, ...prev, n: t.n, title: t.title,
-        len: t.len !== '0:00' ? t.len : prev.len } : t;
-    }),
-  };
+    tracks,
+  } };
 }
 
 // ─────────── Library sync ───────────
@@ -517,10 +530,7 @@ function mapDiscogsRelease(rel) {
   };
 }
 
-// Refresh a single record from Discogs. Re-fetches /releases/:id and
-// merges authoritative label/catalog/tracklist/cover data back in,
-// preserving user-entered fields (BPM, key, rating, notes, mood, energy).
-async function refreshDiscogsRecord(record) {
+async function fetchDiscogsRelease(record) {
   if (!record?.discogsId) throw new Error('This record was not imported from Discogs.');
   const token = localStorage.getItem('cs-discogs-token');
   if (!token) throw new Error('Discogs token not found. Open Import once to save it.');
@@ -534,11 +544,13 @@ async function refreshDiscogsRecord(record) {
     if (res.status === 429) throw new Error('Discogs rate limit hit — try again in a minute.');
     throw new Error(`Discogs error: ${res.status}`);
   }
-  const full = await res.json();
-  return mergeDiscogsIntoRecord(full, record);
+  return res.json();
 }
 
-function mergeDiscogsIntoRecord(full, existing) {
+// Refresh a single record: label, catalog, tracklist and cover come from the
+// release, user-entered fields (BPM, key, rating, notes, mood, energy) stay.
+// Returns { record, map }, see mergeTracklist.
+function mergeDiscogsIntoRecord(full, existing, inUse = () => false) {
   const artistNames = (full.artists || []).map(a => a.name.replace(/\s*\(\d+\)$/, '')).join(' & ')
     || existing.artist;
   const label = full.labels?.[0]?.name ?? existing.label;
@@ -551,27 +563,26 @@ function mergeDiscogsIntoRecord(full, existing) {
     || existing.cover?.image
     || null;
 
-  // Merge tracklist by index, preserving user-entered per-track data.
-  const newTracks = (full.tracklist || [])
-    .filter(t => !t.type_ || t.type_ === 'track')
-    .map((t, i) => {
-      const prev = existing.tracks?.[i] || {};
-      return {
-        n: t.position || prev.n || `A${i + 1}`,
-        title: t.title || prev.title || 'Untitled',
-        len: t.duration || prev.len || '0:00',
-        bpm: prev.bpm ?? null,
-        key: prev.key || '',
-        mood: prev.mood || '',
-        energy: prev.energy ?? null,
-        rating: prev.rating ?? null,
-        note: prev.note || '',
-        fav: !!prev.fav,
-        bpmTried: false, // re-try auto BPM lookup since title may have changed
-      };
-    });
+  const old = existing.tracks || [];
+  const listed = (full.tracklist || []).filter(t => !t.type_ || t.type_ === 'track')
+    .map((t, i) => ({ ...t, n: t.position || `A${i + 1}` }));
+  const { tracks, map } = !listed.length ? { tracks: old } : mergeTracklist(old, listed, inUse,
+    (t, prev = {}) => ({
+      ...prev,
+      n: t.n,
+      title: t.title || prev.title || 'Untitled',
+      len: t.duration || prev.len || '0:00',
+      bpm: prev.bpm ?? null,
+      key: prev.key || '',
+      mood: prev.mood || '',
+      energy: prev.energy ?? null,
+      rating: prev.rating ?? null,
+      note: prev.note || '',
+      fav: !!prev.fav,
+      bpmTried: false, // re-try auto BPM lookup since title may have changed
+    }));
 
-  return {
+  return { map, record: {
     ...existing,
     artist: artistNames,
     title: full.title || existing.title,
@@ -579,10 +590,10 @@ function mergeDiscogsIntoRecord(full, existing) {
     label, catalog, genre, rpm,
     cover: { ...existing.cover, image: coverImage },
     notes: existing.notes || full.notes || '',
-    tracks: newTracks.length ? newTracks : existing.tracks,
+    tracks,
     discogsRefreshedAt: Date.now(),
-  };
+  } };
 }
 
-Object.assign(window, { DiscogsImportModal, fetchDiscogsCollection, refreshDiscogsRecord,
-  mergeImportedRecord, useDiscogsSync, saveDiscogsLogin });
+Object.assign(window, { DiscogsImportModal, fetchDiscogsCollection, fetchDiscogsRelease,
+  mergeDiscogsIntoRecord, mergeImportedRecord, useDiscogsSync, saveDiscogsLogin });

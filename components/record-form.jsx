@@ -15,7 +15,11 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
   const [draft, setDraft] = React.useState(blank);
 
   React.useEffect(() => {
-    if (open) setDraft(initial ? JSON.parse(JSON.stringify(initial)) : blank());
+    if (!open) return;
+    const copy = initial ? JSON.parse(JSON.stringify(initial)) : blank();
+    // Remember where each track was: sets point at tracks by their place.
+    if (initial) copy.tracks = (copy.tracks || []).map((t, was) => ({ ...t, was }));
+    setDraft(copy);
   }, [open, initial]);
 
   if (!open) return null;
@@ -48,13 +52,13 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
       value: Number(draft.value) || 0,
       energy: draft.energy === '' || draft.energy == null ? null : Number(draft.energy),
       rpm: Number(draft.rpm) || 33,
-      tracks: draft.tracks.map(t => ({
+      tracks: draft.tracks.map(({ was, ...t }) => ({
         ...t,
         bpm: t.bpm === '' || t.bpm == null ? null : Number(t.bpm),
         energy: t.energy === '' || t.energy == null ? null : Number(t.energy),
       })),
     };
-    onSave(clean);
+    onSave(clean, initial, initial?.tracks?.map((_, i) => draft.tracks.findIndex(t => t.was === i)));
     onClose();
   };
 

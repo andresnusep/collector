@@ -7,7 +7,9 @@ const sb = () => window.supabaseClient;
 // ─────────── Outbox ───────────
 // Every write is stored on this device first and removed only once Supabase
 // confirms it, so a dropped connection or a closed tab can't lose an edit.
-// One localStorage entry per row, holding its latest state.
+// One localStorage entry per row, holding its latest state and `base`: the
+// version it was edited from. Another device may have saved the same row in the
+// meantime, so sending merges the two (see mergeChanges) instead of replacing.
 
 const RETRY_STEPS_MS = [5000, 15000, 60000];
 
@@ -15,7 +17,10 @@ const Outbox = (() => {
   const unstored = new Map(); // entries that didn't fit in localStorage
   const listeners = new Set();
   let status = { pending: 0, failing: false };
-  let holds = 0, flushing = false, failures = 0, timer = null;
+  let holds = 0, flushing = null, failures = 0, timer = null;
+  // Objects taken from the cloud: they need no saving.
+  const clean = new WeakSet();
+  let onMerged = () => {};
 
   const prefix = () => `cs-ob-${window.__csUserId}-`;
   const read = (key) => localStorage.getItem(key) ?? unstored.get(key) ?? null;
@@ -39,14 +44,48 @@ const Outbox = (() => {
   };
   const schedule = (ms) => { clearTimeout(timer); timer = setTimeout(flush, ms); };
 
-  // op: { table, id, data, remove }. Tables with one row per user have no id.
-  const add = (op) => {
-    if (!window.__csUserId) return;
-    const key = `${prefix()}${op.table}:${op.id ?? ''}`;
-    const value = JSON.stringify({ ...op, at: Date.now() });
+  const store = (key, op) => {
+    const value = JSON.stringify(op);
     unstored.delete(key);
     localStorage.setItem(key, value);
     if (localStorage.getItem(key) !== value) { localStorage.removeItem(key); unstored.set(key, value); }
+  };
+
+  // ── What the cloud holds, as far as this device knows: `table:id` → the
+  // row's updated_at. Tells which rows changed elsewhere, and tells a row
+  // deleted on another device from one that was never uploaded.
+  let seen = { user: null, rows: {} };
+  const seenKey = () => `cs-seen-${window.__csUserId}`;
+  const seenRows = () => {
+    if (seen.user !== window.__csUserId) {
+      let rows = {};
+      try { rows = JSON.parse(localStorage.getItem(seenKey())) || {}; } catch {}
+      seen = { user: window.__csUserId, rows };
+    }
+    return seen.rows;
+  };
+  const markSeen = (table, rows) => { // rows: { id, updated_at }, or { id, gone }
+    const known = seenRows();
+    for (const r of rows) {
+      const key = `${table}:${r.id ?? ''}`;
+      if (r.gone) delete known[key]; else known[key] = Date.parse(r.updated_at) || 0;
+    }
+    localStorage.setItem(seenKey(), JSON.stringify(known));
+  };
+
+  const pendingOp = (table, id) => {
+    const value = window.__csUserId ? read(`${prefix()}${table}:${id ?? ''}`) : null;
+    return value ? JSON.parse(value) : null;
+  };
+
+  // op: { table, id, data, base, remove }. Tables with one row per user have no id.
+  const add = (op) => {
+    if (!window.__csUserId) return;
+    const waiting = pendingOp(op.table, op.id);
+    // Still unsent: it was edited from whatever the first unsent edit was.
+    const base = waiting ? waiting.base : op.base;
+    if (!waiting && !op.remove && base && sameData(base, op.data)) return;
+    store(`${prefix()}${op.table}:${op.id ?? ''}`, { ...op, base: op.remove ? undefined : base, at: Date.now() });
     publish();
     if (!status.failing) schedule(600); // also groups fast typing into one save
   };
@@ -54,19 +93,38 @@ const Outbox = (() => {
   const send = async (key, user_id) => {
     const value = read(key);
     if (value == null) return true; // another tab already sent it
-    const { table, id, data, remove: del } = JSON.parse(value);
-    try {
-      let query;
-      if (del) query = sb().from(table).delete().eq('user_id', user_id).eq('id', id);
-      else {
-        const row = { user_id, data, updated_at: new Date().toISOString() };
-        query = id == null
-          ? sb().from(table).upsert(row, { onConflict: 'user_id' })
-          : sb().from(table).upsert({ ...row, id }, { onConflict: 'user_id,id' });
-      }
-      const { error } = await query;
+    const { table, id, data, base, remove: del } = JSON.parse(value);
+    const run = async (query) => {
+      const { data, error } = await query;
       if (error) throw error;
-      if (read(key) === value) remove(key); // else edited meanwhile: send again
+      return data;
+    };
+    try {
+      if (del) {
+        await run(sb().from(table).delete().eq('user_id', user_id).eq('id', id));
+        if (read(key) === value) remove(key);
+        markSeen(table, [{ id, gone: true }]);
+      } else {
+        const mine = sb().from(table).select('data, updated_at').eq('user_id', user_id);
+        const cloud = id == null ? await run(mine.maybeSingle()) : (await run(mine.in('id', [id])))?.[0];
+        const merged = cloud ? mergeChanges(base, data, cloud.data) : data;
+        let updated_at = cloud?.updated_at;
+        if (!cloud || !sameData(merged, cloud.data)) {
+          updated_at = new Date().toISOString();
+          const row = { user_id, data: merged, updated_at };
+          await run(id == null
+            ? sb().from(table).upsert(row, { onConflict: 'user_id' })
+            : sb().from(table).upsert({ ...row, id }, { onConflict: 'user_id,id' }));
+        }
+        const later = read(key);
+        if (later === value) remove(key);
+        else if (later != null) { // edited meanwhile, on top of what was just sent: send again
+          const op = JSON.parse(later);
+          if (!op.remove) store(key, { ...op, base: data });
+        }
+        markSeen(table, [{ id, updated_at }]);
+        if (!sameData(merged, data)) onMerged({ table, id, base: data, row: merged });
+      }
       announce(SCOPES[table]);
       return true;
     } catch (e) {
@@ -75,10 +133,13 @@ const Outbox = (() => {
     }
   };
 
-  async function flush() {
+  function flush() {
     clearTimeout(timer);
-    if (flushing || holds || !keys().length) return;
-    flushing = true;
+    if (!flushing && !holds && keys().length) flushing = sendAll();
+  }
+
+  async function sendAll() {
+    await null; // so `flushing` is set before this can finish
     let ok = true;
     try {
       // Reads the stored session: works without a network round trip.
@@ -92,7 +153,7 @@ const Outbox = (() => {
         if (!results.includes(true)) break; // nothing gets through: stop trying
       }
     } catch { ok = false; }
-    flushing = false;
+    flushing = null;
     failures = ok ? 0 : failures + 1;
     publish(!ok);
     if (!ok) schedule(RETRY_STEPS_MS[Math.min(failures, RETRY_STEPS_MS.length) - 1]);
@@ -110,21 +171,31 @@ const Outbox = (() => {
     refresh: publish,
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     // Pause sending while cloud data is loading, so nothing can leave the
-    // outbox between the read and withPending() below.
+    // outbox between the read and withPending() below. settled() waits for
+    // what was already on its way.
     hold: () => { holds++; return () => { holds--; if (!holds) schedule(0); }; },
+    settled: () => flushing,
+    pendingOp, seenRows, markSeen,
+    markClean: (x) => { if (x && typeof x === 'object') clean.add(x); return x; },
+    isClean: (x) => !!x && typeof x === 'object' && clean.has(x),
+    // Called with { table, id, base, row } when a save picked up changes from
+    // another device: `base` is what this device sent, `row` the result.
+    onMerged: (fn) => { onMerged = fn; return () => { onMerged = () => {}; }; },
     // Lay unsent changes over rows loaded from the cloud (or this device).
     withPending: (table, rows) => {
       const byId = new Map(rows.map(r => [r.id, r]));
       for (const key of keys()) {
         const op = JSON.parse(read(key));
         if (op.table !== table) continue;
-        if (op.remove) byId.delete(op.id); else byId.set(op.id, op.data);
+        if (op.remove) byId.delete(op.id);
+        else byId.set(op.id, byId.has(op.id) ? mergeChanges(op.base, op.data, byId.get(op.id)) : op.data);
       }
       return [...byId.values()];
     },
-    pendingRow: (table) => {
-      const value = window.__csUserId ? read(`${prefix()}${table}:`) : null;
-      return value ? JSON.parse(value).data : null;
+    // The same for tables with one row per user.
+    withPendingRow: (table, row) => {
+      const op = pendingOp(table);
+      return !op ? row : row ? mergeChanges(op.base, op.data, row) : op.data;
     },
   };
 })();
@@ -141,27 +212,67 @@ async function currentUserId() {
   return user_id;
 }
 
-async function fetchAll(table) {
+// Supabase returns at most this many rows at once.
+const PAGE_ROWS = 1000;
+
+async function fetchRows(table, columns) {
   // Explicitly filter by user_id even though RLS would normally enforce it.
   // The public-readable policies (saved_sets is_public, profiles is_discoverable,
   // gigs is_public) added for the social feature mean RLS now lets a viewer
   // read OTHER users' rows too. Hydration must only pull the viewer's own
   // data — without this filter, a brand-new user would inherit any
   // discoverable/public data from across the app on first sign-in.
-  const { data, error } = await sb().from(table)
-    .select('id, data').eq('user_id', await currentUserId());
-  if (error) throw new Error(`Could not load ${table}: ${error.message}`);
-  return (data || []).map(row => row.data);
+  const user_id = await currentUserId();
+  const rows = [];
+  for (;;) {
+    const { data, error } = await sb().from(table).select(columns).eq('user_id', user_id)
+      .order('id').range(rows.length, rows.length + PAGE_ROWS - 1);
+    if (error) throw new Error(`Could not load ${table}: ${error.message}`);
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE_ROWS) return rows;
+  }
 }
 
+// These give rows as { id, data, updated_at }.
+const fetchAll = (table) => fetchRows(table, 'id, data, updated_at');
+
 async function fetchSingleton(table) {
-  // Same reasoning as fetchAll — explicit user_id filter so RLS's
+  // Same reasoning as fetchRows — explicit user_id filter so RLS's
   // public-read policies don't bleed another user's profile/workspace
   // into a newly-signed-in viewer's state.
   const { data, error } = await sb().from(table)
-    .select('data').eq('user_id', await currentUserId()).maybeSingle();
+    .select('data, updated_at').eq('user_id', await currentUserId()).maybeSingle();
   if (error) throw new Error(`Could not load ${table}: ${error.message}`);
-  return data?.data ?? null;
+  return data ?? null;
+}
+
+// What changed in a table since this device last looked. `localIds` are the
+// rows it has now. Returns { rows, gone }, gone being ids deleted elsewhere.
+async function fetchChanges(table, localIds) {
+  const known = Outbox.seenRows();
+  const stamps = await fetchRows(table, 'id, updated_at');
+  const inCloud = new Set(stamps.map(r => r.id));
+  const changed = stamps.filter(r => !Date.parse(r.updated_at)
+    || known[`${table}:${r.id}`] !== Date.parse(r.updated_at)).map(r => r.id);
+  const user_id = await currentUserId();
+  const rows = [];
+  for (let i = 0; i < changed.length; i += 100) {
+    const { data, error } = await sb().from(table).select('id, data, updated_at')
+      .eq('user_id', user_id).in('id', changed.slice(i, i + 100));
+    if (error) throw new Error(`Could not load ${table}: ${error.message}`);
+    rows.push(...(data || []));
+  }
+  return { rows, gone: deletedElsewhere(table, localIds, inCloud) };
+}
+
+// Rows that were in the cloud before and aren't now. Rows with an unsent
+// change stay, and so does everything if the cloud suddenly looks empty:
+// that is more likely a problem than someone deleting it all.
+function deletedElsewhere(table, localIds, inCloud) {
+  if (!inCloud.size && localIds.length > 3) return [];
+  const known = Outbox.seenRows();
+  return localIds.filter(id => !inCloud.has(id) && known[`${table}:${id}`] !== undefined
+    && !Outbox.pendingOp(table, id));
 }
 
 // Cross-tab broadcast channel. Whenever this tab writes to a domain table,
@@ -213,7 +324,7 @@ async function unfollow(followedId) {
 // re-fetch the affected collection.
 const Sync = {
   fetchProfile:     () => fetchSingleton('profiles'),
-  upsertProfile: (p) => Outbox.add({ table: 'profiles', data: p }),
+  upsertProfile: (p, base) => Outbox.add({ table: 'profiles', data: p, base }),
   fetchRecords:     () => fetchAll('records'),
   // Unlike the fetches above this throws on failure: callers use it to decide
   // what is safe to import, so "couldn't check" must not look like "not there".
@@ -230,19 +341,20 @@ const Sync = {
     }
     return out;
   },
-  upsertRecord: (x) => Outbox.add({ table: 'records', id: x.id, data: x }),
+  upsertRecord: (x, base) => Outbox.add({ table: 'records', id: x.id, data: x, base }),
   deleteRecord: (id) => Outbox.add({ table: 'records', id, remove: true }),
   fetchSavedSets:   () => fetchAll('saved_sets'),
-  upsertSavedSet: (x) => Outbox.add({ table: 'saved_sets', id: x.id, data: x }),
+  upsertSavedSet: (x, base) => Outbox.add({ table: 'saved_sets', id: x.id, data: x, base }),
   deleteSavedSet: (id) => Outbox.add({ table: 'saved_sets', id, remove: true }),
   fetchCrates:      () => fetchAll('crates'),
-  upsertCrate: (x) => Outbox.add({ table: 'crates', id: x.id, data: x }),
+  upsertCrate: (x, base) => Outbox.add({ table: 'crates', id: x.id, data: x, base }),
   deleteCrate: (id) => Outbox.add({ table: 'crates', id, remove: true }),
   fetchGigs:        () => fetchAll('gigs'),
-  upsertGig: (x) => Outbox.add({ table: 'gigs', id: x.id, data: x }),
+  upsertGig: (x, base) => Outbox.add({ table: 'gigs', id: x.id, data: x, base }),
   deleteGig: (id) => Outbox.add({ table: 'gigs', id, remove: true }),
   fetchWorkspace:   () => fetchSingleton('workspace'),
-  upsertWorkspace: (w) => Outbox.add({ table: 'workspace', data: w }),
+  fetchChanges, deletedElsewhere,
+  upsertWorkspace: (w, base) => Outbox.add({ table: 'workspace', data: w, base }),
   // Follow graph (junction table, different shape from the rest)
   fetchFollowing,
   fetchFollowers,
@@ -339,13 +451,14 @@ const Sync = {
   },
 };
 
-// Diff helper: for array state, sync only changed/added/removed items.
+// Diff helper: for array state, sync only changed/added/removed items. What
+// came from the cloud doesn't go back.
 function diffArraySync({ prev, curr, getId, onUpsert, onDelete }) {
   const prevMap = new Map(prev.map(x => [getId(x), x]));
   const currMap = new Map(curr.map(x => [getId(x), x]));
   for (const x of curr) {
     const before = prevMap.get(getId(x));
-    if (before !== x) onUpsert(x);
+    if (before !== x && !Outbox.isClean(x)) onUpsert(x, before);
   }
   for (const id of prevMap.keys()) {
     if (!currMap.has(id)) onDelete(id);

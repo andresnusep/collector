@@ -56,6 +56,22 @@
     window.dispatchEvent(new CustomEvent('cs-audio-change', { detail: { trackId } }));
   }
 
+  // Files follow their tracks when a record's tracklist changes.
+  // `map`: old place → new, or -1 when the track is gone.
+  async function move(recordId, map) {
+    const files = [];
+    for (let i = 0; i < map.length; i++) {
+      const file = await tx('readonly', store => new Promise((resolve, reject) => {
+        const req = store.get(`${recordId}-${i}`);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      }));
+      if (file && map[i] !== i) files.push([i, file]);
+    }
+    for (const [i] of files) await remove(`${recordId}-${i}`);
+    for (const [i, file] of files) if (map[i] >= 0) await save(`${recordId}-${map[i]}`, file);
+  }
+
   async function getUrl(trackId) {
     if (urlCache.has(trackId)) return urlCache.get(trackId);
     const blob = await new Promise(async (resolve, reject) => {
@@ -81,5 +97,5 @@
     });
   }
 
-  window.AudioStore = { save, remove, getUrl, listKeys };
+  window.AudioStore = { save, remove, move, getUrl, listKeys };
 })();

@@ -215,25 +215,58 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   const [editing, setEditing] = React.useState(null); // record being edited or null for new
   const [findDjsOpen, setFindDjsOpen] = React.useState(false);
 
+  // Track ids are places in a tracklist, so when a record's tracks move,
+  // everything that points at them moves along. `map`: old place → new, or -1.
+  const moveTracks = (recordId, map) => {
+    if (!map || staysPut(map)) return;
+    setRecords(cur => cur.map(r => movedMixes(r, recordId, map)));
+    const move = (list) => {
+      const next = movedTrackIds(list, recordId, map);
+      return sameData(next, list) ? list : next;
+    };
+    setSavedSets(ss => ss.map(s => {
+      const trackIds = move(s.trackIds);
+      return trackIds === s.trackIds ? s : { ...s, trackIds };
+    }));
+    setSet(move);
+    window.iTunesPreview?.clearPreviewCache?.(`${recordId}-`);
+    window.AudioStore?.move?.(recordId, map).catch(() => {});
+    window.dispatchEvent(new CustomEvent('cs-tracks-moved', { detail: { recordId, map } }));
+  };
+  // A track that vanished from Discogs stays if a set or a good mix uses it.
+  const trackInUse = (recordId) => {
+    const used = new Set([...local.current.set,
+      ...local.current.savedSets.flatMap(s => s.trackIds || []),
+      ...local.current.records.flatMap(r => Object.entries(r.mixes || {})
+        .flatMap(([i, list]) => list.length ? [`${r.id}-${i}`, ...list] : []))]);
+    return (i) => used.has(`${recordId}-${i}`);
+  };
+
   const handleDiscogsImport = (imported) => {
-    setRecords(cur => {
-      const byId = new Map(cur.map(r => [r.id, r]));
-      for (const r of imported) byId.set(r.id, window.mergeImportedRecord(byId.get(r.id), r));
-      return Array.from(byId.values());
-    });
+    const have = new Map(local.current.records.map(r => [r.id, r]));
+    const moved = [];
+    for (const r of imported) {
+      const { record, map } = window.mergeImportedRecord(have.get(r.id), r, trackInUse(r.id));
+      have.set(r.id, record);
+      moved.push([r.id, map]);
+    }
+    setRecords([...have.values()]);
+    moved.forEach(([id, map]) => moveTracks(id, map));
   };
 
   const openNewRecord = () => { setEditing(null); setFormOpen(true); };
   const openEditRecord = (r) => { setEditing(r); setFormOpen(true); };
-  const saveRecord = (rec) => {
-    setRecords(cur => {
-      const i = cur.findIndex(r => r.id === rec.id);
-      if (i >= 0) { const next = [...cur]; next[i] = rec; return next; }
-      return [rec, ...cur];
-    });
-    // If we just edited the record currently open in the detail drawer, refresh it
-    if (selected && selected.id === rec.id) setSelected(rec);
+  // `initial` is the record as the form opened it, `map` where its tracks went.
+  const saveRecord = (rec, initial, map) => {
+    setRecords(cur => cur.some(r => r.id === rec.id)
+      ? cur.map(r => r.id === rec.id ? mergeChanges(initial, rec, r) : r)
+      : [rec, ...cur]);
+    moveTracks(rec.id, map);
   };
+  // Keep the record open in the detail drawer up to date.
+  React.useEffect(() => {
+    setSelected(s => (s && records.find(r => r.id === s.id)) || s);
+  }, [records]);
   // Treat a track's `len` as "empty" if it's falsy or the "0:00" placeholder
   // that Discogs leaves when it has no duration data. Used by every place
   // that backfills duration so we don't clobber a Discogs-sourced real value.
@@ -382,11 +415,12 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   // Refresh a single album from Discogs (authoritative tracklist, cover,
   // label, catalog, RPM, genre). Preserves BPM/key/rating/notes.
   const refreshDiscogsRecord = async (record) => {
-    const updated = await window.refreshDiscogsRecord(record);
+    const release = await window.fetchDiscogsRelease(record);
+    // The record as it is now: it may have been edited while waiting.
+    const latest = local.current.records.find(r => r.id === record.id) || record;
+    const { record: updated, map } = window.mergeDiscogsIntoRecord(release, latest, trackInUse(record.id));
     setRecords(cur => cur.map(r => r.id === updated.id ? updated : r));
-    if (selected?.id === updated.id) setSelected(updated);
-    // Invalidate iTunes preview cache for this record so we re-match if
-    // the tracklist changed.
+    moveTracks(updated.id, map);
     window.iTunesPreview?.clearPreviewCache?.(`${updated.id}-`);
     return updated;
   };
@@ -434,6 +468,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     let retry = null;
     const release = window.Outbox.hold();
     (async () => {
+      await window.Outbox.settled();
       const cloud = await Promise.all([
         window.Sync.fetchProfile(),
         window.Sync.fetchRecords(),
@@ -445,18 +480,27 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       if (cancelled) return;
       // Unsent edits win over the cloud. Everything from here to the setters
       // is synchronous, so no edit can slip in between.
-      const { withPending, pendingRow } = window.Outbox;
-      const cloudProfile = pendingRow('profiles') || cloud[0];
-      const cloudWorkspace = pendingRow('workspace') || cloud[4];
-      const cloudRecords = withPending('records', cloud[1]);
-      const cloudSets = withPending('saved_sets', cloud[2]);
-      const cloudCrates = withPending('crates', cloud[3]);
-      const cloudGigs = withPending('gigs', cloud[5]);
+      const { withPending, withPendingRow, markSeen } = window.Outbox;
+      const data = (rows) => rows.map(row => row.data);
+      const cloudProfile = withPendingRow('profiles', cloud[0]?.data);
+      const cloudWorkspace = withPendingRow('workspace', cloud[4]?.data);
+      const cloudRecords = withPending('records', data(cloud[1]));
+      const cloudSets = withPending('saved_sets', data(cloud[2]));
+      const cloudCrates = withPending('crates', data(cloud[3]));
+      const cloudGigs = withPending('gigs', data(cloud[5]));
       const { profile, set, activeSetId, currentSetName } = local.current;
-      const records = withPending('records', local.current.records);
-      const savedSets = withPending('saved_sets', local.current.savedSets);
-      const crates = withPending('crates', local.current.crates);
-      const gigs = withPending('gigs', local.current.gigs);
+      // This device's rows, less the ones another device has deleted.
+      const localRows = (table, rows, cloudRows) => {
+        const gone = new Set(window.Sync.deletedElsewhere(table, rows.map(x => x.id),
+          new Set(cloudRows.map(x => x.id))));
+        return withPending(table, rows.filter(x => !gone.has(x.id)));
+      };
+      const records = localRows('records', local.current.records, cloud[1]);
+      const savedSets = localRows('saved_sets', local.current.savedSets, cloud[2]);
+      const crates = localRows('crates', local.current.crates, cloud[3]);
+      const gigs = localRows('gigs', local.current.gigs, cloud[5]);
+      ['profiles', 'records', 'saved_sets', 'crates', 'workspace', 'gigs'].forEach((table, i) =>
+        markSeen(table, Array.isArray(cloud[i]) ? cloud[i] : cloud[i] ? [cloud[i]] : []));
 
       // Merge local + cloud by id. Cloud wins on conflicts; local-only items
       // get uploaded so nothing is lost when a device signs in after another
@@ -578,7 +622,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       prevSetsRef.current    = mergedSets;   // still merged: cleanedSets has new
       prevCratesRef.current  = mergedCrates; // object refs that should upsert
       prevGigsRef.current    = mergedGigs;   // before migration, so new ones upload
-      prevProfileRef.current = null;         // always write the stamped profile back
+      prevProfileRef.current = cloudProfile; // the stamped profile is written back
 
       setProfile(profileAfterMigration);
       setRecords(recordsAfterEnergyReset);
@@ -622,65 +666,149 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     return () => { cancelled = true; clearTimeout(retry); window.removeEventListener('online', again); };
   }, [user?.id, loadAttempt]);
 
-  // Cross-tab sync: when another tab writes, refetch the affected scope so
-  // the user sees their edits appear without a manual refresh. Only listens
-  // after hydration so we don't double-hydrate on boot.
+  // ── Changes from other tabs and devices ───────────────────────────────
+  const cloudState = {
+    records:    { rows: records,   set: setRecords,   prev: prevRecordsRef },
+    saved_sets: { rows: savedSets, set: setSavedSets, prev: prevSetsRef },
+    crates:     { rows: crates,    set: setCrates,    prev: prevCratesRef },
+    gigs:       { rows: gigs,      set: setGigs,      prev: prevGigsRef },
+  };
+  const cloudStateRef = React.useRef(cloudState);
+  cloudStateRef.current = cloudState;
+
+  // changes: { id, base, row } — `row` is the new version, `base` the one it
+  // replaces here. An edit made on top of `base` in the meantime is kept.
+  const takeRows = (table, changes, gone = []) => {
+    if (!changes.length && !gone.length) return;
+    const { markClean } = window.Outbox;
+    const { set: setRows, prev } = cloudStateRef.current[table];
+    const removed = new Set(gone);
+    if (gone.length) prev.current = prev.current.filter(x => !removed.has(x.id)); // already deleted online
+    setRows(cur => {
+      const byId = new Map(cur.filter(x => !removed.has(x.id)).map(x => [x.id, x]));
+      for (const { id, base, row } of changes) {
+        const now = byId.get(id);
+        if (!now) { if (!base) byId.set(id, markClean(row)); continue; }
+        const { trackSnapshot, ...edited } = now; // rebuilt on every save
+        const { trackSnapshot: _, ...from } = base || now;
+        const merged = mergeChanges(base || now, now, row);
+        if (sameData(merged, now)) continue;
+        byId.set(id, sameData(edited, from) ? markClean(row) : merged);
+      }
+      return [...byId.values()];
+    });
+  };
+  const takeProfile = (base, row) => setProfile(now => {
+    const next = window.migrateProfile(mergeChanges(base, now, row));
+    if (sameData(next, now)) return now;
+    return sameData(now, base) ? window.Outbox.markClean(next) : next;
+  });
+  const builderState = () => {
+    const { set, activeSetId, currentSetName } = local.current;
+    return { set, activeSetId, currentSetName };
+  };
+
+  // A save found changes from another device and kept both.
+  React.useEffect(() => window.Outbox.onMerged(({ table, id, base, row }) => {
+    if (table === 'profiles') takeProfile(base, row);
+    else if (table === 'workspace') applyWorkspace(mergeChanges(base, builderState(), row));
+    else takeRows(table, [{ id, base, row }]);
+  }), []);
+
+  // Pick up what changed elsewhere: when another tab saves, when the app comes
+  // back to the front or online, and now and then while it's open.
   React.useEffect(() => {
     if (!hydrated || !user) return;
-    let inflight = false;
-    const refresh = async (scope) => {
-      if (inflight) return;
-      inflight = true;
-      const release = window.Outbox.hold();
-      const { withPending, pendingRow } = window.Outbox;
-      try {
-        if (scope === 'records') {
-          const cloud = withPending('records', await window.Sync.fetchRecords());
-          setRecords(cloud);
-          prevRecordsRef.current = cloud;
-        } else if (scope === 'savedSets') {
-          const cloud = withPending('saved_sets', await window.Sync.fetchSavedSets());
-          setSavedSets(cloud);
-          prevSetsRef.current = cloud;
-        } else if (scope === 'crates') {
-          const cloud = withPending('crates', await window.Sync.fetchCrates());
-          setCrates(cloud);
-          prevCratesRef.current = cloud;
-        } else if (scope === 'gigs') {
-          const cloud = withPending('gigs', await window.Sync.fetchGigs());
-          setGigs(cloud);
-          prevGigsRef.current = cloud;
-        } else if (scope === 'workspace') {
-          const fetched = await window.Sync.fetchWorkspace();
-          const cloud = pendingRow('workspace') || fetched;
-          if (cloud) {
-            applyWorkspace(cloud);
-          }
-        } else if (scope === 'profile') {
-          const fetched = await window.Sync.fetchProfile();
-          const cloud = pendingRow('profiles') || fetched;
-          if (cloud) {
-            prevProfileRef.current = window.migrateProfile(cloud);
-            setProfile(prevProfileRef.current);
-          }
-        }
-        // 'follows' scope is handled inside the per-profile useFollowData
-        // hook (it subscribes via window.Sync.onPeerChange separately and
-        // refetches its own counts), so no app-level state to refresh here.
-      } catch (e) {
-        console.warn('[sync] refresh failed', e?.message || e); // keep what we have
-      } finally { inflight = false; release(); }
+    const { Outbox, Sync } = window;
+    let stopped = false, busy = null, lastAll = Date.now();
+    const pull = async (table) => {
+      const { pendingOp, markSeen, seenRows } = Outbox;
+      if (table === 'profiles' || table === 'workspace') {
+        const cloud = await (table === 'profiles' ? Sync.fetchProfile() : Sync.fetchWorkspace());
+        const stamp = Date.parse(cloud?.updated_at) || 0;
+        if (stopped || !cloud || (stamp && seenRows()[`${table}:`] === stamp)) return;
+        const row = Outbox.withPendingRow(table, cloud.data);
+        if (table === 'profiles') takeProfile(local.current.profile, row);
+        else applyWorkspace(row);
+        markSeen(table, [cloud]);
+        return;
+      }
+      const have = new Map(cloudStateRef.current[table].rows.map(x => [x.id, x]));
+      const { rows, gone } = await Sync.fetchChanges(table, [...have.keys()]);
+      if (stopped) return;
+      const changes = [];
+      for (const { id, data } of rows) {
+        const op = pendingOp(table, id);
+        if (op?.remove) continue;
+        changes.push({ id, base: op ? op.data : have.get(id),
+          row: op ? mergeChanges(op.base, op.data, data) : data });
+      }
+      takeRows(table, changes, gone);
+      markSeen(table, [...rows, ...gone.map(id => ({ id, gone: true }))]);
     };
-    return window.Sync.onPeerChange(refresh);
+    const refresh = async (tables) => {
+      while (busy) await busy;
+      if (stopped) return;
+      const release = Outbox.hold();
+      busy = (async () => {
+        await Outbox.settled();
+        for (const table of tables) if (!stopped) await pull(table);
+      })().catch(e => console.warn('[sync] refresh failed', e?.message || e)) // keep what we have
+        .finally(() => { busy = null; release(); });
+      await busy;
+    };
+    const everything = (minGap) => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastAll < minGap) return;
+      lastAll = Date.now();
+      refresh(['records', 'saved_sets', 'crates', 'gigs', 'workspace', 'profiles']);
+    };
+    const onBack = () => everything(5000);
+    const timer = setInterval(() => everything(60000), 120000);
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('online', onBack);
+    const TABLES = { records: 'records', savedSets: 'saved_sets', crates: 'crates', gigs: 'gigs',
+      workspace: 'workspace', profile: 'profiles' }; // 'follows' is handled by useFollowData
+    const stopPeers = Sync.onPeerChange(scope => { if (TABLES[scope]) refresh([TABLES[scope]]); });
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('online', onBack);
+      stopPeers();
+    };
   }, [hydrated, user?.id]);
+
+  // ── Backups ───────────────────────────────────────────────────────────
+  React.useEffect(() => {
+    if (!hydrated || !records.length) return;
+    window.Backups.daily(local.current).catch(e => console.warn('[backup] not made', e?.message || e));
+  }, [hydrated, !records.length]);
+
+  const restoreBackup = (copy) => {
+    const now = new Map(local.current.records.map(r => [r.id, r]));
+    // Sets made since then follow their tracks to where the old tracklist had them.
+    for (const r of copy.records) {
+      const current = now.get(r.id);
+      if (current) moveTracks(r.id, matchTracks(current.tracks || [], r.tracks));
+    }
+    const putBack = (rows) => (cur) => {
+      const old = new Map(rows.map(x => [x.id, x]));
+      return [...cur.map(x => old.get(x.id) || x), ...rows.filter(x => !cur.some(y => y.id === x.id))];
+    };
+    setRecords(putBack(copy.records));
+    setSavedSets(putBack(copy.savedSets));
+    setCrates(putBack(copy.crates));
+    setGigs(putBack(copy.gigs));
+  };
 
   // Write-through: profile. Waits for the cloud copy when this device has no
   // saved one, so an empty starter profile can't replace the real one.
   React.useEffect(() => {
     if (prevProfileRef.current === profile) return;
     if (!hydrated && !hadLocalCopy) return;
+    const before = prevProfileRef.current;
     prevProfileRef.current = profile;
-    window.Sync.upsertProfile(profile);
+    if (!window.Outbox.isClean(profile)) window.Sync.upsertProfile(profile, before);
   }, [profile, hydrated]);
 
   // Denormalize the collection size onto the profile so the PUBLIC profile
@@ -700,7 +828,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     window.diffArraySync({
       prev, curr: records,
       getId: (r) => r.id,
-      onUpsert: (r) => window.Sync.upsertRecord(r),
+      onUpsert: (r, before) => window.Sync.upsertRecord(r, before),
       onDelete: (id) => window.Sync.deleteRecord(id),
     });
     prevRecordsRef.current = records;
@@ -740,9 +868,9 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     window.diffArraySync({
       prev, curr: savedSets,
       getId: (s) => s.id,
-      onUpsert: (s) => {
+      onUpsert: (s, before) => {
         const snap = buildSetSnapshot(s.trackIds);
-        window.Sync.upsertSavedSet({ ...s, trackSnapshot: snap });
+        window.Sync.upsertSavedSet({ ...s, trackSnapshot: snap }, before);
       },
       onDelete: (id) => window.Sync.deleteSavedSet(id),
     });
@@ -777,7 +905,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     window.diffArraySync({
       prev, curr: crates,
       getId: (c) => c.id,
-      onUpsert: (c) => window.Sync.upsertCrate(c),
+      onUpsert: (c, before) => window.Sync.upsertCrate(c, before),
       onDelete: (id) => window.Sync.deleteCrate(id),
     });
     prevCratesRef.current = crates;
@@ -789,7 +917,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     window.diffArraySync({
       prev, curr: gigs,
       getId: (g) => g.id,
-      onUpsert: (g) => window.Sync.upsertGig(g),
+      onUpsert: (g, before) => window.Sync.upsertGig(g, before),
       onDelete: (id) => window.Sync.deleteGig(id),
     });
     prevGigsRef.current = gigs;
@@ -800,8 +928,10 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     const now = JSON.stringify([set, activeSetId, currentSetName]);
     if (prevWorkspaceRef.current === now) return;
     if (!hydrated && !hadLocalCopy) return;
+    const [oldSet, oldId, oldName] = JSON.parse(prevWorkspaceRef.current);
     prevWorkspaceRef.current = now;
-    window.Sync.upsertWorkspace({ set, activeSetId, currentSetName });
+    window.Sync.upsertWorkspace({ set, activeSetId, currentSetName },
+      { set: oldSet, activeSetId: oldId, currentSetName: oldName });
   }, [set, activeSetId, currentSetName, hydrated]);
 
   // Auto-analyze: quietly fill BPM/key for any track that's missing them.
@@ -933,6 +1063,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   const discogsSync = window.useDiscogsSync({ records, ready: hydrated, onImport: handleDiscogsImport });
 
   // Shared by the phone and desktop layouts.
+  const backup = <BackupPanel data={{ records, savedSets, crates, gigs }} onRestore={restoreBackup} />;
   const recordModals = (
     <>
       <DiscogsImportModal open={importOpen}
@@ -968,6 +1099,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           onAddRecord={openNewRecord}
           onRenameCrate={renameCrate} onDeleteCrate={deleteCrate}
           onSetTrackBpm={setTrackBpm}
+          backup={backup}
           recordActions={{
             crates, onEdit: openEditRecord,
             onRefreshDiscogs: refreshDiscogsRecord, onRefreshAlbumBpms: refreshAlbumBpms,
@@ -1074,6 +1206,15 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
                 })));
                 autoAnalyzeRunning.current = false;
               }} />
+          )}
+          {view === 'profile' && (
+            <div style={{ maxWidth: 420, margin: '32px 0' }}>
+              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4 }}>Backup</div>
+              <div style={{ fontSize: 14, color: 'var(--dim)', margin: '4px 0 16px' }}>
+                Your records, sets, crates and gigs.
+              </div>
+              {backup}
+            </div>
           )}
           {view === 'crates' && (
             <CratesPage crates={crates} records={records}
