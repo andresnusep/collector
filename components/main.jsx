@@ -186,6 +186,9 @@ function Root() {
   React.useEffect(() => {
     localStorage.setItem('cs-tweaks', JSON.stringify(tweaks));
     document.documentElement.style.setProperty('--accent', ACCENTS[tweaks.accent] || tweaks.accent);
+    // The browser's own bars, in the color of the page.
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', tweaks.theme === 'light' ? '#F1F1F1' : '#222222');
   }, [tweaks]);
 
   // Edit mode protocol

@@ -6,7 +6,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
                      profile, setProfile, user, onSignOut,
                      discogsSync, syncNotice, onOpenImport, onAddRecord,
                      onRenameCrate, onDeleteCrate, recordActions, onSetTrackBpm,
-                     backup, darkMode, accent }) {
+                     backup, darkMode, setTheme, accent }) {
   const [tab, setTab] = React.useState('now');
   // Sync tab readings, kept here so they survive switching tabs
   const [deckBpms, setDeckBpms] = React.useState([null, null]);
@@ -213,6 +213,12 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
                   <span style={{ opacity: 0.4, fontSize: 16 }}>›</span>
                 </button>
               ))}
+              <div style={{ minHeight: 56, padding: '6px 6px 6px 14px', boxSizing: 'border-box',
+                display: 'flex', alignItems: 'center', gap: 12, borderTop: `1px solid ${border}` }}>
+                {darkMode ? Icon.Moon : Icon.Sun}
+                <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Look</span>
+                <ThemeSwitch theme={darkMode ? 'dark' : 'light'} onChange={setTheme} height={38} />
+              </div>
             </div>
             <ProfilePage hideCalendar profile={profile} setProfile={setProfile}
               records={records} savedSets={savedSets || []} gigs={gigs || []}
@@ -1188,7 +1194,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
         const isOpen = expanded === r.id;
         return (
           <div key={r.id} style={{
-            borderRadius: 8, background: 'rgba(0,0,0,0.03)',
+            borderRadius: 8, background: 'color-mix(in srgb, var(--fg) 4%, transparent)',
             border: isOpen ? `1px solid ${border}` : '1px solid transparent',
             overflow: 'hidden', transition: 'border-color 0.15s',
           }}>

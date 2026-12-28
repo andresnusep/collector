@@ -1084,6 +1084,8 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     </>
   );
 
+  const setTheme = (theme) => setTweaks({ ...tweaks, theme });
+
   if (isPhone) {
     return (
       <div className={`app ${tweaks.theme}`} style={{
@@ -1113,7 +1115,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
             onRateRecord: rateRecord, onSetTrackEnergy: setTrackEnergy, onSetTrackNote: setTrackNote, onToggleFavorite: toggleFavorite,
             onAddToCrate: addToCrate, onRemoveFromCrate: removeFromCrate, onNewCrate: newCrate,
           }}
-          darkMode={tweaks.theme === 'dark'} accent={ACCENTS[tweaks.accent] || tweaks.accent} />
+          darkMode={tweaks.theme === 'dark'} setTheme={setTheme} accent={ACCENTS[tweaks.accent] || tweaks.accent} />
         {recordModals}
       </div>
     );
@@ -1130,7 +1132,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       <SyncNotice offline={loadFailed} onRetry={() => setLoadAttempt(n => n + 1)}
         style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 150, width: 380 }} />
       {/* Sidebar */}
-      <Sidebar view={view} setView={setView} set={set} records={records} gigs={gigs}
+      <Sidebar theme={tweaks.theme} setTheme={setTheme} view={view} setView={setView} set={set} records={records} gigs={gigs}
         onOpenImport={() => setImportOpen(true)}
         onFindDjs={() => setFindDjsOpen(true)}
         onAddRecord={openNewRecord}
@@ -1363,7 +1365,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   );
 }
 
-function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord, onAnalyze, onFindDjs, crates, activeCrateId, setActiveCrateId, onNewCrate, onDeleteCrate, savedSets, activeSetId, viewingSetId, onSaveSet, onOpenSet, onDeleteSet, profile, user, onSignOut }) {
+function Sidebar({ theme, setTheme, view, setView, set, records, gigs, onOpenImport, onAddRecord, onAnalyze, onFindDjs, crates, activeCrateId, setActiveCrateId, onNewCrate, onDeleteCrate, savedSets, activeSetId, viewingSetId, onSaveSet, onOpenSet, onDeleteSet, profile, user, onSignOut }) {
   const stats = {
     total: records.length,
     genres: new Set(records.map(r => r.genre)).size,
@@ -1468,6 +1470,8 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
         {Icon.Discogs}
         <span style={{ flex: 1 }}>Import from Discogs</span>
       </button>
+
+      <ThemeSwitch theme={theme} onChange={setTheme} style={{ marginBottom: 6 }} />
 
       <div style={{ fontSize: 12, color: 'var(--dim)', padding: '6px 6px 0' }}>
         {stats.total} records · {stats.genres} genres</div>
