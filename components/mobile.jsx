@@ -1400,7 +1400,7 @@ function MobileGigRow({ gig, savedSets, onEdit, onDelete, accent, fg, soft, bord
             <span style={{
               fontSize: 12, fontWeight: 700,
               padding: '1px 5px', borderRadius: 3,
-              background: accent, color: 'var(--on-accent)',
+              background: 'var(--match)', color: 'var(--on-accent)',
             }}>Public</span>
           )}
         </div>

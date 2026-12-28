@@ -155,7 +155,7 @@ function GigRow({ gig, savedSets, onEdit, onDelete }) {
             <span style={{
               fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
               padding: '2px 8px', borderRadius: 999,
-              background: 'var(--accent)', color: 'var(--on-accent)',
+              background: 'var(--match)', color: 'var(--on-accent)',
             }}>Public</span>
           ) : (
             <span style={{

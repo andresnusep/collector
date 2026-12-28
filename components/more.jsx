@@ -861,7 +861,7 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
           style={{
             fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
             padding: '2px 8px', borderRadius: 999,
-            background: set.is_public ? 'var(--accent)' : 'var(--soft)',
+            background: set.is_public ? 'var(--match)' : 'var(--soft)',
             color: set.is_public ? 'var(--on-accent)' : 'var(--dim)',
             border: 'none',
             cursor: 'pointer',
@@ -1034,7 +1034,7 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
                   : 'Private — only you can see it. Click to feature it on your public profile.'}
                 style={{
                   marginLeft: 4, padding: '2px 8px', borderRadius: 8,
-                  background: savedSet.is_public ? 'var(--accent)' : 'var(--soft)',
+                  background: savedSet.is_public ? 'var(--match)' : 'var(--soft)',
                   color: savedSet.is_public ? 'var(--on-accent)' : 'var(--dim)',
                   border: 'none',
                   fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
