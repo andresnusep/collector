@@ -3,6 +3,42 @@
 
 const STATS_MAX_COVERS = 6;
 
+// The numbers behind both the phone's Stats and the web Dashboard.
+function collectionStats(records, savedSets) {
+  const tracks = records.flatMap(r => r.tracks);
+  const bpms = tracks.map(t => t.bpm).filter(b => b != null);
+  const rated = records.filter(r => r.rating > 0);
+  const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+  const count = (keyOf) => {
+    const out = new Map();
+    for (const r of records) { const k = keyOf(r); if (k) out.set(k, (out.get(k) || 0) + 1); }
+    return out;
+  };
+  const byDecade = count(r => r.year && Math.floor(r.year / 10) * 10);
+  const decades = [];
+  if (byDecade.size) {
+    const last = Math.max(...byDecade.keys());
+    for (let d = Math.min(...byDecade.keys()); d <= last; d += 10) decades.push([d, byDecade.get(d) || 0]);
+  }
+  const byId = new Map(records.map(r => [r.id, r]));
+  const used = mostUsedRecords(records, savedSets);
+  return {
+    tracks: tracks.length,
+    bpms,
+    noBpm: tracks.length - bpms.length,
+    noKey: tracks.filter(t => !t.key).length,
+    avgBpm: bpms.length ? Math.round(mean(bpms)) : null,
+    rated: rated.length,
+    avgRating: rated.length ? mean(rated.map(r => r.rating)).toFixed(1) : null,
+    artists: topArtists(records),
+    genres: [...count(r => r.genre || 'Unknown')].sort((a, b) => b[1] - a[1]),
+    decades,
+    used: used.slice(0, 12).map(u => ({ record: byId.get(u.key), sets: u.value })),
+    usedIds: used.map(u => u.key),
+    unused: records.length - used.length,
+  };
+}
+
 function StatsCover({ record, style }) {
   return (
     <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
@@ -30,38 +66,7 @@ function StatsMore({ open, setOpen, count }) {
 function MobileStats({ records, savedSets, onOpenArtist }) {
   const [allArtists, setAllArtists] = React.useState(false);
   const [allGenres, setAllGenres] = React.useState(false);
-  const stats = React.useMemo(() => {
-    const tracks = records.flatMap(r => r.tracks);
-    const bpms = tracks.map(t => t.bpm).filter(b => b != null);
-    const rated = records.filter(r => r.rating > 0);
-    const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-    const count = (keyOf) => {
-      const out = new Map();
-      for (const r of records) { const k = keyOf(r); if (k) out.set(k, (out.get(k) || 0) + 1); }
-      return out;
-    };
-    const byDecade = count(r => r.year && Math.floor(r.year / 10) * 10);
-    const decades = [];
-    if (byDecade.size) {
-      const last = Math.max(...byDecade.keys());
-      for (let d = Math.min(...byDecade.keys()); d <= last; d += 10) decades.push([d, byDecade.get(d) || 0]);
-    }
-    const byId = new Map(records.map(r => [r.id, r]));
-    const used = mostUsedRecords(records, savedSets);
-    return {
-      tracks: tracks.length,
-      noBpm: tracks.length - bpms.length,
-      noKey: tracks.filter(t => !t.key).length,
-      avgBpm: bpms.length ? Math.round(mean(bpms)) : null,
-      rated: rated.length,
-      avgRating: rated.length ? mean(rated.map(r => r.rating)).toFixed(1) : null,
-      artists: topArtists(records),
-      genres: [...count(r => r.genre || 'Unknown')].sort((a, b) => b[1] - a[1]),
-      decades,
-      used: used.slice(0, 12).map(u => ({ record: byId.get(u.key), sets: u.value })),
-      unused: records.length - used.length,
-    };
-  }, [records, savedSets]);
+  const stats = React.useMemo(() => collectionStats(records, savedSets), [records, savedSets]);
 
   if (!records.length) {
     return <div style={{ fontSize: 14, color: 'var(--dim)' }}>Add some records and your stats show up here.</div>;

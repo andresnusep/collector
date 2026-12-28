@@ -1,5 +1,9 @@
 // Main app shell
 
+const NO_FILTERS = {
+  key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false, noBpm: false,
+};
+
 function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   const [isPhone, setIsPhone] = React.useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches);
@@ -32,9 +36,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   });
   const [search, setSearch] = React.useState('');
   const [genreFilter, setGenreFilter] = React.useState('All');
-  const [advFilters, setAdvFilters] = React.useState({
-    key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false, noBpm: false,
-  });
+  const [advFilters, setAdvFilters] = React.useState(NO_FILTERS);
   const [crates, setCrates] = React.useState(() => {
     const saved = localStorage.getItem('cs-crates');
     if (saved) { try { return JSON.parse(saved); } catch {} }
@@ -1188,7 +1190,13 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
               swipeIndex={swipeIndex} setSwipeIndex={setSwipeIndex} />
           )}
           {view === 'dashboard' && (
-            <Dashboard records={records} set={set} savedSets={savedSets} gigs={gigs} />
+            <Dashboard records={records} savedSets={savedSets} onOpenRecord={setSelected}
+              onShow={({ search = '', genre = 'All', ...filters }) => {
+                setSearch(search);
+                setGenreFilter(genre);
+                setAdvFilters({ ...NO_FILTERS, ...filters });
+                setView('collection');
+              }} />
           )}
           {view === 'calendar' && (
             <CalendarView gigs={gigs} savedSets={savedSets}
