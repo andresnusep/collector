@@ -129,6 +129,9 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
       display: 'flex', flexDirection: 'column', overflow: 'hidden',
       fontFamily: 'Space Grotesk, -apple-system, system-ui, sans-serif',
       position: 'relative',
+      // The tab bar floats over the pages, so they leave this much room at the end.
+      '--bar-bottom': 'max(12px, calc(env(safe-area-inset-bottom) - 8px))',
+      '--bar-room': 'calc(84px + var(--bar-bottom))',
     }}>
       <div style={{
         flexShrink: 0, height: 56, padding: '10px 18px 6px',
@@ -302,10 +305,10 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
       )}
       {/* Tab bar */}
       <div style={{
-        flexShrink: 0, display: 'flex', position: 'relative',
-        padding: '6px 6px calc(8px + env(safe-area-inset-bottom))',
-        borderTop: `1px solid ${border}`, background: bg,
+        position: 'absolute', left: 14, right: 14, bottom: 'var(--bar-bottom)', zIndex: 30,
+        display: 'flex', padding: 6,
       }}>
+        <div className="glass" style={{ position: 'absolute', inset: 0, borderRadius: 33 }} />
         {undo && (tab === 'set' || tab === 'now') && (
           <UndoBar text={undo.text} onAction={() => {
             onChangeSetTracks(undo.id, undo.trackIds);
@@ -330,9 +333,9 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
             setTab(t.id);
           }} style={{
             flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-            padding: '6px 0', background: 'transparent', border: 'none',
+            position: 'relative', padding: '6px 0', background: 'transparent', border: 'none',
             // The accent is hard to read as text on the light background
-            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(241,241,241,0.5)' : 'rgba(34,34,34,0.5)'),
+            color: tab === t.id ? (darkMode ? accent : fg) : (darkMode ? 'rgba(241,241,241,0.75)' : 'rgba(34,34,34,0.72)'),
             cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <div style={{
@@ -459,7 +462,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
   const partnerIds = React.useMemo(
     () => current ? mixPartners(records, current.tid) : [], [records, current?.tid]);
   if (!current) return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 18px var(--bar-room)' }}>
       {setButton}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
         justifyContent: 'center', gap: 16, textAlign: 'center', fontSize: 14, color: 'var(--dim)' }}>
@@ -503,7 +506,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column',
-      padding: '0 18px 16px', overflowY: 'auto' }}>
+      padding: '0 18px var(--bar-room)', overflowY: 'auto' }}>
       {/* Preload=none keeps mobile from buffering before the user hits play */}
       <audio ref={audioRef} style={{ display: 'none' }} preload="none"
         onEnded={() => setPlayingTid(null)} />
@@ -736,7 +739,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
     const filtered = filterAndSort(openRecs,
       { search: insideSearch, genre: insideGenre, sortBy: insideSort });
     return (
-      <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
         <BackHeader onBack={() => setOpenCrateId(null)} title="Crates" fg={fg} border={border} />
         {naming ? (
           <MobileNameForm autoFocus initial={open.name} placeholder="Crate name" submitLabel="Save"
@@ -793,7 +796,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
   // 'recent' = keep original order (list is already in created order)
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       <LibraryHeader page="crates" setPage={setLibPage}
         note={plural(crates.length, 'crate')}>
         <button onClick={() => setNaming(n => !n)} aria-label="New crate"
@@ -972,7 +975,7 @@ function MobileLibrary({ page, records, openId, daily, onOpenDaily, search, setS
     </div>
   );
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       {top}
       {daily && genre === 'All' && <DailyRow record={daily} onOpen={onOpenDaily} />}
       <MobileRecordGrid records={filtered} openId={openId} {...grid} />

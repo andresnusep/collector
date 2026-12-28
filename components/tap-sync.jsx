@@ -233,7 +233,7 @@ function MobileSync({ bpms, setBpms, records, setTrackIds, nowTid, nextTid, onSe
     return () => clearTimeout(timer);
   }, [saved]);
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px 12px' }}>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px var(--bar-room)' }}>
       <style>{`
         .cs-beat-ring { position: absolute; inset: 7px; border-radius: 50%; border: 4px solid;
           pointer-events: none; animation: cs-beat linear infinite; }

@@ -222,7 +222,7 @@ function mostUsedRecords(records, savedSets) {
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
 
-// Rows of label, value and a thin bar. Bars use the text colour: the accent
+// Rows of label, value and a thin bar. Bars use the text colour: the
 // accent is too faint to compare on the light theme.
 function BarList({ title, rows, unit, empty, limit = 5 }) {
   const [all, setAll] = React.useState(false);

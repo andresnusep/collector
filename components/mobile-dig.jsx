@@ -100,7 +100,7 @@ function MobileDig({ records, renderOpen }) {
                   itemRef={(node) => { if (node) items.current.set(start + k, node); else items.current.delete(start + k); }} />
               ))}
             </div>
-            <div style={{ height: DIG.padTop + records.length * DIG.step }} />
+            <div style={{ height: `calc(${DIG.padTop + records.length * DIG.step}px + var(--bar-room))` }} />
           </>
         )}
       </div>
@@ -110,7 +110,7 @@ function MobileDig({ records, renderOpen }) {
       )}
       {open && (
         <div role="dialog" aria-label={open.title} style={{ position: 'absolute', inset: 0, zIndex: 2, overflowY: 'auto',
-          padding: '12px 18px 0', background: 'var(--bg)' }}>
+          padding: '12px 18px var(--bar-room)', background: 'var(--bg)' }}>
           <button onClick={() => setOpenId(null)} style={{ ...phoneButton, marginBottom: 12 }}>‹ Back to digging</button>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
             <RecordCover {...open.cover} imageUrl={open.cover?.image} title={open.title} artist={open.artist} size={240}

@@ -88,6 +88,18 @@
   button { font-family: inherit; }
   input { font-family: inherit; }
 
+  /* Glass: what floats over a page lets its colors through. */
+  .glass {
+    --edge: rgba(255,255,255,0.75);
+    background: color-mix(in srgb, var(--bg) 74%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(200%);
+    backdrop-filter: blur(10px) saturate(200%);
+    border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+    box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 rgba(255,255,255,0.25), 0 10px 30px rgba(0,0,0,0.16);
+  }
+  .app.dark .glass, .app.warm .glass { --edge: rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 var(--edge), 0 10px 30px rgba(0,0,0,0.4); }
+  @media (prefers-reduced-transparency: reduce) { .glass { background: var(--bg); } }
+
   /* Brand logo. The PNG is dark-on-transparent (KOLLECTOR in black, STUDIO in
      orange). On light themes it renders natively. On dark themes we flip the
      luminance with invert() while keeping STUDIO orange via a hue
@@ -299,7 +311,7 @@
   };
 </script>
 
-<script src="dist/app.js?v=f5930acf9f"></script>
+<script src="dist/app.js?v=acc2889dd3"></script>
 
 </body>
 </html>

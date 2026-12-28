@@ -69,7 +69,7 @@ function MobileSetsHub({ savedSets, records, webDraft, onSaveWebDraft, onCreateS
     color: 'var(--fg)', fontFamily: 'inherit', textAlign: 'left',
   };
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
         <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6 }}>Sets</div>
         {!naming && <button onClick={() => setNaming(true)} style={phoneButtonMain}>New set</button>}
@@ -139,7 +139,7 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
       onChange={onPack} onBack={() => setPacking(false)} />
   );
   return (
-    <div data-scroll style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
+    <div data-scroll style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       <BackHeader onBack={onBack} title="Sets" fg="var(--fg)" border="var(--border)" />
       <input value={name} onChange={e => setName(e.target.value)} onBlur={saveName}
         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
@@ -209,7 +209,7 @@ function recordsToPack(queue) {
 function MobilePackingList({ name, items, packed, onChange, onBack }) {
   const done = items.filter(({ record }) => packed.includes(record.id)).length;
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       <BackHeader onBack={onBack} title={name} fg="var(--fg)" border="var(--border)" />
       <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5 }}>Packing list</div>
       <div aria-live="polite" style={{ fontSize: 13, color: 'var(--dim)', margin: '4px 0 10px' }}>
@@ -426,10 +426,10 @@ function MobileSetPicker({ title, subtitle, savedSets, records, selectedId, trac
 
 function UndoBar({ text, action = 'Undo', onAction }) {
   return (
-    <div role="status" style={{
-      position: 'absolute', left: 18, right: 18, bottom: '100%', marginBottom: 10, zIndex: 40,
-      display: 'flex', alignItems: 'center', gap: 10, padding: '4px 4px 4px 14px', borderRadius: 8,
-      background: '#222222', color: '#F1F1F1', border: '1px solid rgba(241,241,241,0.2)', fontSize: 14 }}>
+    <div role="status" className="glass" style={{
+      position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: 10, zIndex: 40,
+      display: 'flex', alignItems: 'center', gap: 10, padding: '4px 4px 4px 18px', borderRadius: 26,
+      color: 'var(--fg)', fontSize: 14, fontWeight: 600 }}>
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
       <button onClick={onAction} style={{ ...phoneButton, border: 'none', color: 'inherit', fontWeight: 700 }}>{action}</button>
     </div>
