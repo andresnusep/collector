@@ -283,11 +283,12 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
               fontFamily: 'inherit',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             }}>{Icon.Play} Gig mode</button>
-            <button onClick={() => {
-              if (setName && setName.trim()) { onSaveSet(setName.trim()); return; }
+            <button onClick={(e) => {
+              const button = e.currentTarget;
+              if (setName && setName.trim()) { dotWave(button, { reach: 220 }); onSaveSet(setName.trim()); return; }
               const defaultName = `Set ${new Date().toLocaleDateString()}`;
               const name = prompt('Name this set:', defaultName);
-              if (name && name.trim()) { onSetNameChange(name.trim()); onSaveSet(name.trim()); }
+              if (name && name.trim()) { dotWave(button, { reach: 220 }); onSetNameChange(name.trim()); onSaveSet(name.trim()); }
             }} style={{
               flex: 1.2, padding: '10px',
               background: 'var(--accent)', color: 'var(--on-accent)',

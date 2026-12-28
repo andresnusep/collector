@@ -183,6 +183,11 @@
     }
   }
 
+  /* Content that goes and comes with a dot wave */
+  @keyframes cs-leave { to { opacity: 0; filter: blur(8px) } }
+  @keyframes cs-enter { from { opacity: 0; filter: blur(8px) } }
+  @media (prefers-reduced-motion: reduce) { .cs-enter { animation: none !important } }
+
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
@@ -314,7 +319,7 @@
   };
 </script>
 
-<script src="dist/app.js?v=70b96fa6c2"></script>
+<script src="dist/app.js?v=a3ea41d68f"></script>
 
 </body>
 </html>

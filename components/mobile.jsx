@@ -362,6 +362,12 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const current = queue[position];
   useScreenOn(!!current);
+  // Changing track sends a quiet wave across the BPM card.
+  const card = React.useRef(null);
+  const change = (e, to, goingBack) => {
+    dotWave(e.currentTarget, { over: card.current, colors: ['#F5B400'], strongest: 0.8 });
+    playAt(to, goingBack);
+  };
   // iTunes preview playback — shared <audio> element, one-track-at-a-time.
   const audioRef = React.useRef(null);
   const [playingTid, setPlayingTid] = React.useState(null);
@@ -532,10 +538,11 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
       </div>
 
       {/* The one thing to read from across the booth is the BPM */}
-      <div style={{ background: accent, color: 'var(--on-accent)', borderRadius: 14, padding: '18px 16px 16px',
+      <div ref={card} style={{ background: accent, color: 'var(--on-accent)', borderRadius: 14, padding: '18px 16px 16px',
+        position: 'relative', overflow: 'hidden',
         margin: '22px 0 8px', flexShrink: 0, minHeight: 128, boxSizing: 'border-box',
         display: 'flex', alignItems: 'flex-end', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div key={current.tid} className="cs-enter" style={{ flex: 1, minWidth: 0, animation: 'cs-enter 320ms ease-out' }}>
           {t.bpm != null ? (
             <>
               <div style={{ fontSize: 'min(104px, calc(40vw - 52px))', fontWeight: 600, lineHeight: 0.8,
@@ -573,9 +580,9 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexShrink: 0 }}>
-        <button onClick={() => playAt(position - 1, true)} aria-label="Previous track"
+        <button onClick={(e) => change(e, position - 1, true)} aria-label="Previous track"
           style={{ ...phoneButton, width: 64, minHeight: 60, fontSize: 18, borderRadius: 14 }}>←</button>
-        <button onClick={() => playAt(position + 1)}
+        <button onClick={(e) => change(e, position + 1)}
           style={{ ...phoneButton, flex: 1, minHeight: 60, fontSize: 17, fontWeight: 700, borderRadius: 14,
             border: 'none', background: fg, color: bg }}>Next track →</button>
       </div>
@@ -589,7 +596,10 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
             <div style={{ fontSize: 12, color: 'var(--dim)' }}>Mixed from</div>
             <div style={{ ...ellipsis, fontSize: 14, fontWeight: 600 }}>{previous.track.title}</div>
           </div>
-          <button onClick={() => onToggleMix(previous.tid, current.tid)} aria-pressed={mixed} style={{
+          <button onClick={(e) => {
+            if (!mixed) dotWave(e.currentTarget, { reach: 90, colors: ['#00BF5A'] });
+            onToggleMix(previous.tid, current.tid);
+          }} aria-pressed={mixed} style={{
             ...phoneButton, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8,
             ...(mixed && { background: 'var(--match)', color: 'var(--on-accent)', borderColor: 'transparent' }),
           }}>{mixed && Icon.Check} Good mix</button>
@@ -608,7 +618,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
                 ? <PreviewBtn state={previewState(m.tid)} size={40}
                     onClick={() => togglePreview(m.tid, m.record.artist, m.track.title || m.record.title)}
                     accent={accent} fg={fg} border={border} />
-                : <button onClick={() => onAddSuggestion(m.tid, m.track.title)}
+                : <button onClick={(e) => { dotWave(e.currentTarget, { reach: 70 }); onAddSuggestion(m.tid, m.track.title); }}
                     aria-label={`Add ${m.track.title} to the set`} style={roundButton(false, border, fg, accent)}>+</button>,
             });
           })}
@@ -636,7 +646,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           {matches.map(s => row(s, {
             fits: s.keyPenalty <= 1,
             note: ['Same key', 'Key fits', 'Key is close'][Math.ceil(s.keyPenalty)] || 'Key clashes',
-            action: <button onClick={() => onAddSuggestion(s.tid, s.track.title)}
+            action: <button onClick={(e) => { dotWave(e.currentTarget, { reach: 70 }); onAddSuggestion(s.tid, s.track.title); }}
               aria-label={`Add ${s.track.title} to the set`} style={roundButton(false, border, fg, accent)}>+</button>,
           }))}
         </div>
@@ -1237,7 +1247,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                       </button>
                       <MobileTrackNumbers track={t}
                         onSetEnergy={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
-                      <button onClick={() => onAddTrack(tid, t.title)}
+                      <button onClick={(e) => { if (!inSet) dotWave(e.currentTarget, { reach: 70 }); onAddTrack(tid, t.title); }}
                         aria-label={inSet ? `${t.title} is in the set. Choose sets` : `Add ${t.title} to a set`}
                         style={roundButton(inSet, border, fg, 'var(--match)')}>{inSet ? '✓' : '+'}</button>
                     </div>

@@ -55,11 +55,11 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
   const at = missing.findIndex(m => m.tid === tid);
   // While a save plays out, the track just saved stays on screen for a moment.
   const [leaving, setLeaving] = React.useState(null);
-  const [wave, setWave] = React.useState(null); // { x, y }
+  const [arrived, setArrived] = React.useState(false); // came in behind a wave
   const swap = React.useRef(0);
   React.useEffect(() => () => clearTimeout(swap.current), []);
   const now = leaving || missing[at];
-  const go = (row) => { setBpm(null); setTid(row ? row.tid : null); };
+  const go = (row) => { setBpm(null); setArrived(false); setTid(row ? row.tid : null); };
   // The one after this, or back to the first that was skipped.
   const next = missing.length > 1 ? missing[(at + 1) % missing.length] : null;
   const save = (e) => {
@@ -68,24 +68,17 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
       setLeaving(null);
       setSaved(`${now.track.title} is now ${Math.round(bpm)} BPM`);
       go(next);
+      setArrived(true);
     };
-    if (calmMotion()) { finish(); return; }
-    const box = e.currentTarget.getBoundingClientRect();
+    if (!dotWave(e.currentTarget)) { finish(); return; }
     setLeaving(now);
-    setWave({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    setArrived(true);
     swap.current = setTimeout(finish, WAVE_SWAP_MS);
   };
-  const waveLayer = wave && <DotWave key="wave" {...wave} onDone={() => setWave(null)} />;
-  const motion = leaving ? `cs-leave ${WAVE_SWAP_MS}ms ease-in both` : wave ? 'cs-enter 420ms ease-out both' : 'none';
+  const motion = leaving ? `cs-leave ${WAVE_SWAP_MS}ms ease-in both` : arrived ? 'cs-enter 420ms ease-out both' : 'none';
   const line = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
   if (now) return (
-    <>
-    {waveLayer}
-    <style>{`
-      @keyframes cs-leave { to { opacity: 0; filter: blur(8px) } }
-      @keyframes cs-enter { from { opacity: 0; filter: blur(8px) } }
-    `}</style>
     <div key={now.tid} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', animation: motion }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button onClick={() => go(null)} style={{ ...phoneButton, border: 'none', background: 'var(--soft)' }}>‹ List</button>
@@ -111,12 +104,9 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
           {!bpm ? 'Tap in time with the beat' : `Save ${Math.round(bpm)}${next ? ' and next' : ''}`}</button>
       </div>
     </div>
-    </>
   );
 
   return (
-    <>
-    {waveLayer}
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
       <button onClick={onClose} style={{ ...phoneButton, border: 'none', background: 'var(--soft)' }}>‹ Sync</button>
       <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6, marginTop: 14 }}>Missing BPM</div>
@@ -149,6 +139,5 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
           border: 'none', background: 'var(--soft)' }}>Show more</button>
       )}
     </div>
-    </>
   );
 }

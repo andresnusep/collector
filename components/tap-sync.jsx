@@ -193,7 +193,7 @@ function BpmTrackPicker({ bpm, records, setTrackIds, nowTid, nextTid, onPick, on
             <div style={{ padding: 12, fontSize: 13, color: 'var(--dim)' }}>No tracks found.</div>
           )}
           {rows.map(({ tid, record, track, i }) => (
-            <button key={tid} onClick={() => onPick(record, track, i)}
+            <button key={tid} onClick={(e) => { dotWave(e.currentTarget, { reach: 150 }); onPick(record, track, i); }}
               style={tid === nowTid
                 ? { ...trackAddRowStyle(false), background: 'var(--accent)', color: 'var(--on-accent)', borderColor: 'transparent' }
                 : trackAddRowStyle(false)}>
