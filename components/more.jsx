@@ -83,12 +83,12 @@ function SetTimeline({ resolved }) {
 
   return (
     <div style={{
-      padding: 16, border: '1px solid var(--border)', borderRadius: 8,
-      background: 'var(--hover)', marginBottom: 16,
+      padding: 16, border: 'none', borderRadius: 8,
+      background: 'var(--soft)', marginBottom: 16,
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 10,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 10,
         display: 'flex', alignItems: 'center', gap: 8,
       }}>
         <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />
@@ -99,10 +99,10 @@ function SetTimeline({ resolved }) {
           <g key={b.i}>
             <rect x={b.x} y={PAD} width={Math.max(1, b.w - 2)} height={H - PAD * 2}
               fill={keyColor(b.r.track.key)} opacity={0.25} rx={3} />
-            <text x={b.x + 4} y={PAD + 12} fontSize="9" fontFamily="JetBrains Mono, monospace"
+            <text x={b.x + 4} y={PAD + 12} fontSize="10"
               fill="var(--fg)" opacity={0.85}>{b.i + 1}</text>
             {b.w > 40 && (
-              <text x={b.x + 4} y={H - PAD - 6} fontSize="9" fontFamily="JetBrains Mono, monospace"
+              <text x={b.x + 4} y={H - PAD - 6} fontSize="10"
                 fill="var(--fg)" opacity={0.55}>
                 {b.r.track.key || '—'}
               </text>
@@ -116,7 +116,7 @@ function SetTimeline({ resolved }) {
         {points.map((p, i) => p.bpm != null && (
           <g key={i}>
             <circle cx={p.x} cy={p.y} r="3" fill="var(--accent)" />
-            <text x={p.x} y={p.y - 8} fontSize="9" fontFamily="JetBrains Mono, monospace"
+            <text x={p.x} y={p.y - 8} fontSize="10"
               fill="var(--fg)" textAnchor="middle">{p.bpm}</text>
           </g>
         ))}
@@ -230,7 +230,7 @@ function BarList({ title, rows, unit, empty, limit = 5 }) {
   const shown = all ? rows.slice(0, 50) : rows.slice(0, limit);
   return (
     <div style={{
-      padding: 20, border: '1px solid var(--border)', borderRadius: 10,
+      padding: 20, border: 'none', borderRadius: 12,
       background: 'var(--panel)', minWidth: 0,
     }}>
       <SectionHeader>{title}</SectionHeader>
@@ -250,7 +250,7 @@ function BarList({ title, rows, unit, empty, limit = 5 }) {
                   {r.value}<span style={{ color: 'var(--dim)' }}> {unit}{r.value === 1 ? '' : 's'}</span>
                 </div>
               </div>
-              <div style={{ height: 6, background: 'var(--hover)', borderRadius: 4 }}>
+              <div style={{ height: 6, background: 'var(--hover)', borderRadius: 8 }}>
                 <div style={{ width: `${(r.value / max) * 100}%`, height: '100%',
                   background: 'var(--fg)', borderRadius: '0 4px 4px 0' }} />
               </div>
@@ -341,7 +341,7 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
 
       {years.length > 0 && (
         <div style={{
-          padding: 20, border: '1px solid var(--border)', borderRadius: 10,
+          padding: 20, border: 'none', borderRadius: 12,
           background: 'var(--panel)',
         }}>
           <SectionHeader>Records by year</SectionHeader>
@@ -354,7 +354,7 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
                   <rect x={x - 4} y={140 - h} width="8" height={h}
                     fill="var(--accent)" opacity={0.8} rx="1" />
                   {(i === 0 || i === years.length - 1 || i % Math.max(1, Math.floor(years.length / 6)) === 0) && (
-                    <text x={x} y={155} fontSize="9" fontFamily="JetBrains Mono, monospace"
+                    <text x={x} y={155} fontSize="10"
                       fill="var(--dim)" textAnchor="middle">{y}</text>
                   )}
                 </g>
@@ -365,26 +365,26 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
       )}
 
       <div style={{
-        padding: 20, border: '1px solid var(--border)', borderRadius: 10,
+        padding: 20, border: 'none', borderRadius: 12,
         background: 'var(--panel)',
       }}>
         <SectionHeader>Ratings</SectionHeader>
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
           <div>
-            <div style={{ fontSize: 32, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+            <div style={{ fontSize: 32, fontWeight: 600, fontFamily: 'inherit' }}>
               {rated}<span style={{ fontSize: 16, color: 'var(--dim)' }}> / {total}</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--dim)',
-              fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 12, color: 'var(--dim)',
+              fontFamily: 'inherit' }}>
               Records rated</div>
           </div>
           <div>
-            <div style={{ fontSize: 32, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace',
+            <div style={{ fontSize: 32, fontWeight: 600, fontFamily: 'inherit',
               color: '#F5B400' }}>
               {avgRating || '—'}<span style={{ fontSize: 16, color: 'var(--dim)' }}> / 5</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--dim)',
-              fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 12, color: 'var(--dim)',
+              fontFamily: 'inherit' }}>
               Average</div>
           </div>
         </div>
@@ -396,14 +396,14 @@ function Dashboard({ records, set, savedSets = [], gigs = [] }) {
 function StatCard({ label, value }) {
   return (
     <div style={{
-      padding: 16, border: '1px solid var(--border)', borderRadius: 10,
+      padding: 16, border: 'none', borderRadius: 12,
       background: 'var(--panel)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 6,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 6,
       }}>{label}</div>
-      <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+      <div style={{ fontSize: 28, fontWeight: 600, fontFamily: 'inherit' }}>
         {value}
       </div>
     </div>
@@ -417,19 +417,19 @@ function CoverageBar({ label, done, total, invert }) {
     : (pct > 70 ? 'var(--accent)' : pct > 40 ? 'oklch(0.75 0.16 55)' : '#D3163A');
   return (
     <div style={{
-      padding: 16, border: '1px solid var(--border)', borderRadius: 10,
+      padding: 16, border: 'none', borderRadius: 12,
       background: 'var(--panel)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 8,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 8,
       }}>{label}</div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 8 }}>
-        <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+        <div style={{ fontSize: 28, fontWeight: 600, fontFamily: 'inherit' }}>
           {pct}%
         </div>
-        <div style={{ fontSize: 11, color: 'var(--dim)',
-          fontFamily: 'JetBrains Mono, monospace' }}>{done}/{total}</div>
+        <div style={{ fontSize: 12, color: 'var(--dim)',
+          fontFamily: 'inherit' }}>{done}/{total}</div>
       </div>
       <div style={{ height: 6, background: 'var(--hover)', borderRadius: 3, overflow: 'hidden' }}>
         <div style={{ width: `${pct}%`, height: '100%', background: color }} />
@@ -441,8 +441,8 @@ function CoverageBar({ label, done, total, invert }) {
 function SectionHeader({ children }) {
   return (
     <div style={{
-      fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-      textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 14,
+      fontFamily: 'inherit', fontSize: 12,
+      color: 'var(--dim)', marginBottom: 14,
       display: 'flex', alignItems: 'center', gap: 8,
     }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />
@@ -585,21 +585,20 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
         padding: '16px 24px', borderBottom: '1px solid var(--border)',
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 2,
-          textTransform: 'uppercase', color: 'var(--dim)',
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
           display: 'flex', alignItems: 'center', gap: 10,
         }}>
-          <span style={{ width: 8, height: 8, borderRadius: 4, background: accentColor,
+          <span style={{ width: 8, height: 8, borderRadius: 8, background: accentColor,
             animation: 'gigPulse 1.5s infinite' }} />
           <style>{`@keyframes gigPulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.3 } }`}</style>
           Gig mode · Track {index + 1} of {resolved.length}
         </div>
         <button onClick={onClose} style={{
-          padding: '8px 16px', background: 'transparent',
-          border: '1px solid var(--border)', borderRadius: 6,
+          padding: '8px 16px', background: 'var(--soft)',
+          border: 'none', borderRadius: 8,
           color: 'var(--fg)', cursor: 'pointer',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-          letterSpacing: 1, textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
         }}>Exit · ESC</button>
       </div>
 
@@ -614,20 +613,20 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
           minWidth: 0,
         }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 2,
-            textTransform: 'uppercase', color: accentColor, marginBottom: 12,
+            fontFamily: 'inherit', fontSize: 12,
+            color: accentColor, marginBottom: 12,
           }}>Now playing</div>
 
           {cur.track.n && (
             <div style={{
               display: 'inline-block', alignSelf: 'flex-start',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 14, fontWeight: 700,
-              letterSpacing: 2, padding: '5px 12px', borderRadius: 5,
+              fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
+              padding: '5px 12px', borderRadius: 8,
               background: accentColor, color: 'var(--on-accent)', marginBottom: 14,
             }}>{cur.track.n}</div>
           )}
           <div style={{
-            fontSize: 84, fontWeight: 800, letterSpacing: -3, lineHeight: 1,
+            fontSize: 84, fontWeight: 600, letterSpacing: -3, lineHeight: 1,
             marginBottom: 14, textWrap: 'balance',
           }}>
             {cur.track.title}
@@ -644,8 +643,8 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
             {window.EnergyMeter && cur.track.energy >= 1 && cur.track.energy <= 5 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 2,
-                  textTransform: 'uppercase', color: 'var(--dim)',
+                  fontFamily: 'inherit', fontSize: 12,
+                  color: 'var(--dim)',
                 }}>Energy</div>
                 <window.EnergyMeter value={cur.track.energy} size={14} />
               </div>
@@ -678,8 +677,8 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
           display: 'flex', flexDirection: 'column', minWidth: 0, overflowY: 'auto',
         }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 2,
-            textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 16,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginBottom: 16,
           }}>Coming up</div>
 
           {nxt ? (
@@ -706,12 +705,12 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
               {suggestions.length > 0 && (
                 <>
                   <div style={{
-                    fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 2,
-                    textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 10,
+                    fontFamily: 'inherit', fontSize: 12,
+                    color: 'var(--dim)', marginBottom: 10,
                     display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap',
                   }}>
                     <span>Mix suggestions</span>
-                    <span style={{ color: 'var(--fg)', opacity: 0.55, fontSize: 9 }}>
+                    <span style={{ color: 'var(--fg)', opacity: 0.55, fontSize: 12 }}>
                       · {fromCollection ? 'from records you brought' : 'from this set'}
                     </span>
                   </div>
@@ -741,26 +740,26 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                               {s.track.title}
                             </div>
                             {fromCollection && (
-                              <div style={{ fontSize: 10, color: 'var(--dim)',
+                              <div style={{ fontSize: 12, color: 'var(--dim)',
                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                                fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.3 }}>
+                                fontFamily: 'inherit' }}>
                                 {s.record.artist} · {s.record.title}
                               </div>
                             )}
-                            <div style={{ fontSize: 10, color: 'var(--dim)',
-                              fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.3,
+                            <div style={{ fontSize: 12, color: 'var(--dim)',
+                              fontFamily: 'inherit',
                               marginTop: 2 }}>
                               {tag} · {harm}
                             </div>
                           </div>
                           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                            <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                              fontSize: 16, fontWeight: 700,
+                            <div style={{ fontFamily: 'inherit',
+                              fontSize: 16, fontWeight: 600,
                               color: 'var(--fg)' }}>
                               {s.track.bpm}
                             </div>
-                            <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                              fontSize: 10, color: 'var(--dim)' }}>{s.track.key ?? '—'}</div>
+                            <div style={{ fontFamily: 'inherit',
+                              fontSize: 12, color: 'var(--dim)' }}>{s.track.key ?? '—'}</div>
                           </div>
                           {canAdd && trackIndex >= 0 ? (
                             <button onClick={() => onAddTrack(s.record, trackIndex)}
@@ -770,17 +769,17 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                                 background: accentColor, color: 'var(--on-accent)',
                                 cursor: 'pointer', flexShrink: 0,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 18, fontWeight: 700, lineHeight: 1,
+                                fontSize: 18, fontWeight: 600, lineHeight: 1,
                               }}>+</button>
                           ) : !fromCollection && (
                             <button onClick={() => setIndex(s.qIdx)}
                               title={`Jump to track ${s.qIdx + 1}`}
                               style={{
-                                padding: '6px 10px', borderRadius: 6,
-                                background: 'transparent',
-                                border: '1px solid var(--border)', color: 'var(--fg)',
-                                fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
-                                fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+                                padding: '6px 10px', borderRadius: 8,
+                                background: 'var(--soft)',
+                                border: 'none', color: 'var(--fg)',
+                                fontFamily: 'inherit', fontSize: 12,
+                                fontWeight: 600,
                                 cursor: 'pointer', flexShrink: 0,
                               }}>Jump</button>
                           )}
@@ -794,8 +793,8 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
               <div style={{ flex: 1 }} />
               {resolved.length > index + upcoming.length && (
                 <div style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-                  color: 'var(--dim)', textTransform: 'uppercase',
+                  fontFamily: 'inherit', fontSize: 12,
+                  color: 'var(--dim)',
                   paddingTop: 10, borderTop: '1px solid var(--border)',
                 }}>{resolved.length - (index + upcoming.length)} more in the set</div>
               )}
@@ -819,11 +818,11 @@ function GigStat({ label, value, small, highlighted, accentColor }) {
   return (
     <div>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: small ? 9 : 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)',
+        fontFamily: 'inherit', fontSize: small ? 9 : 10,
+        color: 'var(--dim)',
       }}>{label}</div>
       <div style={{
-        fontSize: small ? 22 : 36, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace',
+        fontSize: small ? 22 : 36, fontWeight: 600, fontFamily: 'inherit',
         color: highlighted ? accentColor : 'var(--fg)',
       }}>{value}</div>
     </div>
@@ -833,13 +832,12 @@ function GigStat({ label, value, small, highlighted, accentColor }) {
 function GigBtn({ onClick, children, primary, disabled, accentColor }) {
   return (
     <button onClick={onClick} disabled={disabled} style={{
-      padding: '12px 20px', borderRadius: 6,
-      background: primary ? accentColor : 'transparent',
+      padding: '12px 20px', borderRadius: 8,
+      background: primary ? accentColor : 'var(--soft)',
       color: primary ? 'var(--on-accent)' : 'var(--fg)',
-      border: primary ? 'none' : '1px solid var(--border)',
+      border: 'none',
       cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.3 : 1,
-      fontFamily: 'JetBrains Mono, monospace', fontSize: 12, fontWeight: 700,
-      letterSpacing: 1, textTransform: 'uppercase',
+      fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
     }}>{children}</button>
   );
 }
@@ -852,26 +850,25 @@ function GigNextCard({ item, accentColor, prominent }) {
     <div style={{
       display: 'flex', alignItems: 'center', gap: 14,
       padding: prominent ? 14 : 10, borderRadius: 8,
-      background: prominent ? 'var(--hover)' : 'transparent',
-      border: prominent ? '1px solid var(--border)' : '1px solid transparent',
+      background: prominent ? 'var(--soft)' : 'transparent',
       marginBottom: prominent ? 14 : 0,
     }}>
       <div style={{ flexShrink: 0 }}>
         <RecordCover hue={r.cover?.hue} shape={r.cover?.shape}
           imageUrl={r.cover?.image}
           title={r.title} artist={r.artist} size={size}
-          style={{ width: size, height: size, borderRadius: 4 }} />
+          style={{ width: size, height: size, borderRadius: 8 }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         {t.n && (
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace',
-            fontSize: prominent ? 11 : 9, fontWeight: 700, letterSpacing: 1,
+            fontFamily: 'inherit',
+            fontSize: prominent ? 11 : 9, fontWeight: 600,
             color: accentColor, marginBottom: 2,
           }}>{t.n}</div>
         )}
         <div style={{
-          fontSize: prominent ? 20 : 14, fontWeight: 700,
+          fontSize: prominent ? 20 : 14, fontWeight: 600,
           letterSpacing: prominent ? -0.4 : 0, lineHeight: 1.15,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>{t.title}</div>
@@ -881,12 +878,12 @@ function GigNextCard({ item, accentColor, prominent }) {
         }}>{r.artist}</div>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <div style={{ fontFamily: 'JetBrains Mono, monospace',
-          fontSize: prominent ? 22 : 16, fontWeight: 700,
+        <div style={{ fontFamily: 'inherit',
+          fontSize: prominent ? 22 : 16, fontWeight: 600,
           color: accentColor, lineHeight: 1 }}>
           {t.bpm ?? '—'}
         </div>
-        <div style={{ fontFamily: 'JetBrains Mono, monospace',
+        <div style={{ fontFamily: 'inherit',
           fontSize: prominent ? 12 : 10, color: 'var(--dim)', marginTop: 3 }}>
           {t.key ?? '—'}
         </div>
@@ -903,16 +900,14 @@ function TransitionHint({ fromBpm, toBpm, fromKey, toKey, accentColor }) {
 
   return (
     <div style={{
-      padding: 12, borderRadius: 6,
-      background: good
-        ? `color-mix(in oklab, ${accentColor} 12%, transparent)`
-        : 'var(--hover)',
-      border: `1px solid ${good ? 'var(--match)' : 'var(--border)'}`,
+      padding: 12, borderRadius: 8,
+      background: good ? 'color-mix(in oklab, var(--match) 18%, transparent)' : 'var(--soft)',
+      border: 'none',
       marginBottom: 20,
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: good ? 'var(--fg)' : 'var(--dim)',
+        fontFamily: 'inherit', fontSize: 12,
+        color: good ? 'var(--fg)' : 'var(--dim)',
         marginBottom: 6,
       }}>Transition</div>
       <div style={{ fontSize: 14 }}>
@@ -946,8 +941,8 @@ function SavedSetsHub({ savedSets, activeSetId, onOpen, onDelete,
         alignItems: 'flex-end', marginBottom: 18, gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginBottom: 4,
           }}>{total} saved · click to open</div>
           <div style={{ fontSize: 13, color: 'var(--dim)' }}>
             Saved set lists you've built. Toggle public per set to surface
@@ -969,34 +964,34 @@ function SavedSetsHub({ savedSets, activeSetId, onOpen, onDelete,
                 }}
                 placeholder="Set name…"
                 style={{
-                  padding: '6px 10px', borderRadius: 6,
+                  padding: '6px 10px', borderRadius: 8,
                   background: 'transparent', border: 'none', outline: 'none',
                   color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit',
                   minWidth: 180,
                 }} />
               <button onClick={submitCreate} style={{
-                padding: '6px 12px', borderRadius: 6, border: 'none',
+                padding: '6px 12px', borderRadius: 8, border: 'none',
                 background: 'var(--accent)', color: 'var(--on-accent)',
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-                letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+                fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                cursor: 'pointer',
               }}>Create</button>
             </div>
           ) : onCreateEmpty && (
             <button onClick={() => setCreating(true)} style={{
               padding: '10px 16px', borderRadius: 8, border: 'none',
               background: 'var(--accent)', color: 'var(--on-accent)',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-              letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+              fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+              cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 6,
             }}>{Icon.Plus} New set</button>
           )}
           {!creating && onNewSet && (
             <button onClick={onNewSet} style={{
               padding: '10px 16px', borderRadius: 8,
-              border: '1px solid var(--border)', background: 'transparent',
+              border: 'none', background: 'var(--soft)',
               color: 'var(--fg)',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-              letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+              fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+              cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 6,
             }}>{Icon.Deck} Set Builder</button>
           )}
@@ -1061,7 +1056,7 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
     <div style={{
       padding: 16, borderRadius: 12, position: 'relative',
       background: 'var(--panel)',
-      border: '1px solid ' + (isActive ? 'var(--accent)' : 'var(--border)'),
+      border: '1px solid ' + (isActive ? 'var(--accent)' : 'transparent'),
       cursor: 'pointer',
       transition: 'border-color 0.15s, transform 0.15s',
     }}
@@ -1072,34 +1067,33 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
         marginBottom: 8, flexWrap: 'wrap' }}>
         {isActive && (
           <span style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 8.5, fontWeight: 700,
-            padding: '2px 6px', borderRadius: 3, letterSpacing: 1,
+            fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+            padding: '2px 8px', borderRadius: 999,
             background: 'var(--accent)', color: 'var(--on-accent)',
-            textTransform: 'uppercase',
           }}>Active</span>
         )}
         <button onClick={(e) => { e.stopPropagation(); onTogglePublic(); }}
           title={set.is_public ? 'Public on your DJ profile' : 'Private — only you can see'}
           style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 8.5, fontWeight: 700,
-            padding: '2px 6px', borderRadius: 3, letterSpacing: 1,
-            background: set.is_public ? 'var(--accent)' : 'transparent',
+            fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+            padding: '2px 8px', borderRadius: 999,
+            background: set.is_public ? 'var(--accent)' : 'var(--soft)',
             color: set.is_public ? 'var(--on-accent)' : 'var(--dim)',
-            border: '1px solid ' + (set.is_public ? 'var(--accent)' : 'var(--border)'),
-            cursor: 'pointer', textTransform: 'uppercase',
+            border: 'none',
+            cursor: 'pointer',
           }}>{set.is_public ? 'Public' : 'Private'}</button>
       </div>
 
       <div style={{
-        fontSize: 17, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.2,
+        fontSize: 17, fontWeight: 600, letterSpacing: -0.4, lineHeight: 1.2,
         marginBottom: 10,
         overflow: 'hidden', display: '-webkit-box',
         WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
       }}>{set.name || 'Untitled set'}</div>
 
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-        letterSpacing: 1, textTransform: 'uppercase', color: 'var(--dim)',
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)',
         display: 'flex', gap: 14, flexWrap: 'wrap',
       }}>
         <span>{trackCount} track{trackCount === 1 ? '' : 's'}</span>
@@ -1112,15 +1106,15 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
         style={{
           position: 'absolute', top: 10, right: 10,
           width: 26, height: 26, borderRadius: 13, padding: 0,
-          background: 'transparent', border: '1px solid var(--border)',
+          background: 'var(--soft)', border: 'none',
           color: 'var(--dim)', cursor: 'pointer', opacity: 0.6,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 14, lineHeight: 1,
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.opacity = 1;
-          e.currentTarget.style.color = '#D3163A';
-          e.currentTarget.style.borderColor = '#D3163A';
+          e.currentTarget.style.color = 'var(--danger)';
+          e.currentTarget.style.borderColor = 'var(--danger)';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.opacity = 0.6;
@@ -1143,7 +1137,7 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
         padding: 40, textAlign: 'center', color: 'var(--dim)',
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 48, opacity: 0.2, marginBottom: 12,
+          fontFamily: 'inherit', fontSize: 48, opacity: 0.2, marginBottom: 12,
         }}>∅</div>
         <div style={{ fontSize: 14 }}>Pick a saved set from the sidebar.</div>
       </div>
@@ -1216,8 +1210,8 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
 
   return (
     <div style={{
-      background: 'var(--panel)', border: '1px solid var(--border)',
-      borderRadius: 10, padding: 24,
+      background: 'var(--panel)', border: 'none',
+      borderRadius: 12, padding: 24,
     }}>
       {/* Header */}
       <div style={{
@@ -1226,17 +1220,16 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
       }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)',
             display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
           }}>
             {onBack && (
               <button onClick={onBack} title="All sets" style={{
-                background: 'transparent', border: '1px solid var(--border)',
+                background: 'var(--soft)', border: 'none',
                 color: 'var(--fg)', cursor: 'pointer', padding: '2px 8px',
-                borderRadius: 4, fontFamily: 'JetBrains Mono, monospace',
-                fontSize: 9, fontWeight: 700, letterSpacing: 1,
-                textTransform: 'uppercase',
+                borderRadius: 8, fontFamily: 'inherit',
+                fontSize: 12, fontWeight: 600,
               }}>← All sets</button>
             )}
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />
@@ -1247,12 +1240,12 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
                   ? 'Public — visible on your DJ profile. Click to make private.'
                   : 'Private — only you can see it. Click to feature it on your public profile.'}
                 style={{
-                  marginLeft: 4, padding: '2px 8px', borderRadius: 4,
-                  background: savedSet.is_public ? 'var(--accent)' : 'transparent',
+                  marginLeft: 4, padding: '2px 8px', borderRadius: 8,
+                  background: savedSet.is_public ? 'var(--accent)' : 'var(--soft)',
                   color: savedSet.is_public ? 'var(--on-accent)' : 'var(--dim)',
-                  border: '1px solid ' + (savedSet.is_public ? 'var(--accent)' : 'var(--border)'),
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 9, fontWeight: 700,
-                  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+                  border: 'none',
+                  fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                  cursor: 'pointer',
                 }}>{savedSet.is_public ? 'Public' : 'Private'}</button>
             )}
           </div>
@@ -1262,19 +1255,18 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
             style={{
               marginTop: 4, width: '100%',
               background: 'transparent', border: 'none', outline: 'none',
-              fontSize: 28, fontWeight: 700, letterSpacing: -0.6,
+              fontSize: 28, fontWeight: 600, letterSpacing: -0.6,
               color: 'var(--fg)', fontFamily: 'inherit', padding: 0,
             }}
             onFocus={e => e.currentTarget.style.background = 'var(--hover)'}
             onBlur={e => e.currentTarget.style.background = 'transparent'} />
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+          <div style={{ fontSize: 28, fontWeight: 600, fontFamily: 'inherit' }}>
             {Math.floor(totalMin)}<span style={{ fontSize: 14, opacity: 0.5 }}>min</span>
           </div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--dim)',
-            letterSpacing: 0.5, textTransform: 'uppercase',
+            fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
           }}>{resolved.length} tracks</div>
         </div>
       </div>
@@ -1284,24 +1276,24 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
         <div style={{
           display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18,
         }}>
-          <div style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 6 }}>
-            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-              textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4 }}>BPM range</div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+          <div style={{ padding: 12, background: 'var(--soft)', borderRadius: 10 }}>
+            <div style={{ fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)', marginBottom: 4 }}>BPM range</div>
+            <div style={{ fontSize: 20, fontWeight: 600, fontFamily: 'inherit' }}>
               {bpms.length ? `${Math.min(...bpms)}–${Math.max(...bpms)}` : '—'}
             </div>
           </div>
-          <div style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 6 }}>
-            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-              textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4 }}>Harmonic</div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+          <div style={{ padding: 12, background: 'var(--soft)', borderRadius: 10 }}>
+            <div style={{ fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)', marginBottom: 4 }}>Harmonic</div>
+            <div style={{ fontSize: 20, fontWeight: 600, fontFamily: 'inherit' }}>
               {keyTransitions.filter(t => t.harmonic).length}/{keyTransitions.length || 0}
             </div>
           </div>
-          <div style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 6 }}>
-            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-              textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4 }}>Records</div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+          <div style={{ padding: 12, background: 'var(--soft)', borderRadius: 10 }}>
+            <div style={{ fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)', marginBottom: 4 }}>Records</div>
+            <div style={{ fontSize: 20, fontWeight: 600, fontFamily: 'inherit' }}>
               {new Set(resolved.map(r => r.record.id)).size}
             </div>
           </div>
@@ -1312,10 +1304,10 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
       {/* Action bar */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
         <button onClick={() => onLoadToBuilder(savedSet.id)} style={actBtnPrimary}>
-          ▸ Open in Builder
+          Open in Builder
         </button>
         <button onClick={() => onLaunchGig(resolved)} style={actBtn} disabled={resolved.length === 0}>
-          ▶ Gig mode
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{Icon.Play} Gig mode</span>
         </button>
         <ExportMenuInline resolved={resolved} setName={savedSet.name} />
         <button onClick={() => setShowTimeline(v => !v)} style={actBtn}>
@@ -1324,7 +1316,7 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
         <div style={{ flex: 1 }} />
         <button onClick={() => {
           if (confirm(`Delete saved set "${savedSet.name}"?`)) onDelete(savedSet.id);
-        }} style={{ ...actBtn, borderColor: '#D3163A', color: '#D3163A' }}>
+        }} style={{ ...actBtn, color: 'var(--danger)' }}>
           Delete set
         </button>
       </div>
@@ -1340,8 +1332,8 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
           flexWrap: 'wrap',
         }}>
           <span style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)', marginRight: 4,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginRight: 4,
           }}>Sort</span>
           {[
             { id: 'manual', label: 'Manual' },
@@ -1353,27 +1345,27 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
             return (
               <button key={opt.id} onClick={() => setSortMode(opt.id)} style={{
                 padding: '5px 10px', borderRadius: 999,
-                background: active ? 'var(--accent)' : 'transparent',
+                background: active ? 'var(--accent)' : 'var(--soft)',
                 color: active ? 'var(--on-accent)' : 'var(--fg)',
-                border: '1px solid ' + (active ? 'var(--accent)' : 'var(--border)'),
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 9, fontWeight: 700,
-                letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+                border: 'none',
+                fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                cursor: 'pointer',
               }}>{opt.label}</button>
             );
           })}
           {sortMode !== 'manual' && (
             <>
               <span style={{
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-                color: 'var(--dim)', textTransform: 'uppercase',
+                fontFamily: 'inherit', fontSize: 12,
+                color: 'var(--dim)',
                 marginLeft: 4,
               }}>· Preview only</span>
               <div style={{ flex: 1 }} />
               <button onClick={applySortedOrder} style={{
-                padding: '6px 12px', borderRadius: 6, border: 'none',
+                padding: '6px 12px', borderRadius: 8, border: 'none',
                 background: 'var(--accent)', color: 'var(--on-accent)',
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 9, fontWeight: 700,
-                letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+                fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                cursor: 'pointer',
               }}>Apply this order</button>
             </>
           )}
@@ -1384,7 +1376,7 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
       {resolved.length === 0 ? (
         <div style={{
           padding: 40, textAlign: 'center', color: 'var(--dim)',
-          border: '1px dashed var(--border)', borderRadius: 6,
+          border: '1px dashed var(--border)', borderRadius: 8,
         }}>
           <div style={{ fontSize: 36, opacity: 0.3, marginBottom: 8 }}>∅</div>
           <div style={{ fontSize: 13 }}>This set is empty. Add some tracks below.</div>
@@ -1427,12 +1419,10 @@ function TrackPicker({ records, trackIds, onAdd }) {
       marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)',
     }}>
       <button onClick={() => setOpen(v => !v)} style={{
-        width: '100%', padding: '12px 14px', borderRadius: 6,
-        background: open ? 'var(--hover)' : 'color-mix(in oklab, var(--accent) 10%, transparent)',
-        border: `1px ${open ? 'solid' : 'dashed'} var(--accent)`,
+        width: '100%', padding: '12px 14px', borderRadius: 8,
+        background: 'var(--soft)', border: 'none',
         color: 'var(--fg)', cursor: 'pointer',
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-        letterSpacing: 1, textTransform: 'uppercase',
+        fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
       }}>
         {open ? '− Hide picker' : '+ Add tracks to this set'}
@@ -1442,8 +1432,8 @@ function TrackPicker({ records, trackIds, onAdd }) {
         <div style={{ marginTop: 14 }}>
           <div style={{
             display: 'flex', alignItems: 'center', gap: 8,
-            padding: '8px 12px', borderRadius: 6,
-            background: 'var(--hover)', border: '1px solid var(--border)',
+            padding: '8px 12px', borderRadius: 8,
+            background: 'var(--soft)', border: 'none',
             marginBottom: 12,
           }}>
             <span style={{ color: 'var(--dim)' }}>{Icon.Search}</span>
@@ -1455,13 +1445,13 @@ function TrackPicker({ records, trackIds, onAdd }) {
                 color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit',
               }} />
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
             }}>{filtered.length} record{filtered.length === 1 ? '' : 's'}</div>
           </div>
 
           <div style={{
             maxHeight: 420, overflowY: 'auto', border: '1px solid var(--border)',
-            borderRadius: 6, padding: 6,
+            borderRadius: 8, padding: 6,
           }}>
             {filtered.slice(0, 60).map(r => {
               const isOpen = expanded === r.id;
@@ -1470,7 +1460,7 @@ function TrackPicker({ records, trackIds, onAdd }) {
               return (
                 <div key={r.id} style={{ marginBottom: 4 }}>
                   <button onClick={() => setExpanded(isOpen ? null : r.id)} style={{
-                    width: '100%', padding: '8px 10px', borderRadius: 5,
+                    width: '100%', padding: '8px 10px', borderRadius: 8,
                     background: isOpen ? 'var(--hover)' : 'transparent',
                     border: 'none', cursor: 'pointer', fontFamily: 'inherit',
                     display: 'flex', alignItems: 'center', gap: 10, color: 'var(--fg)',
@@ -1486,19 +1476,19 @@ function TrackPicker({ records, trackIds, onAdd }) {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden',
                         textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
-                      <div style={{ fontSize: 11, color: 'var(--dim)',
+                      <div style={{ fontSize: 12, color: 'var(--dim)',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {r.artist} · {r.tracks.length} track{r.tracks.length === 1 ? '' : 's'}
                       </div>
                     </div>
                     {inSetCount > 0 && (
                       <span style={{
-                        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
+                        fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
                         padding: '2px 6px', borderRadius: 3,
                         background: 'var(--match)', color: 'var(--on-accent)',
                       }}>{inSetCount}/{r.tracks.length}</span>
                     )}
-                    <span style={{ color: 'var(--dim)', fontSize: 11, width: 12, textAlign: 'center' }}>
+                    <span style={{ color: 'var(--dim)', fontSize: 12, width: 12, textAlign: 'center' }}>
                       {isOpen ? '▾' : '▸'}
                     </span>
                   </button>
@@ -1513,7 +1503,7 @@ function TrackPicker({ records, trackIds, onAdd }) {
                             padding: '4px 0', fontSize: 12,
                           }}>
                             <span style={{
-                              fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
+                              fontFamily: 'inherit', fontSize: 12,
                               color: 'var(--dim)', width: 24,
                             }}>{t.n}</span>
                             <span style={{ flex: 1, overflow: 'hidden',
@@ -1521,7 +1511,7 @@ function TrackPicker({ records, trackIds, onAdd }) {
                               {t.title || '(untitled)'}
                             </span>
                             <span style={{
-                              fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
+                              fontFamily: 'inherit', fontSize: 12,
                               color: 'var(--dim)',
                             }}>{t.bpm ?? '—'} · {t.key ?? '—'}</span>
                             <button onClick={() => onAdd(tid)} style={{
@@ -1543,8 +1533,8 @@ function TrackPicker({ records, trackIds, onAdd }) {
             })}
             {filtered.length > 60 && (
               <div style={{
-                padding: 10, textAlign: 'center', fontSize: 11, color: 'var(--dim)',
-                fontFamily: 'JetBrains Mono, monospace',
+                padding: 10, textAlign: 'center', fontSize: 12, color: 'var(--dim)',
+                fontFamily: 'inherit',
               }}>Showing first 60. Refine search to see more.</div>
             )}
           </div>
@@ -1555,18 +1545,19 @@ function TrackPicker({ records, trackIds, onAdd }) {
 }
 
 function ExportMenuInline({ resolved, setName }) {
-  return <ExportMenu resolved={resolved} setName={setName} />;
+  // The wrapper keeps the button at its own width
+  return <div><ExportMenu resolved={resolved} setName={setName} down /></div>;
 }
 
 const actBtn = {
-  padding: '8px 14px', background: 'transparent', color: 'var(--fg)',
-  border: '1px solid var(--border)', borderRadius: 6,
-  fontSize: 11, fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase',
+  padding: '8px 14px', background: 'var(--soft)', color: 'var(--fg)',
+  border: 'none', borderRadius: 8,
+  fontSize: 12, fontWeight: 600,
   fontFamily: 'inherit', cursor: 'pointer',
 };
 const actBtnPrimary = {
   ...actBtn,
-  background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700,
+  background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 600,
 };
 
 // ─────────── Gig history (where & when played — one or many) ───────────
@@ -1606,22 +1597,22 @@ function GigRecord({ savedSet, onUpdateGigs }) {
         marginBottom: 12,
       }}>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: -0.2 }}>
+          <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: -0.2 }}>
             Gig history
           </div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-            textTransform: 'uppercase', color: 'var(--dim)', marginTop: 2,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginTop: 2,
           }}>
             {gigs.length === 0 ? 'Not played yet' :
               `${gigs.length} ${gigs.length === 1 ? 'time' : 'times'} played`}
           </div>
         </div>
         <button onClick={addGig} style={{
-          padding: '8px 14px', borderRadius: 6,
+          padding: '8px 14px', borderRadius: 8,
           background: 'var(--accent)', color: 'var(--on-accent)', border: 'none',
           cursor: 'pointer', fontFamily: 'inherit',
-          fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+          fontSize: 12, fontWeight: 600,
         }}>+ Add gig</button>
       </div>
 
@@ -1664,8 +1655,7 @@ function GigEntry({ gig, editing, onEdit, onDone, onPatch, onDelete }) {
         marginBottom: editing ? 10 : (hasAny ? 6 : 0),
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 13, fontWeight: 700,
-          letterSpacing: 0.3,
+          fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
         }}>
           {playedAt
             ? new Date(playedAt).toLocaleDateString(undefined, {
@@ -1729,21 +1719,21 @@ function GigEntry({ gig, editing, onEdit, onDone, onPatch, onDelete }) {
 }
 
 const gigMicroBtn = {
-  padding: '4px 8px', borderRadius: 4,
-  background: 'transparent', border: '1px solid var(--border)',
+  padding: '4px 8px', borderRadius: 8,
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', cursor: 'pointer',
-  fontFamily: 'JetBrains Mono, monospace',
-  fontSize: 9, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 700,
+  fontFamily: 'inherit',
+  fontSize: 12, fontWeight: 600,
 };
 
 const gigLbl = { display: 'flex', flexDirection: 'column', gap: 4 };
 const gigLblText = {
-  fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-  textTransform: 'uppercase', color: 'var(--dim)',
+  fontFamily: 'inherit', fontSize: 12,
+  color: 'var(--dim)',
 };
 const gigInput = {
-  padding: '8px 10px', borderRadius: 6,
-  background: 'var(--bg)', border: '1px solid var(--border)',
+  padding: '8px 10px', borderRadius: 8,
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
 };
 

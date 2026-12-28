@@ -143,8 +143,8 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
         position: 'sticky', top: 0, background: 'var(--panel)', zIndex: 2,
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)',
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
         }}>Record · {record.catalog}</div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           {(onPrev || onNext) && (
@@ -155,18 +155,17 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                 title="Next record (→)" direction="right" />
               {positionLabel && (
                 <span style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-                  letterSpacing: 1, color: 'var(--dim)', padding: '0 6px',
+                  fontFamily: 'inherit', fontSize: 12,
+                  color: 'var(--dim)', padding: '0 6px',
                 }}>{positionLabel}</span>
               )}
             </>
           )}
           {onEdit && (
             <button onClick={onEdit} title="Edit record" style={{
-              padding: '5px 10px', borderRadius: 999, border: '1px solid var(--border)',
-              background: 'transparent', color: 'var(--fg)', cursor: 'pointer',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-              letterSpacing: 1, textTransform: 'uppercase',
+              padding: '5px 10px', borderRadius: 999, border: 'none',
+              background: 'var(--soft)', color: 'var(--fg)', cursor: 'pointer',
+              fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
             }}>Edit</button>
           )}
           <IconButton onClick={onClose} title="Close">{Icon.X}</IconButton>
@@ -178,15 +177,15 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
           <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
             title={record.title} artist={record.artist}
             size={520} style={{ width: '100%', aspectRatio: '1 / 1', height: 'auto',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }} />
+              borderRadius: 12 }} />
         </div>
 
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 6,
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)', marginBottom: 6,
         }}>{record.label} · {record.year}</div>
         <h2 style={{
-          margin: 0, fontSize: 42, fontWeight: 700, lineHeight: 1.05,
+          margin: 0, fontSize: 42, fontWeight: 600, lineHeight: 1.05,
           letterSpacing: -1.2, textWrap: 'balance',
         }}>{record.title}</h2>
         <div style={{ fontSize: 18, color: 'var(--dim)', marginTop: 6 }}>{record.artist}</div>
@@ -236,14 +235,14 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
           marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid var(--border)',
         }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)',
             display: 'flex', alignItems: 'center', gap: 8,
           }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} />
             Tracklist · pick what you want
             {tracksInSet > 0 && (
-              <span style={{ color: 'var(--accent)', fontWeight: 700 }}>
+              <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
                 {tracksInSet}/{record.tracks.length} added
               </span>
             )}
@@ -253,8 +252,8 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
             background: allIn ? 'transparent' : 'var(--accent)',
             color: allIn ? 'var(--fg)' : 'var(--on-accent)',
             border: allIn ? '1px solid var(--border)' : 'none',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-            fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+            fontFamily: 'inherit', fontSize: 12,
+            fontWeight: 600,
             cursor: 'pointer',
           }}>{allIn ? 'Remove all' : '+ Add all'}</button>
         </div>
@@ -268,7 +267,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
             return (
               <div key={i} style={{
                 display: 'flex', alignItems: 'center', gap: 10,
-                padding: '10px 8px', borderRadius: 6,
+                padding: '10px 8px', borderRadius: 8,
                 background: added ? 'color-mix(in oklab, var(--match) 10%, transparent)' : 'transparent',
                 border: `1px solid ${added ? 'color-mix(in oklab, var(--match) 40%, transparent)' : 'transparent'}`,
                 marginBottom: 4, transition: 'all 0.12s',
@@ -285,7 +284,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                   {isPlaying ? Icon.Pause : Icon.Play}
                 </button>
                 <div style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
+                  fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
                   color: 'var(--dim)', width: 26, textAlign: 'center', flexShrink: 0,
                 }}>{t.n}</div>
                 <div style={{ flex: 1, overflow: 'hidden', minWidth: 0 }}>
@@ -295,8 +294,8 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                     {t.title}
                     {audioMap[tid] && (
                       <span title="Audio uploaded" style={{
-                        fontFamily: 'JetBrains Mono, monospace', fontSize: 8, fontWeight: 700,
-                        letterSpacing: 0.5, padding: '1px 4px', borderRadius: 3,
+                        fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+                        padding: '1px 4px', borderRadius: 3,
                         background: 'var(--accent)', color: 'var(--on-accent)',
                       }}>MP3</span>
                     )}
@@ -311,11 +310,11 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                       const label = inSets.length === 1 ? names[0] : `In ${inSets.length} sets`;
                       return (
                         <span title={names.join(', ')} style={{
-                          fontFamily: 'JetBrains Mono, monospace', fontSize: 8, fontWeight: 700,
-                          letterSpacing: 0.5, padding: '1px 6px', borderRadius: 999,
+                          fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+                          padding: '1px 6px', borderRadius: 999,
                           border: '1px solid color-mix(in oklab, var(--accent) 55%, transparent)',
                           background: 'color-mix(in oklab, var(--accent) 16%, var(--panel))',
-                          color: 'var(--fg)', textTransform: 'uppercase',
+                          color: 'var(--fg)',
                           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                           maxWidth: 130, display: 'inline-block', flexShrink: 0, lineHeight: 1.5,
                         }}>{label}</span>
@@ -338,7 +337,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                     <KeyBadge k={t.key} size={9} />
                   </div>
                   <div style={{
-                    fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: 'var(--dim)',
+                    fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
                   }}>{t.len}</div>
                 </div>
                 {onRefreshTrackBpm && (
@@ -393,7 +392,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
       <div style={{ padding: '0 20px 20px' }}>
         <SectionHead>Personal notes</SectionHead>
         <div style={{
-          padding: 14, borderRadius: 6, background: 'var(--hover)',
+          padding: 14, borderRadius: 8, background: 'var(--hover)',
           fontSize: 14, lineHeight: 1.55, color: 'var(--fg)',
           fontStyle: 'italic', position: 'relative',
         }}>
@@ -415,7 +414,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                     regardless of the underlying image aspect ratio. */}
                 <div style={{
                   width: '100%', aspectRatio: '1 / 1',
-                  borderRadius: 4, overflow: 'hidden',
+                  borderRadius: 8, overflow: 'hidden',
                   background: 'var(--panel)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
@@ -424,9 +423,9 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                     size={120}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 600, marginTop: 6,
+                <div style={{ fontSize: 12, fontWeight: 600, marginTop: 6,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
-                <div style={{ fontSize: 10, color: 'var(--dim)',
+                <div style={{ fontSize: 12, color: 'var(--dim)',
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.artist}</div>
               </div>
             ))}
@@ -490,14 +489,14 @@ function TrackAddMenu({ record, trackIndex, isInBuilder, savedSets,
         }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 2,
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)', marginBottom: 2,
             }}>Add to</div>
-            <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: -0.3,
+            <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.3,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {track.title}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2,
+            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 2,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {record.artist}
             </div>
@@ -510,13 +509,13 @@ function TrackAddMenu({ record, trackIndex, isInBuilder, savedSets,
           <button onClick={() => { onToggleBuilder(); onClose(); }}
             style={trackAddRowStyle(isInBuilder)}>
             <span style={{ flex: 1, textAlign: 'left' }}>
-              <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>
+              <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>
                 Set Builder
               </span>
               <span style={{
-                display: 'block', fontSize: 10, color: 'var(--dim)',
-                fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5,
-                textTransform: 'uppercase', marginTop: 2,
+                display: 'block', fontSize: 12, color: 'var(--dim)',
+                fontFamily: 'inherit',
+                marginTop: 2,
               }}>{isInBuilder ? 'In current builder' : 'Live drag-and-drop set'}</span>
             </span>
             <span style={trackAddCheckStyle(isInBuilder)}>
@@ -526,8 +525,8 @@ function TrackAddMenu({ record, trackIndex, isInBuilder, savedSets,
 
           {savedSets.length > 0 && (
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
               padding: '14px 8px 6px',
             }}>Saved sets</div>
           )}
@@ -544,8 +543,8 @@ function TrackAddMenu({ record, trackIndex, isInBuilder, savedSets,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>{s.name || 'Untitled set'}</span>
                   <span style={{
-                    display: 'block', fontSize: 10, color: 'var(--dim)',
-                    fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5,
+                    display: 'block', fontSize: 12, color: 'var(--dim)',
+                    fontFamily: 'inherit',
                     marginTop: 2,
                   }}>{(s.trackIds || []).length} tracks
                     {s.is_public && <> · <span style={{ color: 'var(--accent)' }}>public</span></>}
@@ -559,8 +558,8 @@ function TrackAddMenu({ record, trackIndex, isInBuilder, savedSets,
           })}
 
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)',
             padding: '14px 8px 6px',
           }}>Or create</div>
 
@@ -574,15 +573,15 @@ function TrackAddMenu({ record, trackIndex, isInBuilder, savedSets,
                 onChange={e => setNewSetName(e.target.value)}
                 placeholder="Set name (optional)"
                 style={{
-                  flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 6,
+                  flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 8,
                   background: 'transparent', border: 'none', outline: 'none',
                   color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit',
                 }} />
               <button type="submit" style={{
-                padding: '8px 14px', borderRadius: 6, border: 'none',
+                padding: '8px 14px', borderRadius: 8, border: 'none',
                 background: 'var(--accent)', color: 'var(--on-accent)',
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-                letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+                fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                cursor: 'pointer',
               }}>Create</button>
             </form>
           ) : (
@@ -608,8 +607,8 @@ function trackAddRowStyle(active) {
     display: 'flex', alignItems: 'center', gap: 10,
     padding: '10px 12px', marginBottom: 4,
     borderRadius: 8,
-    background: active ? 'color-mix(in oklab, var(--accent) 14%, transparent)' : 'var(--hover)',
-    border: '1px solid ' + (active ? 'var(--accent)' : 'var(--border)'),
+    background: active ? 'color-mix(in oklab, var(--match) 14%, transparent)' : 'var(--soft)',
+    border: '1px solid transparent',
     color: 'var(--fg)', fontFamily: 'inherit',
     cursor: 'pointer', textAlign: 'left',
     transition: 'background 0.15s, border-color 0.15s',
@@ -620,9 +619,9 @@ function trackAddCheckStyle(active) {
   return {
     width: 26, height: 26, borderRadius: 13, flexShrink: 0,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    background: active ? 'var(--accent)' : 'transparent',
+    background: active ? 'var(--match)' : 'var(--soft)',
     color: active ? 'var(--on-accent)' : 'var(--dim)',
-    border: active ? 'none' : '1px solid var(--border)',
+    border: 'none',
   };
 }
 
@@ -633,10 +632,10 @@ function Stat({ label, value }) {
       borderRight: '1px solid var(--border)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)',
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)',
       }}>{label}</div>
-      <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>{value}</div>
+      <div style={{ fontSize: 20, fontWeight: 600, fontFamily: 'inherit' }}>{value}</div>
     </div>
   );
 }
@@ -644,8 +643,8 @@ function Stat({ label, value }) {
 function SectionHead({ children }) {
   return (
     <div style={{
-      fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-      textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 12,
+      fontFamily: 'inherit', fontSize: 12,
+      color: 'var(--dim)', marginBottom: 12,
       paddingBottom: 8, borderBottom: '1px solid var(--border)',
       display: 'flex', alignItems: 'center', gap: 8,
     }}>
@@ -664,8 +663,8 @@ function ActionPill({ icon, label, status, busy, color, onClick, title }) {
     <button onClick={onClick} disabled={busy} title={title}
       style={{
         flex: 1, display: 'flex', alignItems: 'center', gap: 10,
-        padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8,
-        background: 'transparent', color: 'var(--fg)', fontFamily: 'inherit',
+        padding: '10px 12px', border: 'none', borderRadius: 8,
+        background: 'var(--soft)', color: 'var(--fg)', fontFamily: 'inherit',
         cursor: busy ? 'default' : (onClick ? 'pointer' : 'default'),
         textAlign: 'left', opacity: busy ? 0.65 : 1,
         transition: 'background 0.15s, border-color 0.15s',
@@ -698,8 +697,7 @@ function ActionPill({ icon, label, status, busy, color, onClick, title }) {
           )}
         </div>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: 'var(--dim)',
-          letterSpacing: 0.5, textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>{status}</div>
       </div>
@@ -890,8 +888,8 @@ function NavArrowBtn({ onClick, disabled, title, direction }) {
   return (
     <button onClick={onClick} disabled={disabled} title={title} style={{
       width: 28, height: 28, borderRadius: 14,
-      border: '1px solid var(--border)',
-      background: 'transparent',
+      border: 'none',
+      background: 'var(--soft)',
       color: 'var(--fg)',
       cursor: disabled ? 'default' : 'pointer',
       opacity: disabled ? 0.3 : 1,

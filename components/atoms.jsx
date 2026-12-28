@@ -42,7 +42,7 @@ function BpmBadge({ bpm, size = 14 }) {
       fontWeight: 700, fontVariantNumeric: 'tabular-nums',
       fontSize: size, color: empty ? 'var(--dim)' : 'var(--fg)',
     }}>
-      {empty ? '—' : bpm}<span style={{ fontSize: size * 0.5, opacity: 0.5, fontWeight: 400 }}>BPM</span>
+      {empty ? '—' : bpm}<span style={{ fontSize: Math.max(10, size * 0.6), opacity: 0.6, fontWeight: 400 }}>BPM</span>
     </span>
   );
 }

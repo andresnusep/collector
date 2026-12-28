@@ -80,8 +80,8 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
           gap: 10, flexWrap: 'wrap',
         }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)',
             display: 'flex', alignItems: 'center', gap: 8,
           }}>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />
@@ -95,11 +95,11 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
               onChange={e => setFilterCrateId(e.target.value)}
               title="Limit the discovery pool to a crate"
               style={{
-                padding: '5px 8px', borderRadius: 6,
-                background: 'var(--hover)', color: 'var(--fg)',
-                border: '1px solid ' + (filterCrateId === 'all' ? 'var(--border)' : 'var(--accent)'),
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-                letterSpacing: 0.5, textTransform: 'uppercase', fontWeight: 700,
+                padding: '5px 8px', borderRadius: 8,
+                background: 'var(--soft)', color: 'var(--fg)',
+                border: '1px solid ' + (filterCrateId === 'all' ? 'transparent' : 'var(--accent)'),
+                fontFamily: 'inherit', fontSize: 12,
+                fontWeight: 600,
                 outline: 'none', cursor: 'pointer',
                 maxWidth: 180, textOverflow: 'ellipsis',
               }}>
@@ -159,15 +159,14 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
         </div>
         <div style={{
           textAlign: 'center', marginTop: 12,
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--dim)',
-          letterSpacing: 0.5,
+          fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
         }}>Right = open record · Left = skip</div>
       </div>
 
       {/* Right: set with rich data */}
       <div style={{
-        background: 'var(--panel)', border: '1px solid var(--border)',
-        borderRadius: 10, padding: 20, display: 'flex', flexDirection: 'column', minHeight: 0,
+        background: 'var(--panel)', border: 'none',
+        borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', minHeight: 0,
       }}>
         <div style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
@@ -175,8 +174,8 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
               display: 'flex', alignItems: 'center', gap: 8,
             }}>
               {activeSetName ? (
@@ -192,19 +191,18 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
               style={{
                 marginTop: 4, width: '100%',
                 background: 'transparent', border: 'none', outline: 'none',
-                fontSize: 24, fontWeight: 700, letterSpacing: -0.5,
+                fontSize: 24, fontWeight: 600, letterSpacing: -0.5,
                 color: 'var(--fg)', fontFamily: 'inherit', padding: 0,
               }}
               onFocus={e => e.currentTarget.style.background = 'var(--hover)'}
               onBlur={e => e.currentTarget.style.background = 'transparent'} />
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+            <div style={{ fontSize: 28, fontWeight: 600, fontFamily: 'inherit' }}>
               {Math.floor(totalMin)}<span style={{ fontSize: 14, opacity: 0.5 }}>min</span>
             </div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--dim)',
-              letterSpacing: 0.5, textTransform: 'uppercase',
+              fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
             }}>{resolved.length} tracks</div>
           </div>
         </div>
@@ -214,10 +212,10 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
           <div style={{
             display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16,
           }}>
-            <MiniStat label="BPM range" value={`${minBpm}–${maxBpm}`} sub={`avg ${avgBpm}`} />
-            <MiniStat label="Genres" value={genres.length} sub={genres.slice(0, 2).join(', ')} />
-            <MiniStat label="Harmonic" value={`${harmonicCount}/${keyTransitions.length}`} sub="mix transitions" accent={harmonicCount === keyTransitions.length && keyTransitions.length > 0} />
-            <MiniStat label="Records" value={new Set(resolved.map(r => r.record.id)).size} sub="unique" />
+            <SetStat label="BPM range" value={`${minBpm}–${maxBpm}`} sub={`avg ${avgBpm}`} />
+            <SetStat label="Genres" value={genres.length} sub={genres.slice(0, 2).join(', ')} />
+            <SetStat label="Harmonic" value={`${harmonicCount}/${keyTransitions.length}`} sub="mix transitions" accent={harmonicCount === keyTransitions.length && keyTransitions.length > 0} />
+            <SetStat label="Records" value={new Set(resolved.map(r => r.record.id)).size} sub="unique" />
           </div>
         )}
 
@@ -230,7 +228,7 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
               height: '100%', color: 'var(--dim)', textAlign: 'center', padding: 24,
             }}>
               <div style={{
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 48, opacity: 0.2, marginBottom: 8,
+                fontFamily: 'inherit', fontSize: 48, opacity: 0.2, marginBottom: 8,
               }}>∅</div>
               <div style={{ fontSize: 14, maxWidth: 240, lineHeight: 1.5 }}>
                 Click a record in Collection or swipe right here to pick tracks into your set.
@@ -240,20 +238,20 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
             <>
               <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
                 <button onClick={() => onToggleTimeline()} style={{
-                  padding: '6px 12px', borderRadius: 4,
-                  background: !timelineView ? 'var(--accent)' : 'var(--hover)',
+                  padding: '6px 12px', borderRadius: 8,
+                  background: !timelineView ? 'var(--accent)' : 'var(--soft)',
                   color: !timelineView ? 'var(--on-accent)' : 'var(--fg)',
-                  border: '1px solid var(--border)', cursor: 'pointer',
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-                  fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+                  border: 'none', cursor: 'pointer',
+                  fontFamily: 'inherit', fontSize: 12,
+                  fontWeight: 600,
                 }}>List</button>
                 <button onClick={() => onToggleTimeline()} style={{
-                  padding: '6px 12px', borderRadius: 4,
-                  background: timelineView ? 'var(--accent)' : 'var(--hover)',
+                  padding: '6px 12px', borderRadius: 8,
+                  background: timelineView ? 'var(--accent)' : 'var(--soft)',
                   color: timelineView ? 'var(--on-accent)' : 'var(--fg)',
-                  border: '1px solid var(--border)', cursor: 'pointer',
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-                  fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+                  border: 'none', cursor: 'pointer',
+                  fontFamily: 'inherit', fontSize: 12,
+                  fontWeight: 600,
                 }}>Timeline</button>
               </div>
               {timelineView && <SetTimeline resolved={resolved} />}
@@ -271,20 +269,20 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
             display: 'flex', gap: 10,
           }}>
             <button onClick={onClear} style={{
-              flex: 1, padding: '10px', background: 'transparent',
-              border: '1px solid var(--border)', borderRadius: 6, color: 'var(--fg)',
-              cursor: 'pointer', fontSize: 11, fontWeight: 600, letterSpacing: 0.5,
-              textTransform: 'uppercase', fontFamily: 'inherit',
+              flex: 1, padding: '10px', background: 'var(--soft)',
+              border: 'none', borderRadius: 8, color: 'var(--fg)',
+              cursor: 'pointer', fontSize: 12, fontWeight: 600,
+              fontFamily: 'inherit',
             }}>Clear</button>
             <ExportMenu resolved={resolved} />
             <button onClick={onLaunchGig} title="Launch fullscreen gig mode" style={{
               flex: 1, padding: '10px',
-              background: 'color-mix(in oklab, var(--accent) 15%, transparent)',
-              border: '1px solid var(--accent)', borderRadius: 6, color: 'var(--fg)',
-              cursor: 'pointer', fontSize: 11, fontWeight: 700, letterSpacing: 0.5,
-              textTransform: 'uppercase', fontFamily: 'inherit',
+              background: 'var(--soft)',
+              border: 'none', borderRadius: 8, color: 'var(--fg)',
+              cursor: 'pointer', fontSize: 12, fontWeight: 600,
+              fontFamily: 'inherit',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            }}>▶ Gig mode</button>
+            }}>{Icon.Play} Gig mode</button>
             <button onClick={() => {
               if (setName && setName.trim()) { onSaveSet(setName.trim()); return; }
               const defaultName = `Set ${new Date().toLocaleDateString()}`;
@@ -293,11 +291,10 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
             }} style={{
               flex: 1.2, padding: '10px',
               background: 'var(--accent)', color: 'var(--on-accent)',
-              border: '1px solid var(--accent)', borderRadius: 6,
-              cursor: 'pointer', fontSize: 11, fontWeight: 800, letterSpacing: 0.6,
-              textTransform: 'uppercase', fontFamily: 'inherit',
+              border: 'none', borderRadius: 8,
+              cursor: 'pointer', fontSize: 12, fontWeight: 600,
+              fontFamily: 'inherit',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              boxShadow: '0 6px 18px color-mix(in oklab, var(--accent) 40%, transparent)',
             }}>{Icon.Heart} Save set</button>
           </div>
         )}
@@ -306,20 +303,20 @@ function SetBuilder({ set, records, crates = [], onRemove, onReorder, onClear, o
   );
 }
 
-function MiniStat({ label, value, sub, accent }) {
+function SetStat({ label, value, sub, accent }) {
   return (
     <div style={{
-      padding: 10, border: '1px solid var(--border)', borderRadius: 6,
-      background: accent ? 'color-mix(in oklab, var(--accent) 12%, transparent)' : 'transparent',
+      padding: 12, borderRadius: 10,
+      background: accent ? 'color-mix(in oklab, var(--match) 16%, transparent)' : 'var(--soft)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-        textTransform: 'uppercase', color: 'var(--dim)',
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)',
       }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace', marginTop: 2 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, fontFamily: 'inherit', marginTop: 2 }}>
         {value}
       </div>
-      <div style={{ fontSize: 10, color: 'var(--dim)', marginTop: 2,
+      <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 2,
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</div>
     </div>
   );
@@ -328,19 +325,18 @@ function MiniStat({ label, value, sub, accent }) {
 function SwipeCard({ record }) {
   return (
     <div style={{
-      background: 'var(--panel)', border: '1px solid var(--border)',
-      borderRadius: 12, overflow: 'hidden',
-      boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
+      background: 'var(--panel)', borderRadius: 16, overflow: 'hidden',
+      boxShadow: '0 12px 32px rgba(0,0,0,0.12)',
     }}>
       <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
         title={record.title} artist={record.artist} size={320}
         style={{ width: '100%', aspectRatio: '1 / 1', height: 'auto' }} />
       <div style={{ padding: 14 }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-          color: 'var(--dim)', textTransform: 'uppercase', marginBottom: 4,
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)', marginBottom: 4,
         }}>{record.genre} · {record.year} · {record.tracks.length} tracks</div>
-        <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.1 }}>{record.title}</div>
+        <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: -0.5, lineHeight: 1.1 }}>{record.title}</div>
         <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 2 }}>{record.artist}</div>
         <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
           <BpmBadge bpm={record.bpm} size={13} />
@@ -356,11 +352,10 @@ function SwipeHint({ side, opacity }) {
   return (
     <div style={{
       position: 'absolute', top: 20, [side]: 20,
-      padding: '8px 14px', borderRadius: 6,
+      padding: '8px 14px', borderRadius: 8,
       background: side === 'right' ? 'var(--accent)' : '#D3163A',
       color: side === 'right' ? 'var(--on-accent)' : '#fff',
-      fontFamily: 'JetBrains Mono, monospace', fontSize: 13, fontWeight: 700,
-      letterSpacing: 1.5, textTransform: 'uppercase',
+      fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
       transform: `rotate(${side === 'right' ? -8 : 8}deg)`,
       opacity, transition: 'opacity 0.1s', pointerEvents: 'none',
     }}>{side === 'right' ? 'Open' : 'Skip'}</div>
@@ -371,11 +366,11 @@ function SwipeBtn({ children, onClick, dir, primary }) {
   return (
     <button onClick={onClick} style={{
       padding: '10px 20px',
-      background: primary ? 'var(--accent)' : 'transparent',
+      background: primary ? 'var(--accent)' : 'var(--soft)',
       color: primary ? 'var(--on-accent)' : 'var(--fg)',
-      border: primary ? 'none' : '1px solid var(--border)',
+      border: 'none',
       borderRadius: 999,
-      fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+      fontSize: 12, fontWeight: 600,
       cursor: 'pointer', fontFamily: 'inherit',
       display: 'inline-flex', alignItems: 'center', gap: 6,
     }}>{dir === 'left' ? '←' : ''} {children} {dir === 'right' ? '→' : ''}</button>
@@ -451,8 +446,7 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
       {index > 0 && keyTransition && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8, padding: '2px 8px 4px 48px',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: 'var(--dim)',
-          letterSpacing: 0.5, textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
         }}>
           <span style={{
             width: 6, height: 6, borderRadius: '50%',
@@ -460,7 +454,7 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
               : (keyTransition.harmonic ? 'var(--match)' : 'oklch(0.7 0.18 30)'),
           }} />
           <span>
-            {keyTransition.unknown ? 'unknown key' : (keyTransition.harmonic ? 'harmonic' : 'tension')}
+            {keyTransition.unknown ? 'Unknown key' : (keyTransition.harmonic ? 'Harmonic' : 'Tension')}
             {bpmDelta != null && !isNaN(bpmDelta) && (
               <> · Δ {bpmDelta > 0 ? '+' : ''}{bpmDelta} BPM</>
             )}
@@ -479,12 +473,12 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
           color: 'var(--dim)', flexShrink: 0,
         }} title="Drag to reorder">{Icon.Drag}</div>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 16, fontWeight: 700,
+          fontFamily: 'inherit', fontSize: 16, fontWeight: 600,
           color: 'var(--dim)', width: 28, textAlign: 'center',
         }}>{String(index + 1).padStart(2, '0')}</div>
         <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
           title={record.title} artist={record.artist} size={40}
-          style={{ width: 40, height: 40, borderRadius: 3 }} />
+          style={{ width: 40, height: 40, borderRadius: 6 }} />
         {window.PreviewPlayButton && (
           <window.PreviewPlayButton
             trackKey={resolved.tid}
@@ -495,9 +489,9 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden',
             textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.title}</div>
-          <div style={{ fontSize: 10, color: 'var(--dim)', overflow: 'hidden',
+          <div style={{ fontSize: 12, color: 'var(--dim)', overflow: 'hidden',
             textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.3 }}>
+            fontFamily: 'inherit' }}>
             {track.n} · {record.artist} · {record.title}
           </div>
         </div>
@@ -510,7 +504,7 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
             {window.EnergyMeter && (
               <window.EnergyMeter value={track.energy} size={7} />
             )}
-            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: 'var(--dim)' }}>
+            <div style={{ fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)' }}>
               {track.len}
             </div>
           </div>
@@ -530,10 +524,10 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
 }
 
 const reorderBtn = {
-  width: 18, height: 18, borderRadius: 4, border: '1px solid var(--border)',
-  background: 'transparent', color: 'var(--fg)', cursor: 'pointer',
-  fontSize: 10, padding: 0, lineHeight: 1,
-  fontFamily: 'JetBrains Mono, monospace',
+  width: 18, height: 18, borderRadius: 8, border: 'none',
+  background: 'var(--soft)', color: 'var(--fg)', cursor: 'pointer',
+  fontSize: 12, padding: 0, lineHeight: 1,
+  fontFamily: 'inherit',
 };
 
 function EnergyTimeline({ resolved }) {
@@ -548,12 +542,12 @@ function EnergyTimeline({ resolved }) {
   return (
     <div>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-        color: 'var(--dim)', textTransform: 'uppercase', marginBottom: 6,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 6,
         display: 'flex', justifyContent: 'space-between',
       }}>
         <span>Energy arc</span>
-        <span>track 01 → {String(resolved.length).padStart(2, '0')}</span>
+        <span>Track 01 → {String(resolved.length).padStart(2, '0')}</span>
       </div>
       <svg width="100%" height={44} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none"
         style={{ display: 'block' }}>

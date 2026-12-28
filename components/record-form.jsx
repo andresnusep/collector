@@ -87,10 +87,10 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
         }}>
           <div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
             }}>{isEdit ? 'Edit record' : 'New record'}</div>
-            <h3 style={{ margin: '4px 0 0', fontSize: 24, fontWeight: 700, letterSpacing: -0.5 }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 24, fontWeight: 600, letterSpacing: -0.5 }}>
               {isEdit ? `${draft.title || 'Untitled'}` : 'Add to your collection'}
               <span style={{ color: 'var(--accent)' }}>.</span>
             </h3>
@@ -146,16 +146,16 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10,
         }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)',
             display: 'flex', alignItems: 'center', gap: 8,
           }}>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />
             Tracklist · {draft.tracks.length} tracks
           </div>
           <button onClick={addTrack} style={{
-            padding: '4px 10px', fontSize: 10, fontWeight: 700, letterSpacing: 1,
-            textTransform: 'uppercase', fontFamily: 'JetBrains Mono, monospace',
+            padding: '4px 10px', fontSize: 12, fontWeight: 600,
+            fontFamily: 'inherit',
             background: 'var(--accent)', color: 'var(--on-accent)',
             border: 'none', borderRadius: 999, cursor: 'pointer',
           }}>+ Track</button>
@@ -182,8 +182,8 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
                 placeholder="0:00" style={{ ...inp, padding: '8px' }} />
               <button onClick={() => removeTrack(i)} disabled={draft.tracks.length <= 1}
                 style={{
-                  width: 28, height: 28, borderRadius: 6, border: '1px solid var(--border)',
-                  background: 'transparent', color: 'var(--dim)',
+                  width: 28, height: 28, borderRadius: 8, border: 'none',
+                  background: 'var(--soft)', color: 'var(--dim)',
                   cursor: draft.tracks.length <= 1 ? 'default' : 'pointer',
                   opacity: draft.tracks.length <= 1 ? 0.3 : 1,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -198,21 +198,20 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
         }}>
           {isEdit && (
             <button onClick={del} style={{
-              padding: '10px 14px', background: 'transparent', color: '#D3163A',
-              border: '1px solid #D3163A', borderRadius: 6, fontSize: 11, fontWeight: 700,
-              letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+              padding: '10px 14px', background: 'transparent', color: 'var(--danger)',
+              border: '1px solid #D3163A', borderRadius: 8, fontSize: 12, fontWeight: 600,
+              cursor: 'pointer', fontFamily: 'inherit',
             }}>Delete</button>
           )}
           <div style={{ flex: 1 }} />
           <button onClick={onClose} style={{
-            padding: '10px 16px', background: 'transparent', color: 'var(--fg)',
-            border: '1px solid var(--border)', borderRadius: 6, fontSize: 11, fontWeight: 600,
-            letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+            padding: '10px 16px', background: 'var(--soft)', color: 'var(--fg)',
+            border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+            cursor: 'pointer', fontFamily: 'inherit',
           }}>Cancel</button>
           <button onClick={save} disabled={!draft.artist.trim() || !draft.title.trim()} style={{
             padding: '10px 20px', background: 'var(--accent)', color: 'var(--on-accent)',
-            border: 'none', borderRadius: 6, fontSize: 11, fontWeight: 700,
-            letterSpacing: 1, textTransform: 'uppercase',
+            border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
             cursor: 'pointer', fontFamily: 'inherit',
             opacity: (!draft.artist.trim() || !draft.title.trim()) ? 0.5 : 1,
           }}>{isEdit ? 'Save changes' : 'Add record'}</button>
@@ -226,8 +225,8 @@ function FField({ label, children, span = 1 }) {
   return (
     <label style={{ gridColumn: `span ${span}`, display: 'block' }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 4,
       }}>{label}</div>
       {children}
     </label>
@@ -235,9 +234,9 @@ function FField({ label, children, span = 1 }) {
 }
 
 const inp = {
-  width: '100%', padding: '9px 10px', borderRadius: 6,
-  background: 'var(--hover)', border: '1px solid var(--border)',
-  color: 'var(--fg)', fontSize: 13, fontFamily: 'JetBrains Mono, monospace',
+  width: '100%', padding: '9px 10px', borderRadius: 8,
+  background: 'var(--soft)', border: 'none',
+  color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit',
   outline: 'none', boxSizing: 'border-box',
 };
 

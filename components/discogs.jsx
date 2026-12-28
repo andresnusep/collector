@@ -116,10 +116,10 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
         }}>
           <div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
             }}>Import</div>
-            <h3 style={{ margin: '4px 0 0', fontSize: 26, fontWeight: 700, letterSpacing: -0.6 }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 26, fontWeight: 600, letterSpacing: -0.6 }}>
               From Discogs<span style={{ color: 'var(--accent)' }}>.</span>
             </h3>
           </div>
@@ -133,8 +133,8 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
               display: 'inline-block',
               padding: '1px 8px', borderRadius: 999,
               background: 'var(--accent)', color: 'var(--on-accent)',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 11,
-              fontWeight: 700, letterSpacing: 0.3,
+              fontFamily: 'inherit', fontSize: 12,
+              fontWeight: 600,
               textDecoration: 'none', whiteSpace: 'nowrap',
               verticalAlign: 'baseline',
             }}>discogs.com/settings/developers ↗</a>. Saved privately to your account, so it works on all your devices.
@@ -153,7 +153,7 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
 
         {error && (
           <div style={{
-            marginTop: 12, padding: '10px 12px', borderRadius: 6,
+            marginTop: 12, padding: '10px 12px', borderRadius: 8,
             background: 'color-mix(in oklab, #D3163A 15%, transparent)',
             border: '1px solid #D3163A', fontSize: 12, color: '#FFB3B3',
           }}>{error}</div>
@@ -174,8 +174,8 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
 
         {busy && (
           <div style={{
-            marginTop: 14, padding: 12, border: '1px solid var(--border)', borderRadius: 6,
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--dim)',
+            marginTop: 14, padding: 12, border: '1px solid var(--border)', borderRadius: 8,
+            fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
           }}>
             {progress.tracksTotal > 0 && progress.tracksDone < progress.tracksTotal
               ? `Fetching tracklists · ${progress.tracksDone} of ${progress.tracksTotal}… (≈${Math.max(1, Math.ceil((progress.tracksTotal - progress.tracksDone) * 1.1 / 60))} min left)`
@@ -190,7 +190,7 @@ function DiscogsImportModal({ open, onClose, onImport, existingRecords }) {
 
         {done && (
           <div style={{
-            marginTop: 14, padding: 12, borderRadius: 6,
+            marginTop: 14, padding: 12, borderRadius: 8,
             background: 'color-mix(in oklab, var(--accent) 12%, transparent)',
             border: '1px solid var(--accent)', fontSize: 13, color: 'var(--fg)',
           }}>
@@ -225,8 +225,8 @@ function Field({ label, children }) {
   return (
     <label style={{ display: 'block', marginBottom: 12 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 5,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 5,
       }}>{label}</div>
       {children}
     </label>
@@ -234,20 +234,20 @@ function Field({ label, children }) {
 }
 
 const inputStyle = {
-  width: '100%', padding: '10px 12px', borderRadius: 6,
-  background: 'var(--hover)', border: '1px solid var(--border)',
-  color: 'var(--fg)', fontSize: 13, fontFamily: 'JetBrains Mono, monospace',
+  width: '100%', padding: '10px 12px', borderRadius: 8,
+  background: 'var(--soft)', border: 'none',
+  color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit',
   outline: 'none', boxSizing: 'border-box',
 };
 const primaryBtnStyle = {
   flex: 1, padding: '10px', background: 'var(--accent)', color: 'var(--on-accent)',
-  border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 const secondaryBtnStyle = {
   padding: '10px 16px', background: 'transparent', color: 'var(--fg)',
-  border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontWeight: 600,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 
 // ─────────── API ───────────

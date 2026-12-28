@@ -42,8 +42,8 @@ function CalendarView({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig }) {
         alignItems: 'flex-end', marginBottom: 22, paddingTop: 8 }}>
         <div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginBottom: 4,
           }}>{upcoming.length} upcoming · {past.length} past</div>
           <div style={{ fontSize: 13, color: 'var(--dim)' }}>
             Track every gig — share publicly or keep private.
@@ -52,8 +52,8 @@ function CalendarView({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig }) {
         <button onClick={startNew} style={{
           padding: '10px 16px', borderRadius: 8, border: 'none',
           background: 'var(--accent)', color: 'var(--on-accent)',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-          letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+          fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+          cursor: 'pointer',
           display: 'flex', alignItems: 'center', gap: 6,
         }}>{Icon.Plus} Add gig</button>
       </div>
@@ -103,8 +103,8 @@ function CalendarSection({ title, gigs, savedSets, onEdit, onDelete }) {
   return (
     <div style={{ marginBottom: 28 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 10,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 10,
       }}>{title} · {gigs.length}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {gigs.map(g => (
@@ -125,8 +125,8 @@ function GigRow({ gig, savedSets, onEdit, onDelete }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'flex-start', gap: 14,
-      padding: '14px 16px', borderRadius: 10,
-      background: 'var(--panel)', border: '1px solid var(--border)',
+      padding: '14px 16px', borderRadius: 12,
+      background: 'var(--panel)', border: 'none',
       // Slight dim on the whole row when it's past — supports the muted pill.
       opacity: isPast ? 0.78 : 1,
     }}>
@@ -136,9 +136,8 @@ function GigRow({ gig, savedSets, onEdit, onDelete }) {
           padding: '5px 10px', borderRadius: 999,
           background: isPast ? 'var(--hover)' : 'var(--accent)',
           color: isPast ? 'var(--dim)' : 'var(--on-accent)',
-          border: isPast ? '1px solid var(--border)' : 'none',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-          fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 12,
+          fontWeight: 600,
           whiteSpace: 'nowrap',
         }}>{dateLabel}</span>
       </div>
@@ -146,7 +145,7 @@ function GigRow({ gig, savedSets, onEdit, onDelete }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'baseline',
           gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: -0.3 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.3 }}>
             {gig.venue || 'Untitled venue'}
           </div>
           {gig.location && (
@@ -154,21 +153,21 @@ function GigRow({ gig, savedSets, onEdit, onDelete }) {
           )}
           {gig.is_public ? (
             <span style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 8.5, fontWeight: 700,
-              padding: '2px 6px', borderRadius: 4, letterSpacing: 1,
-              background: 'var(--accent)', color: 'var(--on-accent)', textTransform: 'uppercase',
+              fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+              padding: '2px 8px', borderRadius: 999,
+              background: 'var(--accent)', color: 'var(--on-accent)',
             }}>Public</span>
           ) : (
             <span style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 8.5, fontWeight: 700,
-              padding: '2px 6px', borderRadius: 4, letterSpacing: 1,
-              border: '1px solid var(--border)', color: 'var(--dim)', textTransform: 'uppercase',
+              fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+              padding: '2px 8px', borderRadius: 999,
+              background: 'var(--soft)', color: 'var(--dim)',
             }}>Private</span>
           )}
         </div>
         {linkedSet && (
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
+            fontFamily: 'inherit', fontSize: 12,
             color: 'var(--dim)', marginTop: 4,
           }}>Set: {linkedSet.name}</div>
         )}
@@ -199,8 +198,8 @@ function GigRow({ gig, savedSets, onEdit, onDelete }) {
 }
 
 const iconBtn = {
-  width: 30, height: 30, borderRadius: 6,
-  background: 'transparent', border: '1px solid var(--border)',
+  width: 30, height: 30, borderRadius: 8,
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', cursor: 'pointer', padding: 0,
   display: 'flex', alignItems: 'center', justifyContent: 'center',
 };
@@ -235,10 +234,10 @@ function GigForm({ gig, savedSets, onSave, onClose }) {
         }}>
           <div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
             }}>Gig</div>
-            <h3 style={{ margin: '4px 0 0', fontSize: 24, fontWeight: 700, letterSpacing: -0.6 }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>
               {savedSets.some(s => s.id === gig.id) || gig.venue ? 'Edit gig' : 'New gig'}
               <span style={{ color: 'var(--accent)' }}>.</span>
             </h3>
@@ -287,8 +286,8 @@ function GigForm({ gig, savedSets, onSave, onClose }) {
         <label style={{
           display: 'flex', alignItems: 'flex-start', gap: 10,
           padding: 12, marginTop: 8, marginBottom: 18,
-          borderRadius: 8, background: 'var(--hover)',
-          border: '1px solid var(--border)', cursor: 'pointer',
+          borderRadius: 8, background: 'var(--soft)',
+          border: 'none', cursor: 'pointer',
         }}>
           <input type="checkbox" checked={!!draft.is_public}
             onChange={e => update({ is_public: e.target.checked })}
@@ -297,7 +296,7 @@ function GigForm({ gig, savedSets, onSave, onClose }) {
             <div style={{ fontSize: 13, fontWeight: 600 }}>
               Make this gig public
             </div>
-            <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2, lineHeight: 1.4 }}>
+            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 2, lineHeight: 1.4 }}>
               Visible on your DJ profile and to anyone with your profile link.
               Off by default — flip it on per gig.
             </div>
@@ -317,8 +316,8 @@ function FieldRow({ label, children }) {
   return (
     <label style={{ display: 'block', marginBottom: 12 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 4,
       }}>{label}</div>
       {children}
     </label>
@@ -327,19 +326,19 @@ function FieldRow({ label, children }) {
 
 const fieldStyle = {
   width: '100%', padding: '10px 12px', borderRadius: 8,
-  background: 'var(--hover)', border: '1px solid var(--border)',
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
 };
 
 const primaryBtn = {
   flex: 1, padding: '10px', background: 'var(--accent)', color: 'var(--on-accent)',
-  border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 const secondaryBtn = {
-  padding: '10px 16px', background: 'transparent', color: 'var(--fg)',
-  border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontWeight: 600,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  padding: '10px 16px', background: 'var(--soft)', color: 'var(--fg)',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 
 // "Sat, Nov 8" / "Mar 21, 2024" — drops the year if it's the current year.

@@ -56,7 +56,7 @@ function FilterPopover({ filters, setFilters, records }) {
   return (
     <div style={{ position: 'relative' }}>
       <button onClick={() => setOpen(o => !o)} style={{
-        height: 40, padding: '0 14px', borderRadius: 10,
+        height: 40, padding: '0 14px', borderRadius: 12,
         background: active ? 'var(--accent)' : 'var(--soft)',
         color: active ? 'var(--on-accent)' : 'var(--fg)',
         border: 'none', cursor: 'pointer',
@@ -124,8 +124,8 @@ function FRow({ label, children }) {
   return (
     <div style={{ marginBottom: 10 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 4,
       }}>{label}</div>
       {children}
     </div>
@@ -133,25 +133,25 @@ function FRow({ label, children }) {
 }
 
 const finput = {
-  flex: 1, width: '100%', padding: '6px 8px', borderRadius: 4,
+  flex: 1, width: '100%', padding: '6px 8px', borderRadius: 8,
   background: 'var(--hover)', border: '1px solid var(--border)',
-  color: 'var(--fg)', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', outline: 'none',
+  color: 'var(--fg)', fontSize: 12, fontFamily: 'inherit', outline: 'none',
 };
 const fselect = { ...finput, flex: 'none' };
 const fbtnPrimary = {
   flex: 1, padding: '8px', background: 'var(--accent)', color: 'var(--on-accent)',
-  border: 'none', borderRadius: 4, fontSize: 11, fontWeight: 700,
-  letterSpacing: 0.5, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 const fbtnSecondary = {
   padding: '8px 12px', background: 'transparent', color: 'var(--fg)',
-  border: '1px solid var(--border)', borderRadius: 4, fontSize: 11, fontWeight: 600,
-  letterSpacing: 0.5, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 
 // ─────────── Export ───────────
 
-function ExportMenu({ resolved, setName }) {
+function ExportMenu({ resolved, setName, down }) {
   const [open, setOpen] = React.useState(false);
   const name = setName || `set-${new Date().toISOString().slice(0, 10)}`;
 
@@ -257,21 +257,21 @@ function ExportMenu({ resolved, setName }) {
 
   return (
     <div style={{ position: 'relative', flex: 2 }}>
-      {/* Ghosted accent style — matches the "Gig mode" launcher next to it so
+      {/* Soft grey — matches the "Gig mode" launcher next to it so
           "Save set" stays the only solid-accent primary action in the bottom bar. */}
       <button onClick={() => setOpen(o => !o)} style={{
         width: '100%', padding: '10px',
-        background: 'color-mix(in oklab, var(--accent) 15%, transparent)',
-        border: '1px solid var(--accent)', borderRadius: 6, color: 'var(--fg)',
-        cursor: 'pointer', fontSize: 11, fontWeight: 700, letterSpacing: 0.5,
-        textTransform: 'uppercase', fontFamily: 'inherit',
+        background: 'var(--soft)',
+        border: 'none', borderRadius: 8, color: 'var(--fg)',
+        cursor: 'pointer', fontSize: 12, fontWeight: 600,
+        fontFamily: 'inherit',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       }}>{Icon.Share} Export · Share set</button>
       {open && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
           <div style={{
-            position: 'absolute', bottom: '100%', right: 0, marginBottom: 6,
+            position: 'absolute', ...(down ? { top: '100%', left: 0, marginTop: 6 } : { bottom: '100%', right: 0, marginBottom: 6 }),
             width: 240, zIndex: 41,
             background: 'var(--panel)', border: '1px solid var(--border)',
             borderRadius: 8, padding: 8, boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
@@ -291,14 +291,14 @@ function ExportMenu({ resolved, setName }) {
 function ExportOption({ label, hint, onClick }) {
   return (
     <button onClick={onClick} style={{
-      width: '100%', padding: '8px 10px', borderRadius: 4, border: 'none',
+      width: '100%', padding: '8px 10px', borderRadius: 8, border: 'none',
       background: 'transparent', color: 'var(--fg)', textAlign: 'left', cursor: 'pointer',
       fontFamily: 'inherit', display: 'block',
     }}
     onMouseEnter={e => e.currentTarget.style.background = 'var(--hover)'}
     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
       <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
-      <div style={{ fontSize: 10, color: 'var(--dim)', fontFamily: 'JetBrains Mono, monospace' }}>{hint}</div>
+      <div style={{ fontSize: 12, color: 'var(--dim)', fontFamily: 'inherit' }}>{hint}</div>
     </button>
   );
 }
@@ -342,8 +342,8 @@ function SuggestionsPanel({ resolved, records, set, onSelect }) {
       background: 'color-mix(in oklab, var(--accent) 4%, transparent)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 10,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 10,
         display: 'flex', alignItems: 'center', gap: 8,
       }}>
         <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />
@@ -355,7 +355,7 @@ function SuggestionsPanel({ resolved, records, set, onSelect }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
         {top.map(c => (
           <button key={c.tid} onClick={() => onSelect(c.record, c.trackIndex)} style={{
-            padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)',
+            padding: '8px 10px', borderRadius: 8, border: 'none',
             background: 'var(--panel)', color: 'var(--fg)', cursor: 'pointer',
             textAlign: 'left', fontFamily: 'inherit',
             display: 'flex', alignItems: 'center', gap: 8,
@@ -365,14 +365,14 @@ function SuggestionsPanel({ resolved, records, set, onSelect }) {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden',
                 textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.track.title}</div>
-              <div style={{ fontSize: 10, color: 'var(--dim)',
-                fontFamily: 'JetBrains Mono, monospace',
+              <div style={{ fontSize: 12, color: 'var(--dim)',
+                fontFamily: 'inherit',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {c.record.artist} · {c.track.bpm ?? '—'} · {c.track.key ?? '—'}
               </div>
             </div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 9, fontWeight: 700,
+              fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
               padding: '3px 6px', borderRadius: 3,
               background: 'var(--accent)', color: 'var(--on-accent)',
             }}>{c.score}</div>
@@ -401,8 +401,8 @@ function CrateList({ crates, activeCrateId, setActiveCrateId, onNewCrate, onDele
         marginBottom: 8, padding: '0 6px',
       }}>
         <span style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)',
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
         }}>Crates</span>
         <button onClick={() => setCreating(true)} style={{
           background: 'transparent', border: 'none', color: 'var(--accent)',
@@ -417,14 +417,14 @@ function CrateList({ crates, activeCrateId, setActiveCrateId, onNewCrate, onDele
             onBlur={submit}
             placeholder="Crate name…"
             style={{
-              margin: '0 6px', padding: '6px 10px', borderRadius: 4,
+              margin: '0 6px', padding: '6px 10px', borderRadius: 8,
               background: 'var(--hover)', border: '1px solid var(--accent)',
               color: 'var(--fg)', fontSize: 12, fontFamily: 'inherit', outline: 'none',
             }} />
         )}
         {crates.length === 0 && !creating && (
           <div style={{
-            fontSize: 11, color: 'var(--dim)', padding: '4px 8px', fontStyle: 'italic',
+            fontSize: 12, color: 'var(--dim)', padding: '4px 8px', fontStyle: 'italic',
           }}>No crates yet.</div>
         )}
         {crates.map(c => (
@@ -432,7 +432,7 @@ function CrateList({ crates, activeCrateId, setActiveCrateId, onNewCrate, onDele
             <button onClick={() => setActiveCrateId(activeCrateId === c.id ? null : c.id)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 10px', borderRadius: 6, border: 'none',
+                padding: '8px 10px', borderRadius: 8, border: 'none',
                 background: activeCrateId === c.id ? 'var(--accent)' : 'transparent',
                 color: activeCrateId === c.id ? 'var(--on-accent)' : 'var(--fg)',
                 cursor: 'pointer', width: '100%',
@@ -446,8 +446,8 @@ function CrateList({ crates, activeCrateId, setActiveCrateId, onNewCrate, onDele
                 {c.name}
               </span>
               <span style={{
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-                padding: '2px 6px', borderRadius: 4,
+                fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                padding: '2px 6px', borderRadius: 8,
                 background: activeCrateId === c.id ? 'rgba(0,0,0,0.15)' : 'var(--border)',
               }}>{c.recordIds.length}</span>
             </button>
@@ -476,16 +476,16 @@ function CrateBadges({ crates, recordId, onAddToCrate, onRemoveFromCrate, onNewC
   return (
     <div style={{ marginTop: 12 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 6,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 6,
       }}>In crates</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {inCrates.map(c => (
           <button key={c.id} onClick={() => onRemoveFromCrate(c.id, recordId)} style={{
             padding: '4px 10px', borderRadius: 999, border: 'none',
             background: 'var(--accent)', color: 'var(--on-accent)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-            letterSpacing: 0.5, cursor: 'pointer',
+            fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+            cursor: 'pointer',
           }} title="Remove from crate">{c.name} ✕</button>
         ))}
         {crates.filter(c => !c.recordIds.includes(recordId)).map(c => (
@@ -493,8 +493,8 @@ function CrateBadges({ crates, recordId, onAddToCrate, onRemoveFromCrate, onNewC
             padding: '4px 10px', borderRadius: 999,
             background: 'transparent', color: 'var(--fg)',
             border: '1px dashed var(--border)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 600,
-            letterSpacing: 0.5, cursor: 'pointer',
+            fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+            cursor: 'pointer',
           }}>+ {c.name}</button>
         ))}
         {adding ? (
@@ -509,7 +509,7 @@ function CrateBadges({ crates, recordId, onAddToCrate, onRemoveFromCrate, onNewC
             style={{
               padding: '4px 10px', borderRadius: 999,
               background: 'var(--hover)', border: '1px solid var(--accent)',
-              color: 'var(--fg)', fontSize: 11, fontFamily: 'inherit', outline: 'none',
+              color: 'var(--fg)', fontSize: 12, fontFamily: 'inherit', outline: 'none',
               width: 120,
             }} />
         ) : (
@@ -517,8 +517,8 @@ function CrateBadges({ crates, recordId, onAddToCrate, onRemoveFromCrate, onNewC
             padding: '4px 10px', borderRadius: 999,
             background: 'transparent', color: 'var(--dim)',
             border: '1px dashed var(--border)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 600,
-            letterSpacing: 0.5, cursor: 'pointer',
+            fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+            cursor: 'pointer',
           }}>+ New crate</button>
         )}
       </div>
@@ -544,8 +544,8 @@ function SavedSetsList({ savedSets, currentSet, activeSetId, viewingSetId, onSav
         marginBottom: 8, padding: '0 6px',
       }}>
         <span style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)',
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
         }}>Saved sets</span>
         <button onClick={() => setNaming(true)} disabled={currentSet.length === 0}
           title={currentSet.length === 0 ? 'Add tracks to your set first' : 'Save current set'}
@@ -565,14 +565,14 @@ function SavedSetsList({ savedSets, currentSet, activeSetId, viewingSetId, onSav
             onBlur={submit}
             placeholder="Set name…"
             style={{
-              margin: '0 6px', padding: '6px 10px', borderRadius: 4,
+              margin: '0 6px', padding: '6px 10px', borderRadius: 8,
               background: 'var(--hover)', border: '1px solid var(--accent)',
               color: 'var(--fg)', fontSize: 12, fontFamily: 'inherit', outline: 'none',
             }} />
         )}
         {savedSets.length === 0 && !naming && (
           <div style={{
-            fontSize: 11, color: 'var(--dim)', padding: '4px 8px', fontStyle: 'italic',
+            fontSize: 12, color: 'var(--dim)', padding: '4px 8px', fontStyle: 'italic',
           }}>No saved sets yet.</div>
         )}
         {savedSets.map(s => {
@@ -585,7 +585,7 @@ function SavedSetsList({ savedSets, currentSet, activeSetId, viewingSetId, onSav
               title={`Open "${s.name}"`}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 10px', borderRadius: 6, border: 'none',
+                padding: '8px 10px', borderRadius: 8, border: 'none',
                 background: viewing ? 'var(--accent)' : 'transparent',
                 color: viewing ? 'var(--on-accent)' : 'var(--fg)',
                 cursor: 'pointer', width: '100%',
@@ -605,8 +605,8 @@ function SavedSetsList({ savedSets, currentSet, activeSetId, viewingSetId, onSav
                 )}
               </span>
               <span style={{
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-                padding: '2px 6px', borderRadius: 4,
+                fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+                padding: '2px 6px', borderRadius: 8,
                 background: viewing ? 'rgba(0,0,0,0.15)' : 'var(--border)',
               }}>{s.trackIds.length}</span>
             </button>
@@ -667,11 +667,11 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
           paddingBottom: 14, borderBottom: '1px solid var(--border)',
         }}>
           <button onClick={() => setActiveCrateId(null)} style={{
-            padding: '6px 12px', borderRadius: 6,
-            background: 'transparent', border: '1px solid var(--border)',
+            padding: '6px 12px', borderRadius: 8,
+            background: 'var(--soft)', border: 'none',
             color: 'var(--fg)', cursor: 'pointer',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-            letterSpacing: 1, textTransform: 'uppercase', fontWeight: 700,
+            fontFamily: 'inherit', fontSize: 12,
+            fontWeight: 600,
           }}>← All crates</button>
           {renaming ? (
             <input autoFocus value={draftName}
@@ -690,20 +690,19 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
                 setRenaming(false);
               }}
               style={{
-                fontSize: 26, fontWeight: 700, letterSpacing: -0.5,
-                padding: '2px 8px', borderRadius: 6,
+                fontSize: 26, fontWeight: 600, letterSpacing: -0.5,
+                padding: '2px 8px', borderRadius: 8,
                 background: 'var(--hover)', border: '1px solid var(--accent)',
                 color: 'var(--fg)', fontFamily: 'inherit', outline: 'none',
                 minWidth: 220,
               }} />
           ) : (
-            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: -0.5 }}>
+            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: -0.5 }}>
               {activeCrate.name}
             </h2>
           )}
           <span style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--dim)',
-            letterSpacing: 0.5, textTransform: 'uppercase',
+            fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
           }}>{crateRecords.length} records</span>
           <div style={{ flex: 1 }} />
           {onRenameCrate && (
@@ -711,23 +710,23 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
               setDraftName(activeCrate.name);
               setRenaming(r => !r);
             }} style={{
-              padding: '6px 12px', borderRadius: 6,
+              padding: '6px 12px', borderRadius: 8,
               background: renaming ? 'var(--accent)' : 'transparent',
               color: renaming ? 'var(--on-accent)' : 'var(--fg)',
               border: '1px solid ' + (renaming ? 'var(--accent)' : 'var(--border)'),
               cursor: 'pointer',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-              letterSpacing: 1, textTransform: 'uppercase', fontWeight: 700,
+              fontFamily: 'inherit', fontSize: 12,
+              fontWeight: 600,
             }}>{renaming ? 'Done' : 'Edit'}</button>
           )}
           <button onClick={() => {
             if (confirm(`Delete crate "${activeCrate.name}"?`)) onDeleteCrate(activeCrate.id);
           }} style={{
-            padding: '6px 12px', borderRadius: 6,
-            background: 'transparent', border: '1px solid var(--border)',
+            padding: '6px 12px', borderRadius: 8,
+            background: 'var(--soft)', border: 'none',
             color: 'var(--dim)', cursor: 'pointer',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-            letterSpacing: 1, textTransform: 'uppercase', fontWeight: 700,
+            fontFamily: 'inherit', fontSize: 12,
+            fontWeight: 600,
           }}
           onMouseEnter={e => { e.currentTarget.style.borderColor = 'oklch(0.65 0.2 20)';
                                e.currentTarget.style.color = 'oklch(0.65 0.2 20)'; }}
@@ -740,7 +739,7 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
         {crateRecords.length === 0 ? (
           <div style={{
             padding: 50, textAlign: 'center', border: '1px dashed var(--border)',
-            borderRadius: 10, color: 'var(--dim)',
+            borderRadius: 12, color: 'var(--dim)',
           }}>
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--fg)', marginBottom: 6 }}>
               This crate is empty
@@ -749,10 +748,10 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
               Browse your collection and tap a record to add it here.
             </div>
             <button onClick={onBrowseCollection} style={{
-              padding: '8px 16px', borderRadius: 6,
+              padding: '8px 16px', borderRadius: 8,
               background: 'var(--accent)', color: 'var(--on-accent)',
               border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-              fontSize: 12, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase',
+              fontSize: 12, fontWeight: 600,
             }}>Browse collection</button>
           </div>
         ) : (
@@ -784,8 +783,8 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
         marginBottom: 18, gap: 12, flexWrap: 'wrap',
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-          letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--dim)',
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
         }}>{crates.length} crate{crates.length === 1 ? '' : 's'}</div>
         <CrateViewToggle value={galleryView} onChange={setViewStyle} />
       </div>
@@ -831,7 +830,7 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
             <div style={{
               padding: '40px 20px', textAlign: 'center',
               color: 'var(--dim)', fontSize: 13,
-              border: '1px dashed var(--border)', borderRadius: 10,
+              border: '1px dashed var(--border)', borderRadius: 12,
             }}>
               No crates yet — create one above to start organizing records.
             </div>
@@ -851,8 +850,8 @@ function CrateTile({ crate, records, onOpen, onDelete }) {
       onClick={onOpen}
       style={{
         position: 'relative', cursor: 'pointer',
-        background: 'var(--hover)', border: '1px solid var(--border)',
-        borderRadius: 10, padding: 14, transition: 'all 0.15s',
+        background: 'var(--soft)', border: 'none',
+        borderRadius: 12, padding: 14, transition: 'all 0.15s',
         transform: hover ? 'translateY(-2px)' : 'none',
         borderColor: hover ? 'var(--accent)' : 'var(--border)',
       }}>
@@ -861,11 +860,11 @@ function CrateTile({ crate, records, onOpen, onDelete }) {
       }}>
         {covers.length === 0 ? (
           <div style={{
-            position: 'absolute', inset: 0, borderRadius: 6,
+            position: 'absolute', inset: 0, borderRadius: 8,
             background: 'var(--bg)', border: '1px dashed var(--border)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'var(--dim)', fontSize: 11, letterSpacing: 1,
-            fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase',
+            color: 'var(--dim)', fontSize: 12,
+            fontFamily: 'inherit',
           }}>Empty</div>
         ) : (() => {
           const fan = covers.slice(0, 3);
@@ -879,7 +878,7 @@ function CrateTile({ crate, records, onOpen, onDelete }) {
                 left: `${offsets[i]}%`, aspectRatio: '1 / 1',
                 transition: 'left 0.25s cubic-bezier(0.2, 0, 0.2, 1)',
                 boxShadow: i === 0 ? 'none' : '-6px 0 12px rgba(0,0,0,0.25)',
-                borderRadius: 4, overflow: 'hidden',
+                borderRadius: 8, overflow: 'hidden',
               }}>
                 <RecordCover hue={r.cover.hue} shape={r.cover.shape}
                   imageUrl={r.cover.image}
@@ -892,12 +891,12 @@ function CrateTile({ crate, records, onOpen, onDelete }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
         <div style={{
-          fontSize: 15, fontWeight: 700, letterSpacing: -0.2,
+          fontSize: 15, fontWeight: 600, letterSpacing: -0.2,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1,
         }}>{crate.name}</div>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-          color: 'var(--dim)', letterSpacing: 0.5,
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
         }}>{crate.recordIds.length}</div>
       </div>
       <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={{
@@ -923,8 +922,8 @@ function CrateViewToggle({ value, onChange }) {
   ];
   if (!onChange) return null;
   return (
-    <div style={{ display: 'flex', gap: 4,
-      border: '1px solid var(--border)', borderRadius: 6, padding: 3 }}>
+    <div style={{ display: 'flex', gap: 2,
+      background: 'var(--soft)', borderRadius: 10, padding: 4 }}>
       {items.map(v => {
         const active = (value === 'list' ? 'list' : 'grid') === v.id;
         return (
@@ -932,9 +931,9 @@ function CrateViewToggle({ value, onChange }) {
             onClick={() => onChange(v.id)}
             title={v.title}
             style={{
-              width: 28, height: 24, border: 'none', borderRadius: 4,
-              background: active ? 'var(--accent)' : 'transparent',
-              color: active ? 'var(--on-accent)' : 'var(--fg)',
+              width: 34, height: 28, border: 'none', borderRadius: 7,
+              background: active ? 'var(--panel)' : 'transparent',
+              color: active ? 'var(--fg)' : 'var(--dim)',
               cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>{v.icon}</button>
@@ -952,8 +951,8 @@ function CrateRow({ crate, records, onOpen, onDelete }) {
   return (
     <div onClick={onOpen} style={{
       display: 'flex', alignItems: 'center', gap: 22,
-      padding: '10px 16px', borderRadius: 10,
-      background: 'var(--panel)', border: '1px solid var(--border)',
+      padding: '10px 16px', borderRadius: 12,
+      background: 'var(--panel)', border: 'none',
       cursor: 'pointer', transition: 'border-color 0.15s, transform 0.15s',
     }}
     onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; }}
@@ -963,15 +962,14 @@ function CrateRow({ crate, records, onOpen, onDelete }) {
       }}>
         {previews.length === 0 ? (
           <div style={{
-            position: 'absolute', inset: 0, borderRadius: 4,
+            position: 'absolute', inset: 0, borderRadius: 8,
             border: '1px dashed var(--border)', opacity: 0.5,
           }} />
         ) : previews.map((r, i) => (
           <div key={r.id} style={{
             position: 'absolute', top: 0, bottom: 0,
-            left: i * 14, width: 44, borderRadius: 4, overflow: 'hidden',
+            left: i * 14, width: 44, borderRadius: 8, overflow: 'hidden',
             boxShadow: i > 0 ? '-4px 0 8px rgba(0,0,0,0.18)' : 'none',
-            border: '1px solid var(--border)',
           }}>
             <RecordCover hue={r.cover.hue} shape={r.cover.shape}
               imageUrl={r.cover.image}
@@ -982,20 +980,20 @@ function CrateRow({ crate, records, onOpen, onDelete }) {
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: -0.3,
+        <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.3,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {crate.name}
         </div>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-          textTransform: 'uppercase', color: 'var(--dim)', marginTop: 3,
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)', marginTop: 3,
         }}>{items.length} record{items.length === 1 ? '' : 's'}</div>
       </div>
 
       <button onClick={(e) => { e.stopPropagation(); onDelete(); }}
         title="Delete crate" style={{
           width: 26, height: 26, borderRadius: 13, padding: 0,
-          background: 'transparent', border: '1px solid var(--border)',
+          background: 'var(--soft)', border: 'none',
           color: 'var(--dim)', cursor: 'pointer', flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 14, lineHeight: 1, opacity: 0.5,
@@ -1003,7 +1001,7 @@ function CrateRow({ crate, records, onOpen, onDelete }) {
         onMouseEnter={(e) => {
           e.stopPropagation();
           e.currentTarget.style.opacity = 1;
-          e.currentTarget.style.color = '#D3163A';
+          e.currentTarget.style.color = 'var(--danger)';
           e.currentTarget.style.borderColor = '#D3163A';
         }}
         onMouseLeave={(e) => {
@@ -1027,7 +1025,7 @@ function NewCrateRow({ onNewCrate }) {
   if (creating) {
     return (
       <div style={{
-        padding: '10px 14px', borderRadius: 10,
+        padding: '10px 14px', borderRadius: 12,
         background: 'var(--hover)', border: '1px dashed var(--accent)',
       }}>
         <input autoFocus value={name} onChange={e => setName(e.target.value)}
@@ -1038,7 +1036,7 @@ function NewCrateRow({ onNewCrate }) {
           onBlur={submit}
           placeholder="Crate name…"
           style={{
-            width: '100%', padding: '6px 8px', borderRadius: 6,
+            width: '100%', padding: '6px 8px', borderRadius: 8,
             background: 'transparent', border: 'none', outline: 'none',
             color: 'var(--fg)', fontSize: 14, fontFamily: 'inherit',
           }} />
@@ -1048,7 +1046,7 @@ function NewCrateRow({ onNewCrate }) {
   return (
     <button onClick={() => setCreating(true)} style={{
       width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-      padding: '12px 14px', borderRadius: 10,
+      padding: '12px 14px', borderRadius: 12,
       border: '1px dashed var(--border)', background: 'transparent',
       color: 'var(--dim)', cursor: 'pointer', fontFamily: 'inherit',
       textAlign: 'left',
@@ -1063,8 +1061,8 @@ function NewCrateRow({ onNewCrate }) {
     }}>
       <span style={{ fontSize: 18, fontWeight: 300 }}>+</span>
       <span style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-        textTransform: 'uppercase', fontWeight: 700,
+        fontFamily: 'inherit', fontSize: 12,
+        fontWeight: 600,
       }}>New crate</span>
     </button>
   );
@@ -1080,7 +1078,7 @@ function NewCrateTile({ onNewCrate }) {
   return (
     <div onClick={() => !creating && setCreating(true)} style={{
       cursor: creating ? 'default' : 'pointer',
-      border: '1px dashed var(--border)', borderRadius: 10, padding: 14,
+      border: '1px dashed var(--border)', borderRadius: 12, padding: 14,
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       minHeight: 240, color: 'var(--dim)', transition: 'all 0.15s',
     }}
@@ -1094,7 +1092,7 @@ function NewCrateTile({ onNewCrate }) {
           onBlur={submit}
           placeholder="Crate name…"
           style={{
-            padding: '8px 12px', borderRadius: 6,
+            padding: '8px 12px', borderRadius: 8,
             background: 'var(--hover)', border: '1px solid var(--accent)',
             color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
             width: '85%', textAlign: 'center',
@@ -1103,8 +1101,8 @@ function NewCrateTile({ onNewCrate }) {
         <>
           <div style={{ fontSize: 32, fontWeight: 300, marginBottom: 6 }}>+</div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-            textTransform: 'uppercase', fontWeight: 700,
+            fontFamily: 'inherit', fontSize: 12,
+            fontWeight: 600,
           }}>New crate</div>
         </>
       )}
@@ -1124,7 +1122,7 @@ function CrateRecordCard({ record, onSelect, onRemove, onAddToSet, inSet, densit
       <div style={{ position: 'relative', aspectRatio: '1 / 1' }}>
         <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
           title={record.title} artist={record.artist}
-          size={240} style={{ width: '100%', height: '100%', borderRadius: 10 }} />
+          size={240} style={{ width: '100%', height: '100%', borderRadius: 12 }} />
         <div style={{
           position: 'absolute', top: 8, right: 8, display: 'flex', gap: 6, zIndex: 2,
           opacity: hover ? 1 : 0, transition: 'opacity 0.15s',

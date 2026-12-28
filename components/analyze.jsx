@@ -67,10 +67,10 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
         }}>
           <div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
             }}>Analyze</div>
-            <h3 style={{ margin: '4px 0 0', fontSize: 26, fontWeight: 700, letterSpacing: -0.6 }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 26, fontWeight: 600, letterSpacing: -0.6 }}>
               Match BPM & Key<span style={{ color: 'var(--accent)' }}>.</span>
             </h3>
           </div>
@@ -88,8 +88,8 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
         </p>
 
         <div style={{
-          padding: '10px 12px', borderRadius: 6, background: 'var(--hover)',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--dim)',
+          padding: '10px 12px', borderRadius: 8, background: 'var(--hover)',
+          fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
           marginBottom: 14,
         }}>
           {targets.length} track{targets.length === 1 ? '' : 's'} missing BPM or key
@@ -98,7 +98,7 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
 
         {error && (
           <div style={{
-            marginBottom: 12, padding: '10px 12px', borderRadius: 6,
+            marginBottom: 12, padding: '10px 12px', borderRadius: 8,
             background: 'color-mix(in oklab, #D3163A 15%, transparent)',
             border: '1px solid #D3163A', fontSize: 12, color: '#FFB3B3',
           }}>{error}</div>
@@ -106,8 +106,8 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
 
         {busy && (
           <div style={{
-            padding: 12, border: '1px solid var(--border)', borderRadius: 6,
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--dim)',
+            padding: 12, border: '1px solid var(--border)', borderRadius: 8,
+            fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
             marginBottom: 14,
           }}>
             <div style={{ marginBottom: 6 }}>
@@ -125,7 +125,7 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
 
         {done && (
           <div style={{
-            marginBottom: 14, padding: 12, borderRadius: 6,
+            marginBottom: 14, padding: 12, borderRadius: 8,
             background: 'color-mix(in oklab, var(--accent) 12%, transparent)',
             border: '1px solid var(--accent)', fontSize: 13,
           }}>
@@ -151,7 +151,7 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
 
         <div style={{
           marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 0.5,
+          fontFamily: 'inherit', fontSize: 12,
           color: 'var(--dim)', textAlign: 'center',
         }}>
           Data courtesy of{' '}
@@ -168,13 +168,13 @@ function AnalyzeModal({ open, records, onClose, onApply }) {
 
 const primaryBtnStyle2 = {
   flex: 1, padding: '10px', background: 'var(--accent)', color: 'var(--on-accent)',
-  border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 const secondaryBtnStyle2 = {
   padding: '10px 16px', background: 'transparent', color: 'var(--fg)',
-  border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontWeight: 600,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 
 // ─────────── API ───────────
