@@ -17,6 +17,8 @@ const DASH_CSS = `
   button:hover > .dash-lift { transform: translateY(-4px); }
   .dash-row { border-radius: 10px; }
   .dash-row:hover { background: var(--soft); }
+  .dash-badge { position: absolute; right: 8px; bottom: 8px; padding: 4px 9px; border-radius: 999px;
+    background: #141414; color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .dash-shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
   @container (max-width: 860px) {
     .dash-grid > * { grid-column: 1 / -1 !important; }
@@ -109,10 +111,84 @@ function DashProgress({ title, done, total, left, action, onAction }) {
   );
 }
 
-function Dashboard({ records, savedSets = [], onOpenRecord, onShow }) {
+// Two or three choices beside a card's title.
+function DashSwitch({ options, value, onChange }) {
+  return (
+    <div style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 10, background: 'var(--soft)' }}>
+      {options.map(o => (
+        <button key={o} aria-pressed={o === value} onClick={() => onChange(o)} style={{
+          padding: '6px 11px', borderRadius: 8, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
+          background: o === value ? 'var(--fg)' : 'transparent', color: o === value ? 'var(--bg)' : 'var(--dim)',
+        }}>{o}</button>
+      ))}
+    </div>
+  );
+}
+
+const DASH_MARKET = {
+  'Most expensive': { by: r => recordPrice(r), badge: r => money(recordPrice(r), r.market?.cur) },
+  'Rarest': { by: r => r.market?.have ? 1 / r.market.have : 0, badge: r => `${r.market.have.toLocaleString()} have it` },
+  'Most wanted': { by: r => r.market?.want || 0, badge: r => `${r.market.want.toLocaleString()} want it` },
+};
+
+// What the collection goes for on Discogs, and getting that in the first place.
+function DashMarket({ records, info, cover, onOpenRecord }) {
+  const [view, setView] = React.useState('Most expensive');
+  const { by, badge } = DASH_MARKET[view];
+  const top = records.filter(by).sort((a, b) => by(b) - by(a)).slice(0, 6);
+  const priced = records.filter(recordPrice);
+  const total = priced.reduce((n, r) => n + recordPrice(r), 0);
+  const cur = records.find(r => r.market)?.market.cur;
+  const canGet = info.connected && (info.busy || info.stale > 0);
+  if (!canGet && !priced.length) return null;
+  const button = { padding: '10px 16px', borderRadius: 10, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' };
+  return (
+    <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, flexWrap: 'wrap', marginBottom: top.length ? 20 : 0 }}>
+        <div style={{ flex: '1 1 300px' }}>
+          <h2 style={{ marginBottom: total ? 10 : 6 }}>{total ? 'To buy it all again' : 'Styles and prices'}</h2>
+          {total > 0 && <div style={{ fontSize: 56, fontWeight: 600, letterSpacing: -2.5, lineHeight: 1,
+            fontVariantNumeric: 'tabular-nums' }}>{money(Math.round(total), cur)}</div>}
+          <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: total ? 10 : 0, maxWidth: 560, lineHeight: 1.5 }}>
+            {total ? `The cheapest copy of each on Discogs, any condition. ${plural(priced.length, 'record')} with a price.`
+              : 'Salsa or Boogaloo instead of just Latin, what each record goes for, and how rare it is.'}</div>
+        </div>
+        {top.length > 0 && <DashSwitch options={Object.keys(DASH_MARKET)} value={view} onChange={setView} />}
+      </div>
+      {top.length > 0 && (
+        <div className="dash-shelf">
+          {top.map(r => (
+            <button key={r.id} onClick={() => onOpenRecord(r)} style={{ minWidth: 0 }}>
+              <div className="dash-lift" style={{ position: 'relative' }}>
+                {cover(r)}
+                <span className="dash-badge">{badge(r)}</span>
+              </div>
+              <div className="dash-cut" style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{r.title}</div>
+              <div className="dash-cut" style={{ fontSize: 13, color: 'var(--dim)', marginTop: 1 }}>{r.artist}</div>
+            </button>
+          ))}
+        </div>
+      )}
+      {canGet && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 20 }}>
+          <button onClick={info.busy ? info.stop : info.run} style={{ ...button,
+            background: info.busy ? 'var(--soft)' : 'var(--accent)', color: info.busy ? 'var(--fg)' : 'var(--on-accent)' }}>
+            {info.busy ? 'Stop' : !info.missing ? 'Update prices' : info.missing < records.length / 2 ? 'Get the rest'
+              : 'Get them from Discogs'}</button>
+          <span role="status" style={{ fontSize: 13, color: 'var(--dim)', fontVariantNumeric: 'tabular-nums' }}>
+            {info.message || `${plural(info.stale, 'record')}, about ${plural(Math.ceil(info.stale * 1.4 / 60), 'minute')}`}
+            {info.busy && '. Keep Kollector open, you can use the other pages'}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Dashboard({ records, savedSets = [], info, onOpenRecord, onShow }) {
   const stats = React.useMemo(() => collectionStats(records, savedSets), [records, savedSets]);
   const [allArtists, setAllArtists] = React.useState(false);
   const [allGenres, setAllGenres] = React.useState(false);
+  const [kind, setKind] = React.useState('Genres');
   const daily = React.useMemo(() => dailyRecords(records, savedSets)[0], [records, savedSets]);
   const hero = React.useRef(null);
   React.useEffect(() => {
@@ -123,8 +199,8 @@ function Dashboard({ records, savedSets = [], onOpenRecord, onShow }) {
   if (!records.length) {
     return <div style={{ fontSize: 14, color: 'var(--dim)' }}>Add some records and your stats show up here.</div>;
   }
-  const { artists, genres, decades, used, bpms } = stats;
-  const value = records.reduce((n, r) => n + (r.value || 0), 0);
+  const { artists, decades, used, bpms } = stats;
+  const genres = kind === 'Styles' ? stats.styles.slice(0, 25) : stats.genres;
   const number = { fontVariantNumeric: 'tabular-nums' };
   const cover = (r, style) => (
     <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image} title={r.title} artist={r.artist}
@@ -158,8 +234,7 @@ function Dashboard({ records, savedSets = [], onOpenRecord, onShow }) {
             <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.5, marginTop: 22 }}>
               {records.length === 1 ? 'record' : 'records'}</div>
             <div style={{ display: 'flex', gap: 24, marginTop: 26, fontSize: 13, fontWeight: 500 }}>
-              {[[stats.tracks.toLocaleString(), 'tracks'], [stats.avgBpm, 'average BPM'], [stats.avgRating, 'average rating'],
-                [value ? `$${Math.round(value).toLocaleString()}` : null, 'value']]
+              {[[stats.tracks.toLocaleString(), 'tracks'], [stats.avgBpm, 'average BPM'], [stats.avgRating, 'average rating']]
                 .filter(([v]) => v).map(([v, label]) => (
                   <div key={label} style={{ whiteSpace: 'nowrap' }}>
                     <div style={{ ...number, fontSize: 24, fontWeight: 600, lineHeight: 1.15 }}>{v}</div>{label}
@@ -192,8 +267,7 @@ function Dashboard({ records, savedSets = [], onOpenRecord, onShow }) {
                 <button key={record.id} onClick={() => onOpenRecord(record)} style={{ minWidth: 0 }}>
                   <div className="dash-lift" style={{ position: 'relative' }}>
                     {cover(record)}
-                    <span style={{ ...number, position: 'absolute', right: 8, bottom: 8, padding: '4px 9px', borderRadius: 999,
-                      background: '#141414', color: '#fff', fontSize: 12, fontWeight: 600 }}>{plural(sets, 'set')}</span>
+                    <span className="dash-badge">{plural(sets, 'set')}</span>
                   </div>
                   <div className="dash-cut" style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{record.title}</div>
                   <div className="dash-cut" style={{ fontSize: 13, color: 'var(--dim)', marginTop: 1 }}>{record.artist}</div>
@@ -228,9 +302,12 @@ function Dashboard({ records, savedSets = [], onOpenRecord, onShow }) {
         )}
 
         <div className="dash-card" style={{ gridColumn: artists.length ? 'span 5' : '1 / -1' }}>
-          <h2>Biggest genres</h2>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16, minHeight: 34 }}>
+            <h2 style={{ margin: 0 }}>{kind === 'Styles' ? 'Biggest styles' : 'Biggest genres'}</h2>
+            {stats.styles.length > 0 && <DashSwitch options={['Genres', 'Styles']} value={kind} onChange={setKind} />}
+          </div>
           {genres.slice(0, allGenres ? genres.length : 7).map(([genre, n], i) => (
-            <button key={genre} onClick={() => onShow({ genre })} aria-label={`${genre}, ${plural(n, 'record')}. Show in Kollection`}
+            <button key={genre} onClick={() => onShow(kind === 'Styles' ? { style: genre } : { genre })} aria-label={`${genre}, ${plural(n, 'record')}. Show in Kollection`}
               style={{ position: 'relative', width: '100%', height: 42, marginBottom: 5, display: 'flex', alignItems: 'center',
                 gap: 12, padding: '0 14px', boxSizing: 'border-box', fontSize: 15, fontWeight: 600 }}>
               <span style={{ position: 'absolute', inset: 0, right: 'auto', width: `${(n / genres[0][1]) * 100}%`, borderRadius: 9,
@@ -245,6 +322,8 @@ function Dashboard({ records, savedSets = [], onOpenRecord, onShow }) {
               {allGenres ? 'Show less' : `Show ${genres.length - 7} more`}</button>
           )}
         </div>
+
+        <DashMarket records={records} info={info} cover={cover} onOpenRecord={onOpenRecord} />
 
         {tempo.length > 0 && (
           <div className="dash-card" style={{ gridColumn: decades.length ? 'span 7' : '1 / -1' }}>

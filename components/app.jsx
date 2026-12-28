@@ -2,6 +2,7 @@
 
 const NO_FILTERS = {
   key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false, noBpm: false,
+  style: 'All',
 };
 
 function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
@@ -1055,7 +1056,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     search, genre: genreFilter,
     key: advFilters.key, bpmMin: advFilters.bpmMin, bpmMax: advFilters.bpmMax,
     yearMin: advFilters.yearMin, yearMax: advFilters.yearMax,
-    onlyInSet: advFilters.onlyInSet, noBpm: advFilters.noBpm, set,
+    onlyInSet: advFilters.onlyInSet, noBpm: advFilters.noBpm, style: advFilters.style, set,
   });
   const availableGenres = ['All', ...new Set(records.map(r => r.genre).filter(Boolean))].sort();
   const [sortBy, setSortBy] = React.useState(() => localStorage.getItem('cs-sort') || 'recent');
@@ -1063,6 +1064,10 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   const sortedFiltered = sortRecords(filtered, sortBy);
 
   const discogsSync = window.useDiscogsSync({ records, ready: hydrated, onImport: handleDiscogsImport });
+  const pageRef = React.useRef(null);
+  // Kept here so it goes on while the user looks at other pages.
+  const discogsInfo = window.useDiscogsInfo({ records, onInfo: (found) =>
+    setRecords(cur => cur.map(r => found.has(r.id) ? { ...r, ...found.get(r.id) } : r)) });
 
   // Shared by the phone and desktop layouts.
   const backup = <BackupPanel data={{ records, savedSets, crates, gigs }} onRestore={restoreBackup} />;
@@ -1155,7 +1160,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
         {view === 'collection' && viewStyle === 'dig' && records.length > 0 && (
           <MobileDig records={sortedFiltered} onOpen={setSelected} />
         )}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px 80px',
+        <div ref={pageRef} style={{ flex: 1, overflowY: 'auto', padding: '24px 32px 80px',
           display: view === 'collection' && viewStyle === 'dig' && records.length > 0 ? 'none' : 'block' }}>
           {view === 'collection' && (
             records.length === 0 ? (
@@ -1190,12 +1195,13 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
               swipeIndex={swipeIndex} setSwipeIndex={setSwipeIndex} />
           )}
           {view === 'dashboard' && (
-            <Dashboard records={records} savedSets={savedSets} onOpenRecord={setSelected}
+            <Dashboard records={records} savedSets={savedSets} info={discogsInfo} onOpenRecord={setSelected}
               onShow={({ search = '', genre = 'All', ...filters }) => {
                 setSearch(search);
                 setGenreFilter(genre);
                 setAdvFilters({ ...NO_FILTERS, ...filters });
                 setView('collection');
+                pageRef.current.scrollTop = 0;
               }} />
           )}
           {view === 'calendar' && (
@@ -1567,6 +1573,7 @@ function sortRecords(records, sortBy) {
     return rs.length ? rs.reduce((s, x) => s + x, 0) / rs.length : 0;
   };
   switch (sortBy) {
+    case 'price':  clone.sort((a, b) => recordPrice(b) - recordPrice(a)); break;
     case 'title':  clone.sort((a, b) => cmpStr(a.title, b.title)); break;
     case 'artist': clone.sort((a, b) => cmpStr(a.artist, b.artist) || cmpStr(a.title, b.title)); break;
     case 'album':  clone.sort((a, b) => cmpStr(a.title, b.title)); break; // record title == album
@@ -1590,6 +1597,7 @@ function SortDropdown({ sortBy, setSortBy }) {
     { id: 'bpm',    label: 'BPM (low → high)' },
     { id: 'rating', label: 'Rating (high → low)' },
     { id: 'year',   label: 'Year (old → new)' },
+    { id: 'price',  label: 'Price (high → low)' },
   ];
   const current = options.find(o => o.id === sortBy) || options[0];
   return (
@@ -1637,6 +1645,9 @@ function SortDropdown({ sortBy, setSortBy }) {
 
 function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter, setGenreFilter, availableGenres, advFilters, setAdvFilters, records, count, total, sortBy, setSortBy, activeCrateName, viewingSetId, savedSetCount, density, setDensity }) {
   const showToolbar = view === 'collection' || (view === 'crates' && activeCrateName);
+  // The styles within the chosen genre, most common first.
+  const styles = genreFilter === 'All' && advFilters.style === 'All' ? []
+    : collectionStyles(records.filter(r => genreFilter === 'All' || r.genre === genreFilter));
   return (
     <div style={{
       padding: '20px 32px 14px', borderBottom: '1px solid var(--border)',
@@ -1728,9 +1739,18 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
           {/* Genre filter chips — dedicated row for breathing room */}
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
             {availableGenres.map(g => (
-              <Tag key={g} onClick={() => setGenreFilter(g)} active={genreFilter === g} size="sm">{g}</Tag>
+              <Tag key={g} onClick={() => { setGenreFilter(g); setAdvFilters({ ...advFilters, style: 'All' }); }}
+                active={genreFilter === g} size="sm">{g}</Tag>
             ))}
           </div>
+          {styles.length > 0 && (
+            <div role="group" aria-label="Styles" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+              {styles.map(([s]) => (
+                <Tag key={s} size="sm" active={advFilters.style === s} onClick={() =>
+                  setAdvFilters({ ...advFilters, style: advFilters.style === s ? 'All' : s })}>{s}</Tag>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>

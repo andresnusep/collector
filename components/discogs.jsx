@@ -14,6 +14,7 @@ function localDiscogsLogin() {
 // Save on this device and to the account. A failed account save isn't fatal:
 // the login still works here.
 async function saveDiscogsLogin(username, token) {
+  if (username !== localStorage.getItem('cs-discogs-user')) localStorage.removeItem('cs-discogs-currency');
   localStorage.setItem('cs-discogs-user', username);
   localStorage.setItem('cs-discogs-token', token);
   if (!username || !token) return;
@@ -305,9 +306,11 @@ async function fetchDiscogsCollection(username, token, onProgress, opts = {}) {
   for (let i = 0; i < toFetch.length; i++) {
     const rec = toFetch[i];
     try {
-      const res = await fetchWithRetry(`https://api.discogs.com/releases/${rec.discogsId}`, { headers });
+      const cur = await discogsCurrency(username, headers);
+      const res = await fetchWithRetry(releaseUrl(rec.discogsId, cur), { headers });
       if (res.ok) {
         const full = await res.json();
+        Object.assign(rec, releaseInfo(full, cur));
         const tracks = parseDiscogsTracklist(full, rec);
         if (tracks.length) rec.tracks = tracks;
         if (full.notes) rec.notes = full.notes;
@@ -359,6 +362,9 @@ function mergeImportedRecord(existing, incoming, inUse = () => false) {
     label: incoming.label || existing.label,
     catalog: incoming.catalog || existing.catalog,
     genre: incoming.genre !== 'Unknown' ? incoming.genre : existing.genre,
+    styles: incoming.styles?.length ? incoming.styles : existing.styles,
+    country: incoming.country || existing.country,
+    market: incoming.market || existing.market,
     cover: { ...existing.cover, image: incoming.cover?.image || existing.cover?.image || null },
     notes: existing.notes || incoming.notes || '',
     tracks,
@@ -517,7 +523,7 @@ function mapDiscogsRelease(rel) {
     title: info.title || 'Untitled',
     year: info.year || null,
     label, catalog,
-    genre, mood: '', energy: null,
+    genre, styles: info.styles || [], mood: '', energy: null,
     bpm: null, key: null, rpm,
     cover: { hue, shape, image: coverImage },
     notes: '',
@@ -537,14 +543,15 @@ async function fetchDiscogsRelease(record) {
   const headers = {
     'Authorization': `Discogs token=${token}`,
   };
-  const res = await fetchWithRetry(`https://api.discogs.com/releases/${record.discogsId}`, { headers });
+  const cur = await discogsCurrency(localDiscogsLogin().username, headers);
+  const res = await fetchWithRetry(releaseUrl(record.discogsId, cur), { headers });
   if (!res.ok) {
     if (res.status === 401) throw new Error('Invalid Discogs token.');
     if (res.status === 404) throw new Error('Release not found on Discogs.');
     if (res.status === 429) throw new Error('Discogs rate limit hit — try again in a minute.');
     throw new Error(`Discogs error: ${res.status}`);
   }
-  return res.json();
+  return { ...await res.json(), currency: cur };
 }
 
 // Refresh a single record: label, catalog, tracklist and cover come from the
@@ -584,6 +591,7 @@ function mergeDiscogsIntoRecord(full, existing, inUse = () => false) {
 
   return { map, record: {
     ...existing,
+    ...releaseInfo(full, full.currency),
     artist: artistNames,
     title: full.title || existing.title,
     year: full.year || existing.year,

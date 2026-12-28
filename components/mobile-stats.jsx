@@ -3,6 +3,13 @@
 
 const STATS_MAX_COVERS = 6;
 
+// [[style, records]], most common first.
+function collectionStyles(records) {
+  const n = new Map();
+  for (const s of records.flatMap(r => r.styles || [])) n.set(s, (n.get(s) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 // The numbers behind both the phone's Stats and the web Dashboard.
 function collectionStats(records, savedSets) {
   const tracks = records.flatMap(r => r.tracks);
@@ -32,6 +39,7 @@ function collectionStats(records, savedSets) {
     avgRating: rated.length ? mean(rated.map(r => r.rating)).toFixed(1) : null,
     artists: topArtists(records),
     genres: [...count(r => r.genre || 'Unknown')].sort((a, b) => b[1] - a[1]),
+    styles: collectionStyles(records),
     decades,
     used: used.slice(0, 12).map(u => ({ record: byId.get(u.key), sets: u.value })),
     usedIds: used.map(u => u.key),

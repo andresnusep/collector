@@ -1054,6 +1054,12 @@ function MobileRecordActions({ record, actions, fg, border }) {
         <button style={{ ...style, flex: 'none', width: 44, fontSize: 16 }} aria-label="More actions"
           aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>···</button>
       </div>
+      {(record.styles?.length > 0 || record.market) && (
+        <div style={{ fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
+          {record.styles?.length > 0 && <div>{record.styles.join(', ')}</div>}
+          {record.market && <div style={{ color: 'var(--dim)' }}>{marketLine(record)}</div>}
+        </div>
+      )}
       {moreOpen && <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
         {record.discogsId != null && (
           <button disabled={!!busy} style={style} onClick={() => run('discogs', async () => {
@@ -1464,11 +1470,11 @@ function MobileSearchFilter({ search, setSearch, placeholder, genre, fg, soft, b
             fg={fg} soft={soft} border={border} />
         </div>
         <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-          aria-label={filtering ? `Filter: ${genre}` : 'Filter and sort'} style={{
+          aria-label={filtering ? `Filter: ${genre.replace(STYLE, '')}` : 'Filter and sort'} style={{
             ...phoneButton, height: 44, maxWidth: 120, flexShrink: 0,
             background: open ? soft : 'transparent', borderColor: filtering ? fg : border,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>{filtering ? genre : 'Filter'}</button>
+          }}>{filtering ? genre.replace(STYLE, '') : 'Filter'}</button>
       </div>
       {open && <MobileFilterBar genre={genre} {...filters} fg={fg} soft={soft} border={border} />}
     </>
@@ -1479,9 +1485,12 @@ function MobileSearchFilter({ search, setSearch, placeholder, genre, fg, soft, b
 // 16px font keeps iOS from auto-zooming on focus.
 // Sits in the genre list, so finding favorites needs no extra button.
 const FAVORITES = 'Favorites';
+// Styles share that list too. Some are also the name of a genre, so mark them.
+const STYLE = 'style:';
 const genreOptions = (records) => ['All',
   ...(records.some(r => r.tracks.some(t => t.fav)) ? [FAVORITES] : []),
-  ...[...new Set(records.map(r => r.genre).filter(Boolean))].sort()];
+  ...[...new Set(records.map(r => r.genre).filter(Boolean))].sort(),
+  ...[...new Set(records.flatMap(r => r.styles || []))].sort().map(s => STYLE + s)];
 
 function MobileFilterBar({ sortBy, setSortBy, genre, setGenre, genres, fg, soft, border }) {
   const sortOptions = [
@@ -1491,6 +1500,7 @@ function MobileFilterBar({ sortBy, setSortBy, genre, setGenre, genres, fg, soft,
     { id: 'year',   label: 'Year' },
     { id: 'bpm',    label: 'BPM' },
     { id: 'rating', label: 'Rating' },
+    { id: 'price',  label: 'Price' },
   ];
   const pillStyle = {
     flex: 1, minWidth: 0,
@@ -1518,7 +1528,13 @@ function MobileFilterBar({ sortBy, setSortBy, genre, setGenre, genres, fg, soft,
         <label style={pillStyle}>
           <span style={labelStyle}>Show</span>
           <select value={genre} onChange={e => setGenre(e.target.value)} style={selectStyle}>
-            {genres.map(g => <option key={g} value={g}>{g}</option>)}
+            {genres.filter(g => !g.startsWith(STYLE)).map(g => <option key={g} value={g}>{g}</option>)}
+            {genres.some(g => g.startsWith(STYLE)) && (
+              <optgroup label="Styles">
+                {genres.filter(g => g.startsWith(STYLE)).map(g =>
+                  <option key={g} value={g}>{g.slice(STYLE.length)}</option>)}
+              </optgroup>
+            )}
           </select>
         </label>
       )}
@@ -1560,9 +1576,11 @@ function filterAndSort(records, { search, genre, sortBy }) {
   let out = q ? records.filter(r =>
     r.title.toLowerCase().includes(q) ||
     r.artist.toLowerCase().includes(q) ||
-    (r.label || '').toLowerCase().includes(q)
+    (r.label || '').toLowerCase().includes(q) ||
+    (r.styles || []).some(s => s.toLowerCase().includes(q))
   ) : records;
   if (genre === FAVORITES) out = out.filter(r => r.tracks.some(t => t.fav));
+  else if (genre?.startsWith(STYLE)) out = out.filter(r => r.styles?.includes(genre.slice(STYLE.length)));
   else if (genre && genre !== 'All') out = out.filter(r => r.genre === genre);
   if (window.sortRecords && sortBy) out = window.sortRecords(out, sortBy);
   return out;

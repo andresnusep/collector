@@ -2,14 +2,15 @@
 
 // ─────────── Filter logic ───────────
 
-function applyFilters(records, { search, genre, key, bpmMin, bpmMax, yearMin, yearMax, crateIds, onlyInSet, noBpm, set }) {
+function applyFilters(records, { search, genre, key, bpmMin, bpmMax, yearMin, yearMax, crateIds, onlyInSet, noBpm, style, set }) {
   const q = (search || '').toLowerCase().trim();
   return records.filter(r => {
     if (q) {
-      const hay = `${r.title} ${r.artist} ${r.label} ${r.catalog} ${r.genre} ${r.notes || ''}`.toLowerCase();
+      const hay = `${r.title} ${r.artist} ${r.label} ${r.catalog} ${r.genre} ${(r.styles || []).join(' ')} ${r.notes || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     if (genre && genre !== 'All' && r.genre !== genre) return false;
+    if (style && style !== 'All' && !r.styles?.includes(style)) return false;
     if (key && key !== 'All') {
       const trackKeys = r.tracks.map(t => t.key).filter(Boolean);
       const keys = [r.key, ...trackKeys].filter(Boolean);

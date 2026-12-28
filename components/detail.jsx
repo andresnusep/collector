@@ -206,13 +206,18 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
           <Stat label="Key" value={<KeyBadge k={record.key} size={15} />} />
           <Stat label="RPM" value={record.rpm ? `${record.rpm}` : '33'} />
           <Stat label="Tracks" value={record.tracks.length} />
-          <Stat label="Value" value={`$${record.value || 0}`} />
+          <Stat label={record.value || !record.market ? 'Value' : 'From'}
+            value={recordPrice(record) ? money(Math.round(recordPrice(record)), record.market?.cur) : '—'} />
         </div>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 16 }}>
           <Tag color="oklch(0.72 0.16 55)">{record.genre}</Tag>
-          <Tag color="oklch(0.72 0.18 330)">{record.mood}</Tag>
+          {(record.styles || []).filter(s => s !== record.genre).map(s => <Tag key={s}>{s}</Tag>)}
+          {record.mood && <Tag color="oklch(0.72 0.18 330)">{record.mood}</Tag>}
         </div>
+        {record.market && (
+          <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 12 }}>{marketLine(record)}</div>
+        )}
 
         {crates && (
           <CrateBadges crates={crates} recordId={record.id}
