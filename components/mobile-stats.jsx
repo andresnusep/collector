@@ -14,7 +14,7 @@ function StatsCover({ record, style }) {
 function StatsSection({ title, children }) {
   return (
     <section style={{ marginTop: 36 }}>
-      <h2 style={{ margin: '0 0 14px', fontSize: 22, fontWeight: 700, letterSpacing: -0.6 }}>{title}</h2>
+      <h2 style={{ margin: '0 0 14px', fontSize: 22, fontWeight: 600, letterSpacing: -0.6 }}>{title}</h2>
       {children}
     </section>
   );
@@ -85,7 +85,7 @@ function MobileStats({ records, savedSets, onOpenArtist }) {
       <div style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 14, padding: '20px 16px 16px' }}>
         <div style={{ ...number, fontSize: 'min(112px, 28vw)', fontWeight: 700, lineHeight: 0.8,
           letterSpacing: '-0.05em', marginLeft: '-0.03em' }}>{records.length}</div>
-        <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.4, marginTop: 16 }}>
+        <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: -0.4, marginTop: 16 }}>
           {records.length === 1 ? 'record' : 'records'}</div>
         <div style={{ display: 'flex', gap: 24, marginTop: 18, fontSize: 13, fontWeight: 600 }}>
           {[[stats.tracks.toLocaleString(), 'tracks'], [stats.avgBpm, 'average BPM'], [stats.avgRating, 'average rating']]

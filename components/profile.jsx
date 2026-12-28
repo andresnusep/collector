@@ -115,7 +115,7 @@ function ProfileAvatar({ profile, size = 40, onClick, className }) {
   ) : (
     <span style={{
       fontSize: size * 0.38, fontWeight: 700, color: 'var(--on-accent)',
-      fontFamily: 'JetBrains Mono, monospace', letterSpacing: -0.5,
+      letterSpacing: -0.5,
     }}>{initials}</span>
   );
   const wrapperStyle = {
@@ -1141,7 +1141,7 @@ function PublicProfilePage({ userId: initialUserId, slug, viewerSession, onExit 
       // scroll container — otherwise the page is "stuck" past the viewport.
       height: '100vh', overflowY: 'auto',
       background: 'var(--bg)', color: 'var(--fg)',
-      fontFamily: 'Space Grotesk, -apple-system, system-ui, sans-serif',
+      fontFamily: 'Figtree, -apple-system, system-ui, sans-serif',
       WebkitOverflowScrolling: 'touch',
     }}>
       <PublicTopBar viewerSession={viewerSession} onExit={onExit} />

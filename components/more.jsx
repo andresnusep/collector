@@ -577,7 +577,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
       position: 'fixed', inset: 0, zIndex: 300,
       background: 'var(--bg)', color: 'var(--fg)',
       display: 'flex', flexDirection: 'column',
-      fontFamily: 'Space Grotesk, sans-serif',
+      fontFamily: 'Figtree, sans-serif',
     }}>
       {/* Top bar */}
       <div style={{

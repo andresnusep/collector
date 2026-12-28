@@ -127,7 +127,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
       width: '100%', height: '100%',
       background: bg, color: fg,
       display: 'flex', flexDirection: 'column', overflow: 'hidden',
-      fontFamily: 'Space Grotesk, -apple-system, system-ui, sans-serif',
+      fontFamily: 'Figtree, -apple-system, system-ui, sans-serif',
       position: 'relative',
       // The tab bar floats over the pages, so they leave this much room at the end.
       '--bar-bottom': 'max(12px, calc(env(safe-area-inset-bottom) - 8px))',
@@ -138,8 +138,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-          textTransform: 'uppercase', opacity: 0.55,
+          fontSize: 12, opacity: 0.7,
         }}>Kollector Studio</div>
         {profile && (
           <ProfileAvatar profile={profile} size={32}
@@ -167,13 +166,12 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
               fontSize: 16, lineHeight: 1, padding: 0,
             }}>‹</button>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2,
-              textTransform: 'uppercase', opacity: 0.55,
+              fontSize: 12, opacity: 0.7,
             }}>{profilePage === 'main' ? 'Profile' : 'Back to profile'}</div>
           </div>
           {profilePage === 'stats' ? (
             <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 20px' }}>
-              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 14 }}>Stats</div>
+              <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6, marginBottom: 14 }}>Stats</div>
               <MobileStats records={records} savedSets={savedSets || NO_TRACKS}
                 onOpenArtist={(name) => {
                   setLibSearch(name); setLibPage('records'); setTab('lib'); setProfilePage(null);
@@ -181,7 +179,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
             </div>
           ) : profilePage === 'backup' ? (
             <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 20px' }}>
-              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 6 }}>Backup</div>
+              <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6, marginBottom: 6 }}>Backup</div>
               <div style={{ fontSize: 14, color: 'var(--dim)', lineHeight: 1.45, marginBottom: 16 }}>
                 Your records, sets, crates and gigs.
               </div>
@@ -345,8 +343,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
               color: tab === t.id ? 'var(--on-accent)' : 'inherit',
             }}>{t.icon}</div>
             <span style={{
-              fontSize: 9, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 600,
-              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: 12, fontWeight: 600,
             }}>{t.label}</span>
           </button>
         ))}
@@ -522,7 +519,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
             boxShadow: '0 12px 28px rgba(0,0,0,0.35)' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontSize: 20, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.15,
+            fontSize: 20, fontWeight: 600, letterSpacing: -0.4, lineHeight: 1.15,
             overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           }}>{t.title}</div>
           <div style={{ fontSize: 14, lineHeight: 1.3, color: 'var(--dim)', marginTop: 6, overflow: 'hidden',
@@ -541,13 +538,13 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
         <div style={{ flex: 1, minWidth: 0 }}>
           {t.bpm != null ? (
             <>
-              <div style={{ fontSize: 'min(104px, calc(40vw - 52px))', fontWeight: 700, lineHeight: 0.8,
-                letterSpacing: '-0.05em', marginLeft: '-0.03em' }}>{t.bpm}</div>
+              <div style={{ fontSize: 'min(104px, calc(40vw - 52px))', fontWeight: 600, lineHeight: 0.8,
+                letterSpacing: '-0.05em', marginLeft: '-0.03em', fontVariantNumeric: 'normal' }}>{t.bpm}</div>
               <div style={{ fontSize: 13, fontWeight: 600, marginTop: 14 }}>BPM</div>
             </>
           ) : (
             <>
-              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 12 }}>No BPM yet</div>
+              <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6, marginBottom: 12 }}>No BPM yet</div>
               <button onClick={onTapBpm} style={{ ...phoneButton, border: 'none',
                 background: '#222222', color: '#F1F1F1' }}>Tap it in Sync</button>
             </>
@@ -558,7 +555,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           {[['Key', t.key], ['RPM', r.rpm && r.rpm !== 33 ? r.rpm : '33⅓']].map(([label, value]) => value && (
             <React.Fragment key={label}>
               <span>{label}</span>
-              <span style={{ fontSize: 28, fontWeight: 700, lineHeight: 1 }}>{value}</span>
+              <span style={{ fontSize: 28, fontWeight: 600, lineHeight: 1 }}>{value}</span>
             </React.Fragment>
           ))}
           {t.energy >= 1 && t.energy <= 5 && (
@@ -665,7 +662,7 @@ function PreviewBtn({ state, size, onClick, accent, fg, border }) {
   if (state === 'playing') { bg = accent; color = 'var(--on-accent)'; bd = accent;
     content = <span style={{ fontSize: Math.round(s * 0.38), lineHeight: 1 }}>❚❚</span>; }
   else if (state === 'loading') { content = <span style={{
-    fontFamily: 'JetBrains Mono, monospace', fontSize: Math.round(s * 0.32),
+    fontSize: Math.round(s * 0.32),
     opacity: 0.65,
   }}>…</span>; }
   else if (state === 'miss') { bd = 'rgba(220,60,60,0.55)'; color = 'rgba(220,60,60,0.9)';
@@ -699,8 +696,7 @@ function BackHeader({ onBack, title, fg, border }) {
         fontSize: 16, lineHeight: 1, flexShrink: 0, padding: 0,
       }}>‹</button>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2,
-        textTransform: 'uppercase', opacity: 0.55,
+        fontSize: 12, opacity: 0.7,
       }}>{title}</div>
     </div>
   );
@@ -750,7 +746,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
             onCancel={() => setNaming(false)} />
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-            <div style={{ flex: 1, minWidth: 0, fontSize: 24, fontWeight: 700, letterSpacing: -0.5,
+            <div style={{ flex: 1, minWidth: 0, fontSize: 24, fontWeight: 600, letterSpacing: -0.5,
               overflowWrap: 'anywhere' }}>{open.name}</div>
             <button onClick={() => setNaming(true)} style={headerButton}>Rename</button>
             <button style={headerButton} onClick={() => {
@@ -924,7 +920,7 @@ function LibraryHeader({ page, setPage, note, children }) {
             <button key={id} onClick={() => setPage(id)} aria-pressed={page === id} style={{
               minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
               color: 'var(--fg)', opacity: page === id ? 1 : 0.4,
-              fontFamily: 'inherit', fontSize: 'min(26px, 6.7vw)', fontWeight: 700, letterSpacing: -0.6,
+              fontFamily: 'inherit', fontSize: 'min(26px, 6.7vw)', fontWeight: 600, letterSpacing: -0.6,
             }}>{label}</button>
           ))}
         </div>
@@ -1224,7 +1220,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                           width: 36, minHeight: 44, margin: '0 -6px 0 -6px', padding: 0, flexShrink: 0,
                           border: 'none', background: 'transparent', color: fg, cursor: 'pointer',
                           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
-                          fontFamily: 'JetBrains Mono, monospace', fontSize: 12, touchAction: 'manipulation',
+                          fontSize: 13, fontVariantNumeric: 'tabular-nums', touchAction: 'manipulation',
                         }}>
                         <span style={{ opacity: t.fav ? 1 : 0.7 }}>{t.n || String(i + 1).padStart(2, '0')}</span>
                         {t.fav && <FavoriteHeart />}
@@ -1287,10 +1283,9 @@ function MobileCalendar({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig,
       <div style={{ display: 'flex', justifyContent: 'space-between',
         alignItems: 'center', marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6 }}>Calendar</div>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6 }}>Calendar</div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-            textTransform: 'uppercase', opacity: 0.55,
+            fontSize: 12, opacity: 0.7,
           }}>{upcoming.length} upcoming · {past.length} past</div>
         </div>
         <button onClick={startNew} style={{
@@ -1349,8 +1344,7 @@ function MobileCalendarSection({ title, gigs, savedSets, onEdit, onDelete,
   return (
     <div style={{ marginBottom: 18 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', opacity: 0.55, marginBottom: 8,
+        fontSize: 12, opacity: 0.7, marginBottom: 8,
       }}>{title} · {gigs.length}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {gigs.map(g => (
@@ -1382,8 +1376,7 @@ function MobileGigRow({ gig, savedSets, onEdit, onDelete, accent, fg, soft, bord
           background: isPast ? 'transparent' : accent,
           color: isPast ? fg : '#222222',
           border: isPast ? `1px solid ${border}` : 'none',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
-          fontWeight: 700, letterSpacing: 0.8, textTransform: 'uppercase',
+          fontSize: 12, fontWeight: 700,
           whiteSpace: 'nowrap',
           opacity: isPast ? 0.7 : 1,
         }}>{dateLabel}</span>
@@ -1395,9 +1388,9 @@ function MobileGigRow({ gig, savedSets, onEdit, onDelete, accent, fg, soft, bord
             maxWidth: '100%' }}>{gig.venue || 'Untitled venue'}</div>
           {gig.is_public && (
             <span style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 8, fontWeight: 700,
-              padding: '1px 5px', borderRadius: 3, letterSpacing: 0.8,
-              background: accent, color: 'var(--on-accent)', textTransform: 'uppercase',
+              fontSize: 12, fontWeight: 700,
+              padding: '1px 5px', borderRadius: 3,
+              background: accent, color: 'var(--on-accent)',
             }}>Public</span>
           )}
         </div>
@@ -1406,7 +1399,7 @@ function MobileGigRow({ gig, savedSets, onEdit, onDelete, accent, fg, soft, bord
         )}
         {linkedSet && (
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, opacity: 0.55,
+            fontSize: 12, opacity: 0.7,
             marginTop: 2,
           }}>Set: {linkedSet.name}</div>
         )}
@@ -1496,8 +1489,7 @@ function MobileFilterBar({ sortBy, setSortBy, genre, setGenre, genres, fg, soft,
     border: `1px solid ${border}`,
   };
   const labelStyle = {
-    fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-    textTransform: 'uppercase', opacity: 0.55, flexShrink: 0,
+    fontSize: 12, opacity: 0.7, flexShrink: 0,
   };
   const selectStyle = {
     flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none',
@@ -1539,8 +1531,7 @@ function CrateSortBar({ sortBy, setSortBy, fg, soft, border }) {
         border: `1px solid ${border}`,
       }}>
         <span style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-          textTransform: 'uppercase', opacity: 0.55, flexShrink: 0,
+          fontSize: 12, opacity: 0.7, flexShrink: 0,
         }}>Sort</span>
         <select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{
           flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none',

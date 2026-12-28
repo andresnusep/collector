@@ -70,7 +70,7 @@ function MaintenanceScreen() {
       minHeight: '100vh', display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center', textAlign: 'center',
       background: 'var(--bg, #222222)', color: 'var(--fg, #F1F1F1)',
-      fontFamily: 'JetBrains Mono, monospace', padding: '40px 24px', gap: 18,
+      padding: '40px 24px', gap: 18,
     }}>
       <picture>
         <source srcSet="kollectorlogo.webp?v=4" type="image/webp" />
@@ -89,8 +89,7 @@ function MaintenanceScreen() {
         little while.
       </div>
       <div style={{
-        marginTop: 8, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase',
-        color: 'var(--dim, #8A8A8A)', opacity: 0.6,
+        marginTop: 8, fontSize: 12, color: 'var(--dim, #8A8A8A)',
       }}>For vinyl DJs · v4.0 Beta</div>
     </div>
   );
@@ -234,8 +233,7 @@ function Root() {
       <div className={`app ${tweaks.theme}`} style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center',
         justifyContent: 'center', background: 'var(--bg)', color: 'var(--dim)',
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 1.5,
-        textTransform: 'uppercase',
+        fontSize: 14,
       }}>Loading…</div>
     );
   }

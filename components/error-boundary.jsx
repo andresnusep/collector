@@ -56,7 +56,7 @@ class ErrorBoundary extends React.Component {
         minHeight: '100vh', width: '100vw', display: 'flex',
         alignItems: 'center', justifyContent: 'center', padding: 24,
         background: '#222222', color: '#F1F1F1',
-        fontFamily: 'Space Grotesk, -apple-system, system-ui, sans-serif',
+        fontFamily: 'Figtree, -apple-system, system-ui, sans-serif',
       }}>
         <div style={{ maxWidth: 420, textAlign: 'center' }}>
           <div style={{

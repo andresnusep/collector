@@ -71,7 +71,7 @@ function MobileSetsHub({ savedSets, records, webDraft, onSaveWebDraft, onCreateS
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6 }}>Sets</div>
+        <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6 }}>Sets</div>
         {!naming && <button onClick={() => setNaming(true)} style={phoneButtonMain}>New set</button>}
       </div>
       {naming && (
@@ -146,7 +146,7 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
         className="cs-title-input" aria-label="Set name" style={{
           width: '100%', boxSizing: 'border-box', padding: '4px 0', background: 'transparent',
           border: 'none', borderBottom: '1px solid var(--border)', borderRadius: 0, outline: 'none',
-          color: 'var(--fg)', fontFamily: 'inherit', fontSize: 24, fontWeight: 700, letterSpacing: -0.5,
+          color: 'var(--fg)', fontFamily: 'inherit', fontSize: 24, fontWeight: 600, letterSpacing: -0.5,
         }} />
       <div style={{ fontSize: 13, color: 'var(--dim)', margin: '8px 0 14px' }}>{setSummary(queue)}</div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
@@ -211,7 +211,7 @@ function MobilePackingList({ name, items, packed, onChange, onBack }) {
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px var(--bar-room)' }}>
       <BackHeader onBack={onBack} title={name} fg="var(--fg)" border="var(--border)" />
-      <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5 }}>Packing list</div>
+      <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.5 }}>Packing list</div>
       <div aria-live="polite" style={{ fontSize: 13, color: 'var(--dim)', margin: '4px 0 10px' }}>
         {done === items.length ? `All ${plural(items.length, 'record')} packed` : `${done} of ${plural(items.length, 'record')} packed`}</div>
       <div style={{ height: 8, borderRadius: 4, background: 'var(--hover)', marginBottom: 14 }}>

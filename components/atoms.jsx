@@ -7,8 +7,7 @@ function Tag({ children, color, onClick, active = false, size = 'md' }) {
     <span onClick={onClick} style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
       padding: pad, borderRadius: 999,
-      fontFamily: 'JetBrains Mono, monospace', fontSize: fs, fontWeight: 500,
-      letterSpacing: 0.5, textTransform: 'uppercase',
+      fontSize: fs + 1, fontWeight: 500,
       background: active ? (color || 'var(--accent)') : 'transparent',
       color: active ? 'var(--on-accent)' : (color || 'var(--fg)'),
       border: `1px solid ${active ? (color || 'var(--accent)') : 'var(--border)'}`,
@@ -27,8 +26,7 @@ function KeyBadge({ k, size = 14 }) {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       minWidth: size * 2, height: size * 1.6,
       padding: '0 6px',
-      fontFamily: 'JetBrains Mono, monospace', fontWeight: 700,
-      fontSize: size * 0.8, letterSpacing: 0.5,
+      fontWeight: 700, fontSize: size * 0.8,
       borderRadius: 4,
       background: empty ? 'var(--border)' : (isMinor ? 'oklch(0.72 0.16 55)' : 'oklch(0.72 0.14 210)'),
       color: empty ? 'var(--dim)' : '#222222',
@@ -41,7 +39,7 @@ function BpmBadge({ bpm, size = 14 }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'baseline', gap: 2,
-      fontFamily: 'JetBrains Mono, monospace', fontWeight: 700,
+      fontWeight: 700, fontVariantNumeric: 'tabular-nums',
       fontSize: size, color: empty ? 'var(--dim)' : 'var(--fg)',
     }}>
       {empty ? '—' : bpm}<span style={{ fontSize: size * 0.5, opacity: 0.5, fontWeight: 400 }}>BPM</span>

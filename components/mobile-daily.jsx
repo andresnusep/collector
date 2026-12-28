@@ -56,7 +56,7 @@ function MobileDaily({ records, savedSets, onSeeTracks, onClose }) {
             style={{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 8,
               boxShadow: '0 18px 40px rgba(0,0,0,0.35)' }} />
         </div>
-        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.8, lineHeight: 1.1, marginTop: 28,
+        <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: -0.8, lineHeight: 1.1, marginTop: 28,
           overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{r.title}</div>
         <div style={{ fontSize: 16, marginTop: 6 }}>{r.artist}{r.year ? `, ${r.year}` : ''}</div>
         <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 6 }}>

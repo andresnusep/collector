@@ -60,8 +60,7 @@ function FilterPopover({ filters, setFilters, records }) {
         background: active ? 'var(--accent)' : 'var(--hover)',
         color: active ? 'var(--on-accent)' : 'var(--fg)',
         border: '1px solid var(--border)', cursor: 'pointer',
-        fontSize: 11, fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase',
-        fontFamily: 'JetBrains Mono, monospace',
+        fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
         display: 'flex', alignItems: 'center', gap: 6,
       }}>
         ⚙ Filters{active ? ' •' : ''}
@@ -213,7 +212,7 @@ function ExportMenu({ resolved, setName }) {
     ctx.fillStyle = '#F36526'; ctx.fillRect(0, 0, 6, H);
     // title
     ctx.fillStyle = '#F1F1F1';
-    ctx.font = 'bold 36px "Space Grotesk", sans-serif';
+    ctx.font = 'bold 36px "Figtree", sans-serif';
     ctx.fillText(name, 40, 60);
     ctx.font = '13px "JetBrains Mono", monospace';
     ctx.fillStyle = 'rgba(241,241,241,0.55)';
@@ -227,7 +226,7 @@ function ExportMenu({ resolved, setName }) {
       ctx.font = 'bold 14px "JetBrains Mono", monospace';
       ctx.fillStyle = '#F36526';
       ctx.fillText(String(i + 1).padStart(2, '0'), 40, y);
-      ctx.font = 'bold 16px "Space Grotesk", sans-serif';
+      ctx.font = 'bold 16px "Figtree", sans-serif';
       ctx.fillStyle = '#F1F1F1';
       ctx.fillText(`${r.record.artist} — ${r.track.title}`.slice(0, 60), 90, y);
       ctx.font = '12px "JetBrains Mono", monospace';

@@ -78,8 +78,8 @@ function GridCard({ record, onSelect, onAddToSet, inSet, density, showOverlays }
       </div>
       <div style={{ paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-          color: 'var(--dim)', textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 11,
+          color: 'var(--dim)',
         }}>{record.genre} · {record.year}</div>
         <div style={{
           fontSize: density === 'compact' ? 14 : 16, fontWeight: 600,
@@ -105,8 +105,8 @@ function CollectionList({ records, onSelect, onAddToSet, inSet, density, showOve
         gridTemplateColumns: '40px 3fr 2fr 1fr 80px 80px 60px 40px',
         alignItems: 'center', gap: 12, padding: '10px 14px',
         borderBottom: '1px solid var(--border)',
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
-        letterSpacing: 1, textTransform: 'uppercase', color: 'var(--dim)',
+        fontFamily: 'inherit', fontSize: 11,
+        color: 'var(--dim)',
       }}>
         <div></div>
         <div>Title / Artist</div>
@@ -145,9 +145,9 @@ function CollectionList({ records, onSelect, onAddToSet, inSet, density, showOve
               <Tag size="sm">{r.genre}</Tag>
               <Tag size="sm">{r.mood}</Tag>
             </div>
-            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: 'var(--dim)' }}>{r.year}</div>
-            <div>{showOverlays ? <BpmBadge bpm={r.bpm} size={13} /> : <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: 'var(--dim)' }}>—</span>}</div>
-            <div>{showOverlays ? <KeyBadge k={r.key} size={12} /> : <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: 'var(--dim)' }}>—</span>}</div>
+            <div style={{ fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)' }}>{r.year}</div>
+            <div>{showOverlays ? <BpmBadge bpm={r.bpm} size={13} /> : <span style={{ fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)' }}>—</span>}</div>
+            <div>{showOverlays ? <KeyBadge k={r.key} size={12} /> : <span style={{ fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)' }}>—</span>}</div>
             <div><EnergyDots level={r.energy} size={4} /></div>
             <div>
               <button
@@ -203,14 +203,14 @@ function CrateRow({ genre, records, onSelect, onAddToSet, inSet, showOverlays })
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
           <h3 style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{genre}</h3>
           <span style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
           }}>{String(records.length).padStart(2, '0')} records</span>
         </div>
         <button onClick={() => scrollRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
           style={{
             background: 'transparent', border: '1px solid var(--border)', color: 'var(--fg)',
-            padding: '4px 10px', borderRadius: 999, cursor: 'pointer', fontSize: 11,
-            fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5, textTransform: 'uppercase',
+            padding: '4px 10px', borderRadius: 999, cursor: 'pointer', fontSize: 12,
+            fontFamily: 'inherit',
           }}>flip →</button>
       </div>
       <div ref={scrollRef} style={{
@@ -253,8 +253,8 @@ function CrateRow({ genre, records, onSelect, onAddToSet, inSet, showOverlays })
               </button>
             </div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1,
-              color: 'var(--dim)', textTransform: 'uppercase', marginTop: 8,
+              fontFamily: 'inherit', fontSize: 11,
+              color: 'var(--dim)', marginTop: 8,
             }}>{r.label} · {r.catalog}</div>
             <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>

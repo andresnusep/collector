@@ -1391,7 +1391,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
             {profile.djName || profile.name || 'Set up profile'}
           </div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 0.5,
+            fontFamily: 'inherit', fontSize: 11,
             color: 'var(--dim)',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>{user?.email || 'Edit your profile'}</div>
@@ -1399,8 +1399,8 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
       </button>
 
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 8, padding: '0 6px',
+        fontFamily: 'inherit', fontSize: 11,
+        color: 'var(--dim)', marginBottom: 8, padding: '0 6px',
       }}>Workspace</div>
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 20 }}>
         <NavItem icon={Icon.Dig} label="Collection"
@@ -1459,16 +1459,16 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
         border: '1px solid var(--border)',
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 8,
+          fontFamily: 'inherit', fontSize: 11,
+          color: 'var(--dim)', marginBottom: 8,
         }}>Collection</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>{stats.total}</div>
+            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'inherit' }}>{stats.total}</div>
             <div style={{ fontSize: 10, color: 'var(--dim)' }}>Records</div>
           </div>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>{stats.genres}</div>
+            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'inherit' }}>{stats.genres}</div>
             <div style={{ fontSize: 10, color: 'var(--dim)' }}>Genres</div>
           </div>
         </div>
@@ -1483,7 +1483,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
       {/* Attribution — AcousticBrainz / GetSongBPM for BPM/key, iTunes for previews */}
       <div style={{
         marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)',
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 0.5,
+        fontFamily: 'inherit', fontSize: 11,
         color: 'var(--dim)', lineHeight: 1.5,
       }}>
         Tempo &amp; key via{' '}
@@ -1495,8 +1495,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
         {' '}· previews via iTunes
         <div style={{
           marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)',
-          letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--dim)',
-          opacity: 0.7,
+          color: 'var(--dim)',
         }}>For vinyl DJs · v4.0 Beta</div>
       </div>
     </aside>
@@ -1520,7 +1519,7 @@ function NavItem({ icon, label, active, onClick, badge, muted, accent }) {
       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       {badge != null && (
         <span style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
+          fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
           padding: '2px 6px', borderRadius: 4,
           background: active ? 'rgba(0,0,0,0.15)' : (accent ? 'var(--accent)' : 'var(--border)'),
           color: active ? 'var(--on-accent)' : (accent ? 'var(--on-accent)' : 'var(--fg)'),
@@ -1536,8 +1535,7 @@ function ApiStatus({ label, ok }) {
       flex: 1, display: 'flex', alignItems: 'center', gap: 6,
       padding: '6px 8px', borderRadius: 4,
       border: '1px solid var(--border)',
-      fontFamily: 'JetBrains Mono, monospace', fontSize: 9,
-      letterSpacing: 0.8, textTransform: 'uppercase',
+      fontFamily: 'inherit', fontSize: 11,
     }}>
       <span style={{
         width: 6, height: 6, borderRadius: '50%',
@@ -1614,8 +1612,8 @@ function SortDropdown({ sortBy, setSortBy }) {
         borderRadius: 6, background: 'var(--hover)', border: '1px solid var(--border)',
         color: 'var(--fg)', fontFamily: 'inherit', fontSize: 12, fontWeight: 500, cursor: 'pointer',
       }}>
-        <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-          letterSpacing: 1, color: 'var(--dim)', textTransform: 'uppercase' }}>Sort</span>
+        <span style={{ fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)' }}>Sort</span>
         <span>{current.label}</span>
         <span style={{ color: 'var(--dim)', fontSize: 9 }}>▾</span>
       </button>
@@ -1661,8 +1659,8 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20 }}>
         <div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginBottom: 4,
           }}>{
             view === 'collection' ? 'Your shelves' :
             view === 'crates' ? 'Curated groups' :
@@ -1685,8 +1683,8 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
           </h1>
         </div>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--dim)',
-          letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'right',
+          fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
+          textAlign: 'right',
         }}>
           {view === 'collection' && <>Showing <span style={{ color: 'var(--fg)', fontWeight: 700 }}>{count}</span> / {total}</>}
           {view === 'crates' && <>Organize records into named groups</>}
