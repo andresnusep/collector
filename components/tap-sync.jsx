@@ -145,9 +145,10 @@ function PitchLine({ pct, message, accent, fg, bg }) {
   );
 }
 
-// Pick the track a tapped tempo belongs to. Before searching, lists tracks from
-// the current set first, then the newest records; tracks missing a BPM lead.
-function BpmTrackPicker({ bpm, records, setTrackIds, onPick, onClose }) {
+// Pick the track a tapped tempo belongs to. The track playing in Gig and the
+// one after it lead, then the rest of that set, then the newest records.
+// Within those, tracks missing a BPM come first.
+function BpmTrackPicker({ bpm, records, setTrackIds, nowTid, nextTid, onPick, onClose }) {
   const [search, setSearch] = React.useState('');
   const rows = React.useMemo(() => {
     const inSet = new Set(setTrackIds);
@@ -159,13 +160,14 @@ function BpmTrackPicker({ bpm, records, setTrackIds, onPick, onClose }) {
         if (words.every(w => text.includes(w))) {
           const tid = `${record.id}-${i}`;
           out.push({ tid, record, track, i,
-            rank: (inSet.has(tid) ? 0 : 2) + (track.bpm == null ? 0 : 1) });
+            rank: tid === nowTid ? 0 : tid === nextTid ? 1
+              : (inSet.has(tid) ? 2 : 4) + (track.bpm == null ? 0 : 1) });
         }
       });
     }
     return out.sort((a, b) => a.rank - b.rank
       || (b.record.addedAt || 0) - (a.record.addedAt || 0)).slice(0, 40);
-  }, [records, setTrackIds, search]);
+  }, [records, setTrackIds, nowTid, nextTid, search]);
   return (
     <div onClick={onClose} style={{
       position: 'fixed', inset: 0, zIndex: 220, padding: 20,
@@ -191,16 +193,26 @@ function BpmTrackPicker({ bpm, records, setTrackIds, onPick, onClose }) {
             <div style={{ padding: 12, fontSize: 13, color: 'var(--dim)' }}>No tracks found.</div>
           )}
           {rows.map(({ tid, record, track, i }) => (
-            <button key={tid} style={trackAddRowStyle(false)} onClick={() => onPick(record, track, i)}>
+            <button key={tid} onClick={() => onPick(record, track, i)}
+              style={tid === nowTid
+                ? { ...trackAddRowStyle(false), background: 'var(--accent)', color: 'var(--on-accent)', borderColor: 'transparent' }
+                : trackAddRowStyle(false)}>
+              <RecordCover hue={record.cover.hue} shape={record.cover.shape} imageUrl={record.cover.image}
+                title={record.title} artist={record.artist} size={44}
+                style={{ width: 44, height: 44, borderRadius: 4, flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                {(tid === nowTid || tid === nextTid) && (
+                  <span style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 2 }}>
+                    {tid === nowTid ? 'Playing now' : 'Up next'}</span>
+                )}
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 600,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.title}</span>
-                <span style={{ display: 'block', fontSize: 12, color: 'var(--dim)', marginTop: 2,
+                <span style={{ display: 'block', fontSize: 12, color: tid === nowTid ? 'inherit' : 'var(--dim)', marginTop: 2,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {record.artist} · {record.title}</span>
               </span>
-              <span style={{ fontSize: 12, color: 'var(--dim)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                {track.bpm == null ? 'No BPM' : `Now ${track.bpm}`}</span>
+              <span style={{ fontSize: 12, color: tid === nowTid ? 'inherit' : 'var(--dim)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                {track.bpm == null ? 'No BPM' : `${track.bpm} BPM`}</span>
             </button>
           ))}
         </div>
@@ -209,7 +221,7 @@ function BpmTrackPicker({ bpm, records, setTrackIds, onPick, onClose }) {
   );
 }
 
-function MobileSync({ bpms, setBpms, records, setTrackIds, onSetTrackBpm, accent, fg, bg, darkMode }) {
+function MobileSync({ bpms, setBpms, records, setTrackIds, nowTid, nextTid, onSetTrackBpm, accent, fg, bg, darkMode }) {
   const [one, two] = bpms;
   const set = (i) => (value) => setBpms(cur => cur.map((b, j) => j === i ? value : b));
   const look = { accent, fg, darkMode };
@@ -233,6 +245,7 @@ function MobileSync({ bpms, setBpms, records, setTrackIds, onSetTrackBpm, accent
       <TapDeck name="Deck 2" bpm={two} onBpm={set(1)} onSave={() => setSaving(Math.round(two))} {...look} />
       {saving != null && (
         <BpmTrackPicker bpm={saving} records={records} setTrackIds={setTrackIds}
+          nowTid={nowTid} nextTid={nextTid}
           onClose={() => setSaving(null)}
           onPick={(record, track, i) => {
             onSetTrackBpm(record.id, i, saving);
