@@ -210,7 +210,7 @@ function ExportMenu({ resolved, setName }) {
     // background
     ctx.fillStyle = '#222222'; ctx.fillRect(0, 0, W, H);
     // accent bar
-    ctx.fillStyle = '#F77848'; ctx.fillRect(0, 0, 6, H);
+    ctx.fillStyle = '#EE5104'; ctx.fillRect(0, 0, 6, H);
     // title
     ctx.fillStyle = '#F1F1F1';
     ctx.font = 'bold 36px "Space Grotesk", sans-serif';
@@ -225,7 +225,7 @@ function ExportMenu({ resolved, setName }) {
     resolved.forEach((r, i) => {
       const y = 160 + i * 48;
       ctx.font = 'bold 14px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#F77848';
+      ctx.fillStyle = '#EE5104';
       ctx.fillText(String(i + 1).padStart(2, '0'), 40, y);
       ctx.font = 'bold 16px "Space Grotesk", sans-serif';
       ctx.fillStyle = '#F1F1F1';
@@ -1004,8 +1004,8 @@ function CrateRow({ crate, records, onOpen, onDelete }) {
         onMouseEnter={(e) => {
           e.stopPropagation();
           e.currentTarget.style.opacity = 1;
-          e.currentTarget.style.color = '#E0312B';
-          e.currentTarget.style.borderColor = '#E0312B';
+          e.currentTarget.style.color = '#D3163A';
+          e.currentTarget.style.borderColor = '#D3163A';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.opacity = 0.5;

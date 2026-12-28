@@ -66,7 +66,7 @@ function TapDeck({ name, bpm, onBpm, onSave, accent, fg, darkMode }) {
           position: 'relative', height: 'min(94%, 72vw)', aspectRatio: '1',
           borderRadius: '50%', border: 'none', padding: 0,
           background: pressed ? accent : (darkMode ? '#333333' : '#222222'),
-          color: pressed ? '#222222' : '#F1F1F1',
+          color: pressed ? 'var(--on-accent)' : '#F1F1F1',
           fontFamily: 'inherit', cursor: 'pointer',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           transform: pressed ? 'scale(0.98)' : 'none',

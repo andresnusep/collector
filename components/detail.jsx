@@ -349,9 +349,9 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                     style={{
                       width: 28, height: 28, borderRadius: 14, border: 'none',
                       background: bpmMissed[i]
-                        ? 'color-mix(in oklab, #E0312B 22%, transparent)'
+                        ? 'color-mix(in oklab, #D3163A 22%, transparent)'
                         : 'var(--border)',
-                      color: bpmMissed[i] ? '#E0312B' : 'var(--fg)',
+                      color: bpmMissed[i] ? '#D3163A' : 'var(--fg)',
                       cursor: bpmRefreshing[i] ? 'wait' : 'pointer',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       padding: 0, flexShrink: 0, transition: 'all 0.2s',
@@ -926,7 +926,7 @@ function EnergyMeter({ value, onChange, size = 10 }) {
   if (!interactive && v === 0) return null;
   const colorFor = (n) => n <= 2 ? '#1FA94C'  // green (chill)
     : n === 3 ? '#F5B400'                       // amber (mid)
-    : '#E0312B';                                // red (peak)
+    : '#D3163A';                                // red (peak)
   return (
     <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}
       title={v ? `Energy ${v}/5` : 'Set energy'}>

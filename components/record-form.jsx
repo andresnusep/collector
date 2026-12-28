@@ -198,8 +198,8 @@ function RecordFormModal({ open, initial, onClose, onSave, onDelete }) {
         }}>
           {isEdit && (
             <button onClick={del} style={{
-              padding: '10px 14px', background: 'transparent', color: '#E0312B',
-              border: '1px solid #E0312B', borderRadius: 6, fontSize: 11, fontWeight: 700,
+              padding: '10px 14px', background: 'transparent', color: '#D3163A',
+              border: '1px solid #D3163A', borderRadius: 6, fontSize: 11, fontWeight: 700,
               letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
             }}>Delete</button>
           )}
