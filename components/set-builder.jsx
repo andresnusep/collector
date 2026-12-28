@@ -357,7 +357,7 @@ function SwipeHint({ side, opacity }) {
     <div style={{
       position: 'absolute', top: 20, [side]: 20,
       padding: '8px 14px', borderRadius: 6,
-      background: side === 'right' ? 'var(--accent)' : '#E0312B',
+      background: side === 'right' ? 'var(--accent)' : '#D3163A',
       color: side === 'right' ? 'var(--on-accent)' : '#fff',
       fontFamily: 'JetBrains Mono, monospace', fontSize: 13, fontWeight: 700,
       letterSpacing: 1.5, textTransform: 'uppercase',

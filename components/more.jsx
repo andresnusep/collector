@@ -413,8 +413,8 @@ function StatCard({ label, value }) {
 function CoverageBar({ label, done, total, invert }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   const color = invert
-    ? (pct > 30 ? '#E0312B' : 'var(--accent)')
-    : (pct > 70 ? 'var(--accent)' : pct > 40 ? 'oklch(0.75 0.16 55)' : '#E0312B');
+    ? (pct > 30 ? '#D3163A' : 'var(--accent)')
+    : (pct > 70 ? 'var(--accent)' : pct > 40 ? 'oklch(0.75 0.16 55)' : '#D3163A');
   return (
     <div style={{
       padding: 16, border: '1px solid var(--border)', borderRadius: 10,
@@ -487,7 +487,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
   const [elapsed, setElapsed] = React.useState(0);
   const [running, setRunning] = React.useState(false);
 
-  const accentColor = accent || '#F77848';
+  const accentColor = accent || '#EE5104';
 
   React.useEffect(() => {
     const onKey = (e) => {
@@ -767,7 +767,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                               title="Add to set"
                               style={{
                                 width: 32, height: 32, borderRadius: 16, border: 'none',
-                                background: accentColor, color: '#222222',
+                                background: accentColor, color: 'var(--on-accent)',
                                 cursor: 'pointer', flexShrink: 0,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 fontSize: 18, fontWeight: 700, lineHeight: 1,
@@ -1119,8 +1119,8 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.opacity = 1;
-          e.currentTarget.style.color = '#E0312B';
-          e.currentTarget.style.borderColor = '#E0312B';
+          e.currentTarget.style.color = '#D3163A';
+          e.currentTarget.style.borderColor = '#D3163A';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.opacity = 0.6;
@@ -1324,7 +1324,7 @@ function SavedSetPage({ savedSet, records, onBack, onRename, onUpdateTracks, onU
         <div style={{ flex: 1 }} />
         <button onClick={() => {
           if (confirm(`Delete saved set "${savedSet.name}"?`)) onDelete(savedSet.id);
-        }} style={{ ...actBtn, borderColor: '#E0312B', color: '#E0312B' }}>
+        }} style={{ ...actBtn, borderColor: '#D3163A', color: '#D3163A' }}>
           Delete set
         </button>
       </div>

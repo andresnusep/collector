@@ -91,7 +91,7 @@ class ErrorBoundary extends React.Component {
 
 const btnPrimary = {
   padding: '10px 18px', borderRadius: 6, border: 'none',
-  background: '#F77848', color: '#222222',
+  background: '#EE5104', color: '#222222',
   fontFamily: 'inherit', fontSize: 11, fontWeight: 700,
   letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
 };

@@ -1367,8 +1367,8 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
           compete with the brand mark. */}
       <div style={{ marginBottom: 18 }}>
         <picture>
-          <source srcSet="kollectorlogo.webp?v=2" type="image/webp" />
-          <img src="kollectorlogo.png?v=2" alt="Kollector Studio"
+          <source srcSet="kollectorlogo.webp?v=3" type="image/webp" />
+          <img src="kollectorlogo.png?v=3" alt="Kollector Studio"
             className="brand-logo"
             style={{ maxWidth: 120, width: '70%', height: 'auto', display: 'block' }} />
         </picture>
