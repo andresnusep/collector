@@ -1030,6 +1030,18 @@ function SavedSetsHub({ savedSets, activeSetId, onOpen, onDelete,
   );
 }
 
+// The first few records of a set. Snapshots cover records that are gone.
+function setCovers(set) {
+  const seen = new Map();
+  (set.trackIds || []).forEach((tid) => {
+    const r = window.parseTrackId(tid)?.record || set.trackSnapshot?.find(t => t?.tid === tid);
+    if (!r?.cover) return;
+    const title = r.recordTitle || r.title || '', key = `${r.artist}|${title}`;
+    if (!seen.has(key)) seen.set(key, { key, title, artist: r.artist, cover: r.cover });
+  });
+  return [...seen.values()].slice(0, 4);
+}
+
 function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
   const trackCount = (set.trackIds || []).length;
   // Total minutes pulled from track snapshot (set at save time) when present,
@@ -1051,6 +1063,7 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
   }, [set]);
 
   const gigCount = Array.isArray(set.gigs) ? set.gigs.length : (set.gig ? 1 : 0);
+  const covers = setCovers(set);
 
   return (
     <div style={{
@@ -1083,6 +1096,15 @@ function SavedSetCard({ set, isActive, onOpen, onDelete, onTogglePublic }) {
             cursor: 'pointer',
           }}>{set.is_public ? 'Public' : 'Private'}</button>
       </div>
+
+      {covers.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, margin: '12px 0' }}>
+          {covers.map(c => (
+            <RecordCover key={c.key} {...c.cover} imageUrl={c.cover.image} title={c.title} artist={c.artist}
+              size={72} style={{ width: '100%', height: 'auto', aspectRatio: '1 / 1', borderRadius: 6 }} />
+          ))}
+        </div>
+      )}
 
       <div style={{
         fontSize: 17, fontWeight: 600, letterSpacing: -0.4, lineHeight: 1.2,

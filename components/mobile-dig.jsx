@@ -1,4 +1,4 @@
-// Library > Dig: the collection as a stack of records seen from the side. Each
+// Dig, in the phone's Library and on the web: the collection as a stack of records seen from the side. Each
 // lies flat with its spine to you, and its cover opens up as it moves away from
 // the middle of the screen.
 
@@ -34,7 +34,8 @@ function DigRecord({ record: r, size, onOpen, itemRef }) {
   );
 }
 
-function MobileDig({ records, renderOpen }) {
+// Tapping a record calls `onOpen`, or without it shows `renderOpen` on top.
+function MobileDig({ records, renderOpen, onOpen }) {
   const scroller = React.useRef(null);
   const items = React.useRef(new Map());
   const [box, setBox] = React.useState(null); // { w, h }
@@ -96,11 +97,11 @@ function MobileDig({ records, renderOpen }) {
             <div style={{ position: 'sticky', top: 0, height: box.h, marginBottom: -box.h, overflow: 'hidden',
               perspective: size * 1.06, zIndex: 1 }}>
               {records.slice(start, start + shown).map((r, k) => (
-                <DigRecord key={r.id} record={r} size={size} onOpen={() => setOpenId(r.id)}
+                <DigRecord key={r.id} record={r} size={size} onOpen={() => onOpen ? onOpen(r) : setOpenId(r.id)}
                   itemRef={(node) => { if (node) items.current.set(start + k, node); else items.current.delete(start + k); }} />
               ))}
             </div>
-            <div style={{ height: `calc(${DIG.padTop + records.length * DIG.step}px + var(--bar-room))` }} />
+            <div style={{ height: `calc(${DIG.padTop + records.length * DIG.step}px + var(--bar-room, 40px))` }} />
           </>
         )}
       </div>

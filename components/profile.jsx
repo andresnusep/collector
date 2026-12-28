@@ -114,7 +114,7 @@ function ProfileAvatar({ profile, size = 40, onClick, className }) {
       style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
   ) : (
     <span style={{
-      fontSize: size * 0.38, fontWeight: 700, color: 'var(--on-accent)',
+      fontSize: size * 0.38, fontWeight: 600, color: 'var(--on-accent)',
       letterSpacing: -0.5,
     }}>{initials}</span>
   );
@@ -204,11 +204,11 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
       <div className="cs-profile-bar" style={{
         display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between',
         padding: '11px 16px', borderRadius: 12, marginBottom: 12,
-        background: 'var(--hover)', border: '1px solid var(--border)',
+        background: 'var(--soft)', border: 'none',
       }}>
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)',
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)',
           display: 'flex', alignItems: 'center', gap: 8, minWidth: 0,
         }}>
           <span style={{
@@ -258,16 +258,15 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
         {/* Bio block */}
         <div style={{
           padding: '26px 26px 22px', borderRadius: 14,
-          background: 'var(--hover)', border: '1px solid var(--border)',
+          background: 'var(--soft)', border: 'none',
           display: 'flex', flexDirection: 'column',
         }}>
           <div style={{ marginBottom: 14 }}>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
               display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
             }}>
-              <span>◉ Bio</span>
               {profile.location && (
                 <span style={{ color: 'var(--fg)' }}>{profile.location}</span>
               )}
@@ -277,16 +276,15 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
                 {visibleGenres.map(g => (
                   <span key={g} style={{
                     padding: '4px 10px', borderRadius: 999,
-                    background: 'var(--accent)', color: 'var(--on-accent)',
-                    fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-                    letterSpacing: 1, textTransform: 'uppercase',
+                    background: 'var(--soft)', color: 'var(--fg)',
+                    fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
                   }}>{g}</span>
                 ))}
               </div>
             )}
           </div>
           <h1 className="cs-profile-display" style={{
-            margin: 0, fontSize: 64, fontWeight: 800, letterSpacing: -2.4,
+            margin: 0, fontSize: 64, fontWeight: 600, letterSpacing: -2,
             lineHeight: 0.95, wordBreak: 'break-word',
           }}>
             {displayName}<span style={{ color: 'var(--accent)' }}>.</span>
@@ -294,7 +292,7 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
           {realName && (
             <div style={{
               marginTop: 6, fontSize: 12, color: 'var(--dim)',
-              fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5,
+              fontFamily: 'inherit',
             }}>aka {realName}</div>
           )}
           {profile.bio && (
@@ -309,46 +307,22 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
           </div>
         </div>
 
-        {/* Portrait card — solid accent backdrop, photo or avatar centered */}
+        {/* Portrait */}
         <div className="cs-profile-portrait" style={{
-          padding: 16, borderRadius: 14,
-          background: 'var(--accent)', color: 'var(--on-accent)',
-          display: 'flex', flexDirection: 'column', minHeight: 240,
+          borderRadius: 14, overflow: 'hidden', position: 'relative', minHeight: 240,
+          background: 'var(--soft)', color: 'var(--dim)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-            textTransform: 'uppercase', marginBottom: 10,
-            display: 'flex', alignItems: 'center', gap: 8, opacity: 0.85,
-          }}>
-            <span>◉ Portrait</span>
-            <span>· hi-res</span>
-          </div>
-          <div style={{
-            flex: 1, borderRadius: 8, overflow: 'hidden',
-            background: 'rgba(0,0,0,0.08)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            minHeight: 200,
-            backgroundImage: 'repeating-linear-gradient(135deg, rgba(0,0,0,0.06) 0 8px, transparent 8px 16px)',
-          }}>
-            {profile.photo ? (
-              <img src={profile.photo} alt={displayName}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              <div style={{ textAlign: 'center', padding: 16 }}>
-                <ProfileAvatar profile={profile} size={120} />
-                <div style={{
-                  marginTop: 14,
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2,
-                  textTransform: 'uppercase', opacity: 0.8,
-                }}>{isOwner ? 'Drop a photo in Edit' : 'No portrait yet'}</div>
-              </div>
-            )}
-          </div>
-          <div style={{
-            marginTop: 10,
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-            textTransform: 'uppercase', opacity: 0.85,
-          }}>USE: PRESS · EDITORIAL</div>
+          {profile.photo ? (
+            <img src={profile.photo} alt={displayName}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 16 }}>
+              <ProfileAvatar profile={profile} size={120} />
+              <div style={{ marginTop: 14, fontSize: 13 }}>
+                {isOwner ? 'Add a photo in Edit profile' : 'No photo yet'}</div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -356,7 +330,7 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
       <div className="cs-profile-stats" style={{
         display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)',
         borderRadius: 14, overflow: 'hidden',
-        background: 'var(--panel)', border: '1px solid var(--border)',
+        background: 'var(--panel)', border: 'none',
       }}>
         <StatCell value={recordsCount} label="Records" />
         <StatCell value={setsCount} label="Sets" />
@@ -383,12 +357,12 @@ function StatCell({ value, label, onClick }) {
     onMouseEnter={(e) => { if (interactive) e.currentTarget.style.background = 'var(--hover)'; }}
     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
       <div className="cs-counter-value" style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 26, fontWeight: 700,
+        fontFamily: 'inherit', fontSize: 26, fontWeight: 600,
         letterSpacing: -0.6, lineHeight: 1, color: 'var(--fg)',
       }}>{value}</div>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginTop: 6,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginTop: 6,
         display: 'flex', alignItems: 'center', gap: 6,
       }}>{label}{interactive && <span style={{ opacity: 0.6 }}>›</span>}</div>
     </button>
@@ -397,10 +371,9 @@ function StatCell({ value, label, onClick }) {
 
 const ghostBtn = {
   padding: '7px 12px', borderRadius: 8,
-  border: '1px solid var(--border)', background: 'transparent',
+  border: 'none', background: 'var(--soft)',
   color: 'var(--fg)', cursor: 'pointer',
-  fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase',
+  fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
   display: 'inline-flex', alignItems: 'center', gap: 6,
 };
 
@@ -408,8 +381,7 @@ const solidAccentBtn = {
   padding: '7px 12px', borderRadius: 8,
   border: 'none', background: 'var(--accent)',
   color: 'var(--on-accent)', cursor: 'pointer',
-  fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase',
+  fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
   display: 'inline-flex', alignItems: 'center', gap: 6,
 };
 
@@ -438,10 +410,10 @@ function ProfileLinks({ links }) {
           <a key={item.key} href={url} target="_blank" rel="noreferrer noopener"
             style={{
               padding: '5px 10px', borderRadius: 999,
-              background: 'var(--bg)', border: '1px solid var(--border)',
-              color: 'var(--fg)', fontSize: 11, fontWeight: 600,
+              background: 'var(--soft)',
+              color: 'var(--fg)', fontSize: 12, fontWeight: 600,
               textDecoration: 'none',
-              fontFamily: 'JetBrains Mono, monospace', letterSpacing: 0.5,
+              fontFamily: 'inherit',
             }}>{item.label}</a>
         );
       })}
@@ -466,18 +438,18 @@ function ProfileTabs({ tab, setTab, calendarCount, setsCount, hideCalendar }) {
         return (
           <button key={t.id} onClick={() => setTab(t.id)} style={{
             padding: '9px 16px', borderRadius: 999,
-            border: '1px solid ' + (active ? 'var(--accent)' : 'var(--border)'),
-            background: active ? 'var(--accent)' : 'transparent',
+            border: 'none',
+            background: active ? 'var(--accent)' : 'var(--soft)',
             color: active ? 'var(--on-accent)' : 'var(--dim)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
-            letterSpacing: 1.2, textTransform: 'uppercase', cursor: 'pointer',
+            fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+            cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: 8,
             transition: 'background 0.15s, color 0.15s, border-color 0.15s',
           }}>
             {t.label}
             {t.badge != null && t.badge > 0 && (
               <span style={{
-                fontSize: 9, padding: '1px 6px', borderRadius: 8,
+                fontSize: 12, padding: '1px 6px', borderRadius: 8,
                 background: active ? 'rgba(0,0,0,0.18)' : 'var(--hover)',
                 color: 'inherit',
               }}>{t.badge}</span>
@@ -506,7 +478,7 @@ function ProfileInfoTab({ profile, isOwner, recordsCount, setsCount, gigsCount, 
             {profile.genres.map(g => (
               <span key={g} style={{
                 padding: '5px 10px', borderRadius: 999,
-                background: 'var(--bg)', border: '1px solid var(--border)',
+                background: 'var(--soft)',
                 fontSize: 12, fontWeight: 500,
               }}>{g}</span>
             ))}
@@ -570,8 +542,8 @@ function ProfileGigSection({ title, gigs, isOwner }) {
   return (
     <div>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 8,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 8,
       }}>{title} · {gigs.length}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {gigs.map(g => <ProfileGigRow key={g.id} gig={g} isOwner={isOwner} />)}
@@ -586,8 +558,8 @@ function ProfileGigRow({ gig, isOwner }) {
   return (
     <div style={{
       display: 'flex', gap: 14, alignItems: 'flex-start',
-      padding: '12px 14px', borderRadius: 10,
-      background: 'var(--panel)', border: '1px solid var(--border)',
+      padding: '12px 14px', borderRadius: 12,
+      background: 'var(--panel)', border: 'none',
       // Faded look for owner-visible private gigs so they can see at a glance
       // which entries are not on their public profile.
       opacity: isOwner && !gig.is_public ? 0.6 : 1,
@@ -598,22 +570,21 @@ function ProfileGigRow({ gig, isOwner }) {
           padding: '5px 10px', borderRadius: 999,
           background: isPast ? 'var(--hover)' : 'var(--accent)',
           color: isPast ? 'var(--dim)' : 'var(--on-accent)',
-          border: isPast ? '1px solid var(--border)' : 'none',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-          fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 12,
+          fontWeight: 600,
           whiteSpace: 'nowrap',
         }}>{gig.playedAt ? formatDate(gig.playedAt) : 'TBD'}</span>
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: -0.3 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: -0.3 }}>
             {gig.venue || 'Untitled venue'}
           </div>
           {isOwner && !gig.is_public && (
             <span style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 8.5, fontWeight: 700,
-              padding: '2px 6px', borderRadius: 3, letterSpacing: 1,
-              border: '1px solid var(--border)', color: 'var(--dim)', textTransform: 'uppercase',
+              fontFamily: 'inherit', fontSize: 8.5, fontWeight: 600,
+              padding: '2px 8px', borderRadius: 999,
+              background: 'var(--soft)', color: 'var(--dim)',
             }}>Private</span>
           )}
         </div>
@@ -759,8 +730,8 @@ function ProfileSetCard({ set, isOwner, playingTid, loadingTid, missTid, onToggl
 
   return (
     <div style={{
-      borderRadius: 10, background: 'var(--panel)',
-      border: `1px solid ${expanded ? 'var(--accent)' : 'var(--border)'}`,
+      borderRadius: 12, background: 'var(--panel)',
+      border: `1px solid ${expanded ? 'var(--accent)' : 'transparent'}`,
       overflow: 'hidden', opacity: dim ? 0.65 : 1,
       transition: 'border-color 0.15s, opacity 0.15s',
     }}>
@@ -772,21 +743,21 @@ function ProfileSetCard({ set, isOwner, playingTid, loadingTid, missTid, onToggl
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
             marginBottom: 4 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: -0.3,
+            <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.3,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {set.name || 'Untitled set'}
             </div>
             {isOwner && !set.is_public && (
               <span style={{
-                fontFamily: 'JetBrains Mono, monospace', fontSize: 8.5, fontWeight: 700,
-                padding: '2px 6px', borderRadius: 3, letterSpacing: 1,
-                border: '1px solid var(--border)', color: 'var(--dim)', textTransform: 'uppercase',
+                fontFamily: 'inherit', fontSize: 8.5, fontWeight: 600,
+                padding: '2px 8px', borderRadius: 999,
+              background: 'var(--soft)', color: 'var(--dim)',
               }}>Private</span>
             )}
           </div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1,
-            textTransform: 'uppercase', color: 'var(--dim)',
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)',
           }}>
             {trackCount} track{trackCount === 1 ? '' : 's'}
             {totalMin != null && ` · ${totalMin} min`}
@@ -797,13 +768,12 @@ function ProfileSetCard({ set, isOwner, playingTid, loadingTid, missTid, onToggl
           <div style={{
             display: 'flex', alignItems: 'baseline', gap: 4,
             padding: '5px 10px', borderRadius: 999,
-            background: 'var(--hover)', border: '1px solid var(--border)',
-            fontFamily: 'JetBrains Mono, monospace',
+            background: 'var(--soft)', border: 'none',
+            fontFamily: 'inherit',
             color: 'var(--fg)', flexShrink: 0,
           }}>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>{avgBpm}</span>
-            <span style={{ fontSize: 9, color: 'var(--dim)', letterSpacing: 1,
-              textTransform: 'uppercase' }}>avg BPM</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{avgBpm}</span>
+            <span style={{ fontSize: 12, color: 'var(--dim)' }}>avg BPM</span>
           </div>
         )}
         <span style={{
@@ -828,7 +798,7 @@ function ProfileSetCard({ set, isOwner, playingTid, loadingTid, missTid, onToggl
             ))
           ) : (
             <div style={{
-              padding: 14, textAlign: 'center', fontSize: 11,
+              padding: 14, textAlign: 'center', fontSize: 12,
               color: 'var(--dim)', fontStyle: 'italic',
             }}>
               {trackCount} track{trackCount === 1 ? '' : 's'} — track list not
@@ -850,7 +820,7 @@ function ProfileTrackRow({ item, idx, isPlaying, isLoading, isMiss, onTogglePrev
       borderBottom: '1px solid var(--border)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--dim)',
+        fontFamily: 'inherit', fontSize: 12, color: 'var(--dim)',
         width: 22, textAlign: 'right', flexShrink: 0,
       }}>{String(idx + 1).padStart(2, '0')}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -859,16 +829,16 @@ function ProfileTrackRow({ item, idx, isPlaying, isLoading, isMiss, onTogglePrev
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>{t.title}</div>
         <div style={{
-          fontSize: 11, color: 'var(--dim)',
+          fontSize: 12, color: 'var(--dim)',
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>{r.artist}</div>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0,
-        fontFamily: 'JetBrains Mono, monospace' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
+        fontFamily: 'inherit' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}>
           {t.bpm ?? '—'}
         </div>
-        <div style={{ fontSize: 9, color: 'var(--dim)' }}>
+        <div style={{ fontSize: 12, color: 'var(--dim)' }}>
           {t.key ?? '—'}
         </div>
       </div>
@@ -880,15 +850,15 @@ function ProfileTrackRow({ item, idx, isPlaying, isLoading, isMiss, onTogglePrev
 }
 
 function ProfilePreviewBtn({ state, onClick }) {
-  let bg = 'transparent', color = 'var(--fg)', bd = 'var(--border)', content;
+  let bg = 'var(--soft)', color = 'var(--fg)', bd = 'transparent', content;
   if (state === 'playing') {
     bg = 'var(--accent)'; color = 'var(--on-accent)'; bd = 'var(--accent)';
-    content = <span style={{ fontSize: 11, lineHeight: 1 }}>❚❚</span>;
+    content = <span style={{ fontSize: 12, lineHeight: 1 }}>❚❚</span>;
   } else if (state === 'loading') {
-    content = <span style={{ fontSize: 11, opacity: 0.6 }}>…</span>;
+    content = <span style={{ fontSize: 12, opacity: 0.6 }}>…</span>;
   } else if (state === 'miss') {
     bd = 'rgba(220,60,60,0.55)'; color = 'rgba(220,60,60,0.9)';
-    content = <span style={{ fontSize: 11, lineHeight: 1 }}>✕</span>;
+    content = <span style={{ fontSize: 12, lineHeight: 1 }}>✕</span>;
   } else {
     content = <span style={{ fontSize: 12, lineHeight: 1, marginLeft: 1 }}>▶</span>;
   }
@@ -908,12 +878,12 @@ function Panel({ label, children }) {
   return (
     <div>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 10,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 10,
       }}>{label}</div>
       <div style={{
-        padding: 16, borderRadius: 10,
-        background: 'var(--hover)', border: '1px solid var(--border)',
+        padding: 16, borderRadius: 12,
+        background: 'var(--soft)', border: 'none',
       }}>{children}</div>
     </div>
   );
@@ -922,7 +892,7 @@ function Panel({ label, children }) {
 function EmptyPanel({ children }) {
   return (
     <div style={{
-      padding: 24, borderRadius: 10, textAlign: 'center',
+      padding: 24, borderRadius: 12, textAlign: 'center',
       border: '1px dashed var(--border)', color: 'var(--dim)',
       fontSize: 12, lineHeight: 1.6,
     }}>{children}</div>
@@ -933,14 +903,14 @@ function MiniStat({ label, value }) {
   return (
     <div style={{
       padding: '10px 12px', borderRadius: 8,
-      background: 'var(--bg)', border: '1px solid var(--border)',
+      background: 'var(--soft)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 4,
       }}>{label}</div>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 18, fontWeight: 700,
+        fontFamily: 'inherit', fontSize: 18, fontWeight: 600,
         letterSpacing: -0.3,
       }}>{value}</div>
     </div>
@@ -1043,8 +1013,7 @@ function ProfilePage({ profile, setProfile, records, savedSets, gigs, user, onSi
           position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)',
           zIndex: 250, padding: '10px 16px', borderRadius: 8,
           background: 'var(--accent)', color: 'var(--on-accent)',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-          letterSpacing: 1, textTransform: 'uppercase',
+          fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
           boxShadow: '0 12px 30px rgba(0,0,0,0.35)',
         }}>{shareMsg}</div>
       )}
@@ -1149,8 +1118,7 @@ function PublicProfilePage({ userId: initialUserId, slug, viewerSession, onExit 
         {loading && (
           <div style={{
             padding: 60, textAlign: 'center', color: 'var(--dim)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 1.5,
-            textTransform: 'uppercase',
+            fontFamily: 'inherit', fontSize: 12,
           }}>Loading…</div>
         )}
         {!loading && notFound && (
@@ -1198,17 +1166,15 @@ function PublicTopBar({ viewerSession, onExit }) {
       <div style={{ display: 'flex', gap: 8 }}>
         {viewerSession ? (
           <button onClick={onExit} style={{
-            padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border)',
-            background: 'transparent', color: 'var(--fg)', cursor: 'pointer',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-            letterSpacing: 1, textTransform: 'uppercase',
+            padding: '8px 14px', borderRadius: 8, border: 'none',
+            background: 'var(--soft)', color: 'var(--fg)', cursor: 'pointer',
+            fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
           }}>Open my workspace</button>
         ) : (
           <button onClick={onExit} style={{
             padding: '8px 14px', borderRadius: 8, border: 'none',
             background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-            letterSpacing: 1, textTransform: 'uppercase',
+            fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
           }}>Sign in</button>
         )}
       </div>
@@ -1223,10 +1189,10 @@ function ProfileNotFound({ onExit }) {
       borderRadius: 14, background: 'var(--hover)', border: '1px dashed var(--border)',
     }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 14,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 14,
       }}>Profile not found</div>
-      <h2 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 700, letterSpacing: -0.5 }}>
+      <h2 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 600, letterSpacing: -0.5 }}>
         This DJ doesn't exist or hasn't gone public yet.
       </h2>
       <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.6, margin: '0 0 24px' }}>
@@ -1236,8 +1202,7 @@ function ProfileNotFound({ onExit }) {
       <button onClick={onExit} style={{
         padding: '10px 18px', borderRadius: 8, border: 'none',
         background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer',
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-        letterSpacing: 1, textTransform: 'uppercase',
+        fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
       }}>Back to Kollector Studio</button>
     </div>
   );
@@ -1373,10 +1338,10 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
           alignItems: 'center', marginBottom: 18 }}>
           <div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
             }}>Profile</div>
-            <h3 style={{ margin: '4px 0 0', fontSize: 24, fontWeight: 700, letterSpacing: -0.6 }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>
               Edit profile<span style={{ color: 'var(--accent)' }}>.</span>
             </h3>
           </div>
@@ -1395,13 +1360,13 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
             onChange={e => update({ is_discoverable: e.target.checked })}
             style={{ marginTop: 2, accentColor: 'var(--accent)' }} />
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 2 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>
               Make my profile public
             </div>
-            <div style={{ fontSize: 11, color: 'var(--dim)', lineHeight: 1.5 }}>
+            <div style={{ fontSize: 12, color: 'var(--dim)', lineHeight: 1.5 }}>
               When on, anyone with your profile link
               {(draft.slug || user?.id) && (
-                <> (<code style={{ fontSize: 10 }}>kollector.studio/{
+                <> (<code style={{ fontSize: 12 }}>kollector.studio/{
                   draft.slug || ('#u/' + (user?.id || '').slice(0, 8) + '…')
                 }</code>)</>
               )}
@@ -1431,7 +1396,7 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
           }}>
             <span style={{
               padding: '10px 0 10px 12px',
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 13,
+              fontFamily: 'inherit', fontSize: 13,
               color: 'var(--dim)', whiteSpace: 'nowrap',
             }}>kollector.studio/</span>
             <input value={draft.slug || ''}
@@ -1443,7 +1408,7 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
               style={{
                 flex: 1, minWidth: 0, padding: '10px 12px',
                 background: 'transparent', border: 'none', outline: 'none',
-                color: 'var(--fg)', fontFamily: 'JetBrains Mono, monospace',
+                color: 'var(--fg)', fontFamily: 'inherit',
                 fontSize: 13,
               }} />
             {slugStatus === 'checking' && (
@@ -1457,10 +1422,10 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
             )}
           </div>
           {slugError ? (
-            <div style={{ fontSize: 11, color: 'rgba(220,80,80,0.95)',
+            <div style={{ fontSize: 12, color: 'rgba(220,80,80,0.95)',
               marginTop: 4 }}>{slugError}</div>
           ) : (
-            <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 4,
+            <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 4,
               lineHeight: 1.4 }}>
               3–30 chars, lowercase letters / numbers / hyphens. Auto-filled
               from your DJ name; edit any time.
@@ -1494,7 +1459,7 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
               <span key={g} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '5px 10px', borderRadius: 999,
-                background: 'var(--hover)', border: '1px solid var(--border)',
+                background: 'var(--soft)', border: 'none',
                 fontSize: 12, fontWeight: 500,
               }}>
                 {g}
@@ -1505,7 +1470,7 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
               </span>
             ))}
             {(draft.genres || []).length === 0 && (
-              <div style={{ fontSize: 11, color: 'var(--dim)', fontStyle: 'italic' }}>
+              <div style={{ fontSize: 12, color: 'var(--dim)', fontStyle: 'italic' }}>
                 No genres yet.
               </div>
             )}
@@ -1519,15 +1484,15 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
             <button type="button" onClick={addGenre} style={{
               padding: '8px 14px', borderRadius: 8, border: 'none',
               background: 'var(--accent)', color: 'var(--on-accent)',
-              fontSize: 11, fontWeight: 700, letterSpacing: 0.5, cursor: 'pointer',
+              fontSize: 12, fontWeight: 600, cursor: 'pointer',
               fontFamily: 'inherit',
             }}>Add</button>
           </div>
         </EditField>
 
         <div style={{
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-          textTransform: 'uppercase', color: 'var(--dim)', marginTop: 18, marginBottom: 6,
+          fontFamily: 'inherit', fontSize: 12,
+          color: 'var(--dim)', marginTop: 18, marginBottom: 6,
         }}>Links</div>
         <EditField label="Instagram">
           <input value={draft.links?.instagram || ''}
@@ -1553,13 +1518,13 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
         {(onRetryBpmAnalysis || onSignOut || user?.email) && (
           <>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)', marginTop: 22, marginBottom: 6,
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)', marginTop: 22, marginBottom: 6,
             }}>Account</div>
             {user?.email && (
               <div style={{
                 fontSize: 12, color: 'var(--dim)', marginBottom: 10,
-                fontFamily: 'JetBrains Mono, monospace',
+                fontFamily: 'inherit',
               }}>{user.email}</div>
             )}
             {onRetryBpmAnalysis && (
@@ -1597,8 +1562,8 @@ function EditField({ label, children }) {
   return (
     <label style={{ display: 'block', marginBottom: 12 }}>
       <div style={{
-        fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.2,
-        textTransform: 'uppercase', color: 'var(--dim)', marginBottom: 4,
+        fontFamily: 'inherit', fontSize: 12,
+        color: 'var(--dim)', marginBottom: 4,
       }}>{label}</div>
       {children}
     </label>
@@ -1615,19 +1580,19 @@ function PhotoField({ profile, onChange, onRemove }) {
           onChange={onChange} style={{ display: 'none' }} />
         <div style={{ display: 'flex', gap: 6 }}>
           <button type="button" onClick={() => inputRef.current?.click()} style={{
-            padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)',
-            background: 'transparent', color: 'var(--fg)', fontFamily: 'inherit',
-            fontSize: 11, fontWeight: 700, letterSpacing: 0.5, cursor: 'pointer',
+            padding: '8px 12px', borderRadius: 8, border: 'none',
+            background: 'var(--soft)', color: 'var(--fg)', fontFamily: 'inherit',
+            fontSize: 12, fontWeight: 600, cursor: 'pointer',
           }}>{profile.photo ? 'Change photo' : 'Upload photo'}</button>
           {profile.photo && (
             <button type="button" onClick={onRemove} style={{
-              padding: '8px 12px', borderRadius: 6, border: '1px solid var(--border)',
-              background: 'transparent', color: 'var(--dim)', fontFamily: 'inherit',
-              fontSize: 11, fontWeight: 600, cursor: 'pointer',
+              padding: '8px 12px', borderRadius: 8, border: 'none',
+              background: 'var(--soft)', color: 'var(--dim)', fontFamily: 'inherit',
+              fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>Remove</button>
           )}
         </div>
-        <div style={{ fontSize: 10, color: 'var(--dim)' }}>
+        <div style={{ fontSize: 12, color: 'var(--dim)' }}>
           Max 2 MB.
         </div>
       </div>
@@ -1637,24 +1602,24 @@ function PhotoField({ profile, onChange, onRemove }) {
 
 const fieldStyle = {
   width: '100%', padding: '10px 12px', borderRadius: 8,
-  background: 'var(--hover)', border: '1px solid var(--border)',
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
 };
 const primaryBtn = {
   flex: 1, padding: '10px', background: 'var(--accent)', color: 'var(--on-accent)',
-  border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 const secondaryBtn = {
-  padding: '10px 16px', background: 'transparent', color: 'var(--fg)',
-  border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontWeight: 600,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit',
+  padding: '10px 16px', background: 'var(--soft)', color: 'var(--fg)',
+  border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  cursor: 'pointer', fontFamily: 'inherit',
 };
 const accountBtn = {
   width: '100%', padding: '10px 14px', borderRadius: 8,
-  background: 'transparent', border: '1px solid var(--border)',
-  color: 'var(--fg)', fontFamily: 'inherit', fontSize: 11, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+  background: 'var(--soft)', border: 'none',
+  color: 'var(--fg)', fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
+  cursor: 'pointer',
   marginBottom: 8, textAlign: 'left',
 };
 
@@ -1715,19 +1680,18 @@ function FollowListModal({ kind, userId, onClose }) {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between',
           alignItems: 'center', marginBottom: 14 }}>
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: -0.4,
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: -0.4,
             textTransform: 'capitalize' }}>{kind}</h3>
           <IconButton onClick={onClose} title="Close">{Icon.X}</IconButton>
         </div>
         {people === null && (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--dim)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 1,
-            textTransform: 'uppercase' }}>Loading…</div>
+            fontFamily: 'inherit', fontSize: 12 }}>Loading…</div>
         )}
         {people && people.length === 0 && (
           <div style={{
             padding: 24, textAlign: 'center', color: 'var(--dim)', fontSize: 12,
-            border: '1px dashed var(--border)', borderRadius: 10,
+            border: '1px dashed var(--border)', borderRadius: 12,
           }}>{kind === 'followers' ? 'No public followers yet.' : 'Not following anyone yet.'}</div>
         )}
         {people && people.length > 0 && (
@@ -1737,14 +1701,14 @@ function FollowListModal({ kind, userId, onClose }) {
                 style={followRowStyle}>
                 <ProfileAvatar profile={p} size={42} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: -0.3,
+                  <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: -0.3,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {p.djName || p.name || 'Unnamed DJ'}
                   </div>
                   {p.location && (
                     <div style={{
-                      fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-                      color: 'var(--dim)', letterSpacing: 0.5, textTransform: 'uppercase',
+                      fontFamily: 'inherit', fontSize: 12,
+                      color: 'var(--dim)',
                     }}>{p.location}</div>
                   )}
                 </div>
@@ -1804,10 +1768,10 @@ function UserSearchModal({ onClose, viewerId }) {
           alignItems: 'center', marginBottom: 14 }}>
           <div>
             <div style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-              textTransform: 'uppercase', color: 'var(--dim)',
+              fontFamily: 'inherit', fontSize: 12,
+              color: 'var(--dim)',
             }}>Discover</div>
-            <h3 style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 700, letterSpacing: -0.5 }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 600, letterSpacing: -0.5 }}>
               Find DJs<span style={{ color: 'var(--accent)' }}>.</span>
             </h3>
           </div>
@@ -1820,13 +1784,12 @@ function UserSearchModal({ onClose, viewerId }) {
 
         {results === null && (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--dim)',
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11, letterSpacing: 1,
-            textTransform: 'uppercase' }}>Loading…</div>
+            fontFamily: 'inherit', fontSize: 12 }}>Loading…</div>
         )}
         {results && results.length === 0 && (
           <div style={{
             padding: 24, textAlign: 'center', color: 'var(--dim)', fontSize: 12,
-            border: '1px dashed var(--border)', borderRadius: 10, lineHeight: 1.5,
+            border: '1px dashed var(--border)', borderRadius: 12, lineHeight: 1.5,
           }}>
             {debounced
               ? `No public DJs match "${debounced}".`
@@ -1841,18 +1804,18 @@ function UserSearchModal({ onClose, viewerId }) {
                 style={followRowStyle}>
                 <ProfileAvatar profile={p} size={42} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: -0.3,
+                  <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: -0.3,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {p.djName || p.name || 'Unnamed DJ'}
                   </div>
                   {p.location && (
                     <div style={{
-                      fontFamily: 'JetBrains Mono, monospace', fontSize: 10,
-                      color: 'var(--dim)', letterSpacing: 0.5, textTransform: 'uppercase',
+                      fontFamily: 'inherit', fontSize: 12,
+                      color: 'var(--dim)',
                     }}>{p.location}</div>
                   )}
                   {p.bio && (
-                    <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 3,
+                    <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 3,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       maxWidth: '100%' }}>{p.bio}</div>
                   )}
@@ -1873,15 +1836,15 @@ function slugStatusBadge(color) {
   return {
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     width: 36, color: color,
-    fontFamily: 'JetBrains Mono, monospace', fontSize: 13, fontWeight: 700,
+    fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
     background: 'transparent', borderLeft: '1px solid var(--border)',
   };
 }
 
 const followRowStyle = {
   display: 'flex', alignItems: 'center', gap: 12,
-  padding: '10px 12px', borderRadius: 10,
-  background: 'var(--hover)', border: '1px solid var(--border)',
+  padding: '10px 12px', borderRadius: 12,
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', fontFamily: 'inherit', cursor: 'pointer',
   textAlign: 'left', width: '100%',
 };

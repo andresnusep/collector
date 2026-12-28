@@ -78,7 +78,7 @@ function MaintenanceScreen() {
           style={{ maxWidth: 160, width: '60%', height: 'auto' }} />
       </picture>
       <div style={{
-        fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase',
+        fontSize: 14, fontWeight: 600,
         color: 'var(--accent, #F5B400)',
       }}>Back soon</div>
       <div style={{
@@ -287,7 +287,7 @@ function Root() {
           <div className="tweaks-row">
             <span className="tweaks-label">Collection view</span>
             <div className="tweaks-seg">
-              {['grid', 'list'].map(v => (
+              {['grid', 'list', 'dig'].map(v => (
                 <button key={v} className={tweaks.viewStyle === v ? 'active' : ''}
                   onClick={() => updateTweak({ viewStyle: v })}>{v}</button>
               ))}

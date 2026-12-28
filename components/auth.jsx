@@ -77,15 +77,15 @@ function SignInScreen({ tweaks }) {
                 margin: '0 auto' }} />
           </picture>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.5,
-            textTransform: 'uppercase', color: 'var(--dim)', marginTop: 10,
+            fontFamily: 'inherit', fontSize: 12,
+            color: 'var(--dim)', marginTop: 10,
           }}>For vinyl DJs</div>
         </div>
 
         <button onClick={handleGoogle} disabled={busy} style={{
           width: '100%', padding: 12, borderRadius: 8, marginBottom: 14,
           background: 'var(--fg)', color: 'var(--bg)', border: 'none',
-          fontSize: 13, fontWeight: 700, letterSpacing: 0.3, cursor: busy ? 'default' : 'pointer',
+          fontSize: 13, fontWeight: 600, cursor: busy ? 'default' : 'pointer',
           fontFamily: 'inherit', display: 'flex', alignItems: 'center',
           justifyContent: 'center', gap: 10,
         }}>
@@ -100,8 +100,8 @@ function SignInScreen({ tweaks }) {
 
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14,
-          color: 'var(--dim)', fontSize: 10, letterSpacing: 1, textTransform: 'uppercase',
-          fontFamily: 'JetBrains Mono, monospace',
+          color: 'var(--dim)', fontSize: 12,
+          fontFamily: 'inherit',
         }}>
           <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
           or
@@ -119,23 +119,23 @@ function SignInScreen({ tweaks }) {
           <button type="submit" disabled={busy} style={{
             padding: 12, borderRadius: 8, border: 'none',
             background: 'var(--accent)', color: 'var(--on-accent)',
-            fontSize: 12, fontWeight: 700, letterSpacing: 0.5,
-            textTransform: 'uppercase', cursor: busy ? 'default' : 'pointer',
+            fontSize: 12, fontWeight: 600,
+            cursor: busy ? 'default' : 'pointer',
             fontFamily: 'inherit', opacity: busy ? 0.6 : 1,
           }}>{busy ? '…' : (mode === 'signup' ? 'Create account' : 'Sign in')}</button>
         </form>
 
         {error && (
           <div style={{
-            marginTop: 12, padding: 10, borderRadius: 6, fontSize: 12,
+            marginTop: 12, padding: 10, borderRadius: 8, fontSize: 12,
             background: 'rgba(255, 74, 74, 0.1)', border: '1px solid rgba(255, 74, 74, 0.3)',
             color: '#FF4A4A',
           }}>{error}</div>
         )}
         {message && (
           <div style={{
-            marginTop: 12, padding: 10, borderRadius: 6, fontSize: 12,
-            background: 'var(--hover)', border: '1px solid var(--border)',
+            marginTop: 12, padding: 10, borderRadius: 8, fontSize: 12,
+            background: 'var(--soft)', border: 'none',
             color: 'var(--fg)',
           }}>{message}</div>
         )}
@@ -156,7 +156,7 @@ function SignInScreen({ tweaks }) {
 
 const authInputStyle = {
   width: '100%', padding: '10px 12px', borderRadius: 8,
-  background: 'var(--hover)', border: '1px solid var(--border)',
+  background: 'var(--soft)', border: 'none',
   color: 'var(--fg)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
 };
 

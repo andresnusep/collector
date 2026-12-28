@@ -290,7 +290,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
       )}
       {tab === 'sync' && (
         <MobileSync bpms={deckBpms} setBpms={setDeckBpms}
-          records={records} setTrackIds={gigSet?.trackIds || NO_TRACKS} onSetTrackBpm={onSetTrackBpm}
+          records={records} savedSets={savedSets} setTrackIds={gigSet?.trackIds || NO_TRACKS} onSetTrackBpm={onSetTrackBpm}
           nowTid={queue[position]?.tid} nextTid={queue[(position + 1) % queue.length]?.tid}
           accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
       )}

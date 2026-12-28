@@ -33,7 +33,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   const [search, setSearch] = React.useState('');
   const [genreFilter, setGenreFilter] = React.useState('All');
   const [advFilters, setAdvFilters] = React.useState({
-    key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false,
+    key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false, noBpm: false,
   });
   const [crates, setCrates] = React.useState(() => {
     const saved = localStorage.getItem('cs-crates');
@@ -1053,7 +1053,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     search, genre: genreFilter,
     key: advFilters.key, bpmMin: advFilters.bpmMin, bpmMax: advFilters.bpmMax,
     yearMin: advFilters.yearMin, yearMax: advFilters.yearMax,
-    onlyInSet: advFilters.onlyInSet, set,
+    onlyInSet: advFilters.onlyInSet, noBpm: advFilters.noBpm, set,
   });
   const availableGenres = ['All', ...new Set(records.map(r => r.genre).filter(Boolean))].sort();
   const [sortBy, setSortBy] = React.useState(() => localStorage.getItem('cs-sort') || 'recent');
@@ -1150,14 +1150,18 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           viewingSetId={viewingSetId} savedSetCount={savedSets.length}
           density={tweaks.density} setDensity={d => setTweaks({ ...tweaks, density: d })} />
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px 80px' }}>
+        {view === 'collection' && viewStyle === 'dig' && records.length > 0 && (
+          <MobileDig records={sortedFiltered} onOpen={setSelected} />
+        )}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px 80px',
+          display: view === 'collection' && viewStyle === 'dig' && records.length > 0 ? 'none' : 'block' }}>
           {view === 'collection' && (
             records.length === 0 ? (
               <EmptyCollection onAddRecord={openNewRecord}
                 onOpenImport={() => setImportOpen(true)} />
             ) : (
               <>
-                {viewStyle === 'list' ? (
+                {viewStyle === 'dig' ? null : viewStyle === 'list' ? (
                   <CollectionList records={sortedFiltered} onSelect={setSelected}
                     onAddToSet={toggleAllTracks} inSet={recordInSet} density={tweaks.density}
                     showOverlays={tweaks.showOverlays} />
@@ -1280,7 +1284,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
                 bpmMax: advFilters?.bpmMax ?? null,
                 yearMin: advFilters?.yearMin ?? null,
                 yearMax: advFilters?.yearMax ?? null,
-                onlyInSet: advFilters?.onlyInSet ?? false,
+                onlyInSet: advFilters?.onlyInSet ?? false, noBpm: advFilters?.noBpm,
                 set: set || [],
               });
             }
@@ -1698,10 +1702,12 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
                 grouping better and the genre auto-grouping was rarely used. */}
             <div style={{ display: 'flex', gap: 2, background: 'var(--soft)', borderRadius: 10, padding: 4 }}>
               {[
-                { id: 'grid', icon: Icon.Grid },
-                { id: 'list', icon: Icon.List },
+                { id: 'grid', label: 'Grid', icon: Icon.Grid },
+                { id: 'list', label: 'List', icon: Icon.List },
+                { id: 'dig', label: 'Dig', icon: Icon.Stack },
               ].map(v => (
-                <button key={v.id} onClick={() => setViewStyle(v.id)} style={{
+                <button key={v.id} onClick={() => setViewStyle(v.id)} title={v.label} aria-label={v.label}
+                  aria-pressed={viewStyle === v.id} style={{
                   width: 34, height: 32, border: 'none', borderRadius: 7,
                   background: viewStyle === v.id ? 'var(--panel)' : 'transparent',
                   color: viewStyle === v.id ? 'var(--fg)' : 'var(--dim)',
@@ -1738,7 +1744,7 @@ function EmptyCollection({ onAddRecord, onOpenImport }) {
           <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
         </svg>
       </div>
-      <h2 style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 700, letterSpacing: -0.4 }}>
+      <h2 style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 600, letterSpacing: -0.4 }}>
         Your shelves are empty
       </h2>
       <p style={{ margin: '0 0 22px', color: 'var(--dim)', fontSize: 13, lineHeight: 1.5 }}>
@@ -1748,14 +1754,14 @@ function EmptyCollection({ onAddRecord, onOpenImport }) {
         <button onClick={onAddRecord} style={{
           padding: '10px 18px', borderRadius: 8, border: 'none',
           background: 'var(--accent)', color: 'var(--on-accent)',
-          fontSize: 12, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase',
+          fontSize: 13, fontWeight: 600,
           fontFamily: 'inherit', cursor: 'pointer',
         }}>Add your first record</button>
         <button onClick={onOpenImport} style={{
           padding: '10px 18px', borderRadius: 8,
-          background: 'transparent', color: 'var(--fg)',
-          border: '1px solid var(--border)',
-          fontSize: 12, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase',
+          background: 'var(--soft)', color: 'var(--fg)',
+          border: 'none',
+          fontSize: 13, fontWeight: 600,
           fontFamily: 'inherit', cursor: 'pointer',
         }}>Import from Discogs</button>
       </div>

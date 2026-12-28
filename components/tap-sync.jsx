@@ -54,7 +54,7 @@ function TapDeck({ name, bpm, onBpm, onSave, accent, fg, darkMode }) {
       flex: 1, minHeight: 0, position: 'relative',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <button aria-label={`Tap ${name}${bpm ? `, ${Math.round(bpm)} BPM` : ''}`}
+      <button aria-label={`Tap${name && ` ${name}`}${bpm ? `, ${Math.round(bpm)} BPM` : ''}`}
         // pointerdown, not click: click only fires on release, which is late.
         onPointerDown={(e) => { setPressed(true); tap(e.timeStamp); }}
         onPointerUp={release} onPointerCancel={release} onPointerLeave={release}
@@ -94,7 +94,7 @@ function TapDeck({ name, bpm, onBpm, onSave, accent, fg, darkMode }) {
         )}
       </button>
       <span style={{ position: 'absolute', left: 0, top: 4, fontSize: 13, opacity: 0.6 }}>{name}</span>
-      {bpm != null && (
+      {bpm != null && onSave && (
         <button onClick={onSave} aria-label={`Save ${name} BPM to a track`} style={{
           position: 'absolute', right: -12, bottom: -9, height: 44, padding: '0 12px',
           border: 'none', background: 'transparent', color: fg,
@@ -102,7 +102,7 @@ function TapDeck({ name, bpm, onBpm, onSave, accent, fg, darkMode }) {
         }}>Save</button>
       )}
       {bpm != null && (
-        <button onClick={reset} aria-label={`Reset ${name}`} style={{
+        <button onClick={reset} aria-label={`Reset${name && ` ${name}`}`} style={{
           position: 'absolute', left: -12, bottom: -9, height: 44, padding: '0 12px',
           border: 'none', background: 'transparent', color: fg, opacity: 0.6,
           fontFamily: 'inherit', fontSize: 13, cursor: 'pointer',
@@ -221,12 +221,14 @@ function BpmTrackPicker({ bpm, records, setTrackIds, nowTid, nextTid, onPick, on
   );
 }
 
-function MobileSync({ bpms, setBpms, records, setTrackIds, nowTid, nextTid, onSetTrackBpm, accent, fg, bg, darkMode }) {
+function MobileSync({ bpms, setBpms, records, savedSets, setTrackIds, nowTid, nextTid, onSetTrackBpm, accent, fg, bg, darkMode }) {
   const [one, two] = bpms;
   const set = (i) => (value) => setBpms(cur => cur.map((b, j) => j === i ? value : b));
   const look = { accent, fg, darkMode };
   const [saving, setSaving] = React.useState(null); // BPM waiting for a track
   const [saved, setSaved] = React.useState('');
+  const [missingOpen, setMissingOpen] = React.useState(false);
+  const missing = React.useMemo(() => records.reduce((n, r) => n + r.tracks.filter(t => t.bpm == null).length, 0), [records]);
   React.useEffect(() => {
     if (!saved) return;
     const timer = setTimeout(() => setSaved(''), 3000);
@@ -240,9 +242,18 @@ function MobileSync({ bpms, setBpms, records, setTrackIds, nowTid, nextTid, onSe
         @keyframes cs-beat { 0% { opacity: 1 } 45%, 100% { opacity: 0.12 } }
         @media (prefers-reduced-motion: reduce) { .cs-beat-ring { animation: none; opacity: 0.4 } }
       `}</style>
+      {missingOpen ? (
+        <MissingBpm records={records} savedSets={savedSets} onSetTrackBpm={onSetTrackBpm}
+          onClose={() => setMissingOpen(false)} {...look} />
+      ) : <>
+      {missing > 0 && (
+        <button onClick={() => setMissingOpen(true)} style={{ ...phoneButton, border: 'none', background: 'var(--soft)',
+          flexShrink: 0, alignSelf: 'flex-end', marginBottom: 6 }}>Missing BPM · {missing}</button>
+      )}
       <TapDeck name="Deck 1" bpm={one} onBpm={set(0)} onSave={() => setSaving(Math.round(one))} {...look} />
       <PitchLine message={saved} pct={one && two ? pitchToMatch(two, one) : null} fg={fg} bg={bg} />
       <TapDeck name="Deck 2" bpm={two} onBpm={set(1)} onSave={() => setSaving(Math.round(two))} {...look} />
+      </>}
       {saving != null && (
         <BpmTrackPicker bpm={saving} records={records} setTrackIds={setTrackIds}
           nowTid={nowTid} nextTid={nextTid}

@@ -2,7 +2,7 @@
 
 // ─────────── Filter logic ───────────
 
-function applyFilters(records, { search, genre, key, bpmMin, bpmMax, yearMin, yearMax, crateIds, onlyInSet, set }) {
+function applyFilters(records, { search, genre, key, bpmMin, bpmMax, yearMin, yearMax, crateIds, onlyInSet, noBpm, set }) {
   const q = (search || '').toLowerCase().trim();
   return records.filter(r => {
     if (q) {
@@ -22,6 +22,7 @@ function applyFilters(records, { search, genre, key, bpmMin, bpmMax, yearMin, ye
     if (crateIds && crateIds.length) {
       if (!crateIds.includes(r.id)) return false;
     }
+    if (noBpm && r.tracks.every(t => t.bpm != null)) return false;
     if (onlyInSet && set) {
       if (!r.tracks.some((_, i) => set.includes(`${r.id}-${i}`))) return false;
     }
@@ -48,7 +49,7 @@ function isKeyCompatible(k1, k2) {
 function FilterPopover({ filters, setFilters, records }) {
   const [open, setOpen] = React.useState(false);
   const active = filters.key !== 'All' || filters.bpmMin != null || filters.bpmMax != null
-    || filters.yearMin != null || filters.yearMax != null || filters.onlyInSet;
+    || filters.yearMin != null || filters.yearMax != null || filters.onlyInSet || filters.noBpm;
 
   const CAMELOT = [];
   for (let i = 1; i <= 12; i++) CAMELOT.push(`${i}A`, `${i}B`);
@@ -108,8 +109,15 @@ function FilterPopover({ filters, setFilters, records }) {
                 Show only records in the set
               </label>
             </FRow>
+            <FRow label="BPM">
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                <input type="checkbox" checked={!!filters.noBpm}
+                  onChange={e => setFilters({ ...filters, noBpm: e.target.checked })} />
+                Show only records missing a BPM
+              </label>
+            </FRow>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <button onClick={() => setFilters({ ...filters, key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false })}
+              <button onClick={() => setFilters({ ...filters, key: 'All', bpmMin: null, bpmMax: null, yearMin: null, yearMax: null, onlyInSet: false, noBpm: false })}
                 style={fbtnSecondary}>Reset</button>
               <button onClick={() => setOpen(false)} style={fbtnPrimary}>Done</button>
             </div>
@@ -655,7 +663,7 @@ function CratesPage({ crates, records, activeCrateId, setActiveCrateId, onSelect
           bpmMax: advFilters?.bpmMax ?? null,
           yearMin: advFilters?.yearMin ?? null,
           yearMax: advFilters?.yearMax ?? null,
-          onlyInSet: advFilters?.onlyInSet ?? false,
+          onlyInSet: advFilters?.onlyInSet ?? false, noBpm: advFilters?.noBpm,
           set: set || [],
         })
       : rawCrateRecords;

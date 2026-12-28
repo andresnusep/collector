@@ -60,19 +60,17 @@ class ErrorBoundary extends React.Component {
       }}>
         <div style={{ maxWidth: 420, textAlign: 'center' }}>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 2,
-            textTransform: 'uppercase', color: 'rgba(241,241,241,0.55)', marginBottom: 14,
+            fontSize: 13, color: 'rgba(241,241,241,0.55)', marginBottom: 14,
           }}>Something went wrong</div>
           <div style={{
-            fontSize: 28, fontWeight: 700, letterSpacing: -0.6, lineHeight: 1.15,
+            fontSize: 28, fontWeight: 600, letterSpacing: -0.6, lineHeight: 1.15,
             marginBottom: 14,
           }}>The app hit an unexpected error.</div>
           <div style={{
-            fontFamily: 'JetBrains Mono, monospace', fontSize: 11,
+            fontSize: 12,
             color: 'rgba(241,241,241,0.55)', wordBreak: 'break-word',
-            padding: '10px 12px', borderRadius: 6,
+            padding: '10px 12px', borderRadius: 10,
             background: 'rgba(241,241,241,0.05)',
-            border: '1px solid rgba(241,241,241,0.1)',
             marginBottom: 18,
           }}>{msg}</div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -80,8 +78,8 @@ class ErrorBoundary extends React.Component {
             <button onClick={this.reload} style={btnPrimary}>Reload app</button>
           </div>
           <button onClick={this.reset_storage} style={{
-            ...btnSecondary, marginTop: 14, borderColor: 'transparent',
-            color: 'rgba(241,241,241,0.45)', fontSize: 10,
+            ...btnSecondary, marginTop: 14, background: 'transparent',
+            color: 'rgba(241,241,241,0.45)', fontSize: 12,
           }}>Clear local cache & reload</button>
         </div>
       </div>
@@ -90,16 +88,14 @@ class ErrorBoundary extends React.Component {
 }
 
 const btnPrimary = {
-  padding: '10px 18px', borderRadius: 6, border: 'none',
+  padding: '10px 18px', borderRadius: 10, border: 'none',
   background: '#F36526', color: '#222222',
-  fontFamily: 'inherit', fontSize: 11, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+  fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer',
 };
 const btnSecondary = {
-  padding: '10px 18px', borderRadius: 6, color: '#F1F1F1',
-  background: 'transparent', border: '1px solid rgba(241,241,241,0.2)',
-  fontFamily: 'inherit', fontSize: 11, fontWeight: 700,
-  letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
+  padding: '10px 18px', borderRadius: 10, color: '#F1F1F1',
+  background: 'rgba(241,241,241,0.08)', border: 'none',
+  fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer',
 };
 
 window.ErrorBoundary = ErrorBoundary;
