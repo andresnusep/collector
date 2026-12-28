@@ -176,7 +176,7 @@ function DashMarket({ records, info, cover, onOpenRecord }) {
             {info.busy ? 'Stop' : !info.missing ? 'Update prices' : info.missing < records.length / 2 ? 'Get the rest'
               : 'Get them from Discogs'}</button>
           <span role="status" style={{ fontSize: 13, color: 'var(--dim)', fontVariantNumeric: 'tabular-nums' }}>
-            {info.message || `${plural(info.stale, 'record')}, about ${plural(Math.ceil(info.stale * 1.4 / 60), 'minute')}`}
+            {info.message || `${plural(info.stale, 'record')}, about ${plural(Math.ceil(info.stale * 1.8 / 60), 'minute')}`}
             {info.busy && '. Keep Kollector open, you can use the other pages'}</span>
         </div>
       )}

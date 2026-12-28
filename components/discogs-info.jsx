@@ -4,6 +4,7 @@
 
 const MARKET_FRESH_MS = 30 * 24 * 60 * 60 * 1000;
 const MARKET_SAVE_EVERY = 20;
+const DISCOGS_WAITS = [15, 30, 60, 60]; // seconds, when it stops answering
 
 // Prices come in one currency, the one set on the user's Discogs account.
 async function discogsCurrency(username, headers) {
@@ -66,7 +67,24 @@ function useDiscogsInfo({ records, onInfo }) {
     running.current = true; stopped.current = false;
     setBusy(true); setMessage('Getting styles…');
     const headers = { 'Authorization': `Discogs token=${token}` };
-    const pause = (ms) => new Promise(r => setTimeout(r, ms));
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    let gap = 1100;
+    // Over its speed limit Discogs says so, or in a browser just fails. Either
+    // way: wait, go slower from then on, and ask again.
+    const ask = async (url) => {
+      for (let tries = 0; ; tries++) {
+        await sleep(gap);
+        const res = await fetch(url, { headers }).catch(() => null);
+        if (res && res.status !== 429 && res.status < 500) return res;
+        if (tries === DISCOGS_WAITS.length) throw new Error('Discogs not answering');
+        gap = 2200;
+        for (let s = DISCOGS_WAITS[tries]; s > 0; s--) {
+          if (stopped.current) return null;
+          setMessage(`Discogs needs a break, going on in ${s} seconds`);
+          await sleep(1000);
+        }
+      }
+    };
     let found = new Map(), done = 0, total = 0;
     const save = () => {
       if (found.size) latest.current.onInfo(found);
@@ -77,15 +95,15 @@ function useDiscogsInfo({ records, onInfo }) {
       // Styles come with the collection list, a hundred records at a time.
       const noStyles = new Set(latest.current.records.filter(r => !r.styles).map(r => r.discogsId));
       for (let page = 1, pages = 1; noStyles.size && page <= pages; page++) {
-        const res = await fetchWithRetry(`https://api.discogs.com/users/${encodeURIComponent(username)
-          }/collection/folders/0/releases?per_page=100&page=${page}`, { headers });
+        const res = await ask(`https://api.discogs.com/users/${encodeURIComponent(username)
+          }/collection/folders/0/releases?per_page=100&page=${page}`);
+        if (!res) break;
         if (!res.ok) throw new Error(`Discogs error: ${res.status}`);
         const data = await res.json();
         pages = data.pagination?.pages || 1;
         for (const { basic_information: info } of data.releases || []) {
           if (info && noStyles.has(info.id)) found.set(`d${info.id}`, { styles: info.styles || [] });
         }
-        await pause(1100);
       }
       save();
 
@@ -94,14 +112,14 @@ function useDiscogsInfo({ records, onInfo }) {
       for (const rec of todo) {
         if (stopped.current) break;
         setMessage(`Getting prices, ${done + 1} of ${total}`);
-        const res = await fetchWithRetry(releaseUrl(rec.discogsId, cur), { headers });
+        const res = await ask(releaseUrl(rec.discogsId, cur));
+        if (!res) break;
         if (res.ok) found.set(rec.id, releaseInfo(await res.json(), cur));
         // Gone from Discogs: note that, so it isn't asked for again each time.
         else if (res.status === 404) found.set(rec.id, { market: releaseInfo({}, cur).market });
         else throw new Error(`Discogs error: ${res.status}`);
         done++;
         if (found.size >= MARKET_SAVE_EVERY) save();
-        await pause(1100);
       }
       setMessage(stopped.current && done < total ? `Stopped, ${total - done} to go` : '');
     } catch (e) {
