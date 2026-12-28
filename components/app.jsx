@@ -1471,10 +1471,21 @@ function Sidebar({ theme, setTheme, view, setView, set, records, gigs, onOpenImp
         <span style={{ flex: 1 }}>Import from Discogs</span>
       </button>
 
-      <ThemeSwitch theme={theme} onChange={setTheme} style={{ marginBottom: 6 }} />
-
-      <div style={{ fontSize: 12, color: 'var(--dim)', padding: '6px 6px 0' }}>
-        {stats.total} records · {stats.genres} genres</div>
+      <div style={{ fontSize: 12, color: 'var(--dim)', padding: '0 0 0 6px',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {stats.total} records · {stats.genres} genres
+        <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
+          title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'} style={{
+            width: 32, height: 32, padding: 0, border: 'none', borderRadius: 10, cursor: 'pointer',
+            background: 'transparent', color: 'var(--fg)', flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--soft)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+          {theme === 'dark' ? Icon.Sun : Icon.Moon}
+        </button>
+      </div>
 
       {/* API status */}
       <div style={{ margin: '6px 6px 0', display: 'flex', gap: 14 }}>
