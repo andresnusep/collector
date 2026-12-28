@@ -1643,11 +1643,17 @@ function SortDropdown({ sortBy, setSortBy }) {
   );
 }
 
+const STYLES_SHOWN = 10;
+
 function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter, setGenreFilter, availableGenres, advFilters, setAdvFilters, records, count, total, sortBy, setSortBy, activeCrateName, viewingSetId, savedSetCount, density, setDensity }) {
   const showToolbar = view === 'collection' || (view === 'crates' && activeCrateName);
-  // The styles within the chosen genre, most common first.
-  const styles = genreFilter === 'All' && advFilters.style === 'All' ? []
-    : collectionStyles(records.filter(r => genreFilter === 'All' || r.genre === genreFilter));
+  // The styles within the chosen genre, or all of them, most common first.
+  const [allStyles, setAllStyles] = React.useState(false);
+  const styles = React.useMemo(() => collectionStyles(
+    records.filter(r => genreFilter === 'All' || r.genre === genreFilter)), [records, genreFilter]);
+  const moreStyles = styles.length > STYLES_SHOWN + 1; // no plus for a single one
+  const shownStyles = !moreStyles || allStyles ? styles
+    : styles.filter(([s], i) => i < STYLES_SHOWN || s === advFilters.style);
   return (
     <div style={{
       padding: '20px 32px 14px', borderBottom: '1px solid var(--border)',
@@ -1736,19 +1742,29 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
             </div>
           </div>
 
-          {/* Genre filter chips — dedicated row for breathing room */}
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-            {availableGenres.map(g => (
-              <Tag key={g} onClick={() => { setGenreFilter(g); setAdvFilters({ ...advFilters, style: 'All' }); }}
-                active={genreFilter === g} size="sm">{g}</Tag>
-            ))}
-          </div>
-          {styles.length > 0 && (
-            <div role="group" aria-label="Styles" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-              {styles.map(([s]) => (
-                <Tag key={s} size="sm" active={advFilters.style === s} onClick={() =>
-                  setAdvFilters({ ...advFilters, style: advFilters.style === s ? 'All' : s })}>{s}</Tag>
+          {/* Genres, then styles. Not in a krate: they only filter Kollection */}
+          {view === 'collection' && (
+            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+              {availableGenres.map(g => (
+                <Tag key={g} onClick={() => { setGenreFilter(g); setAdvFilters({ ...advFilters, style: 'All' }); }}
+                  active={genreFilter === g} size="sm">{g}</Tag>
               ))}
+            </div>
+          )}
+          {view === 'collection' && styles.length > 0 && (
+            <div role="group" aria-label="Styles" style={{ display: 'flex', flexWrap: 'wrap', gap: 6,
+              maxHeight: '32vh', overflowY: 'auto', paddingBottom: 2 }}>
+              {shownStyles.map(([s, n]) => (
+                <Tag key={s} size="sm" active={advFilters.style === s} onClick={() =>
+                  setAdvFilters({ ...advFilters, style: advFilters.style === s ? 'All' : s })}>
+                  {s}{allStyles && <span style={{ opacity: 0.55, marginLeft: 5 }}>{n}</span>}</Tag>
+              ))}
+              {moreStyles && (
+                <button aria-expanded={allStyles} onClick={() => setAllStyles(o => !o)} style={{
+                  border: 'none', background: 'transparent', color: 'var(--fg)', padding: '0 8px', minHeight: 22,
+                  fontFamily: 'inherit', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                }}>{allStyles ? 'Show less' : `+ ${styles.length - shownStyles.length} more`}</button>
+              )}
             </div>
           )}
         </>
