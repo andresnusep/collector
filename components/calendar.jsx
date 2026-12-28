@@ -5,18 +5,20 @@
 //   { id, playedAt, venue, location, setId?, notes, status, is_public }
 // is_public uses snake_case to match the SQL RLS policy path.
 
+// Status is always derived from the date so a gig moves itself from
+// "upcoming" to "past" the moment its date rolls by — even if it was
+// saved earlier with a stale status:'upcoming'. A dated gig in the past
+// is past, full stop. Only undated gigs fall back to "upcoming".
+// Shared with the phone calendar.
+function gigStatus(g) {
+  if (!g.playedAt) return 'upcoming';
+  return g.playedAt < new Date().toISOString().slice(0, 10) ? 'played' : 'upcoming';
+}
+
 function CalendarView({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig }) {
   const [editing, setEditing] = React.useState(null); // null | { ...gig } (new or existing)
 
-  const today = new Date().toISOString().slice(0, 10);
-  // Status is always derived from the date so a gig moves itself from
-  // "upcoming" to "past" the moment its date rolls by — even if it was
-  // saved earlier with a stale status:'upcoming'. A dated gig in the past
-  // is past, full stop. Only undated gigs fall back to "upcoming".
-  const inferStatus = (g) => {
-    if (!g.playedAt) return 'upcoming';
-    return g.playedAt < today ? 'played' : 'upcoming';
-  };
+  const inferStatus = gigStatus;
 
   const upcoming = gigs.filter(g => inferStatus(g) === 'upcoming')
     .sort((a, b) => (a.playedAt || '￿').localeCompare(b.playedAt || '￿'));
@@ -222,7 +224,7 @@ function GigForm({ gig, savedSets, onSave, onClose }) {
       background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} style={{
+      <form className="cs-form" onSubmit={submit} onClick={(e) => e.stopPropagation()} style={{
         width: 480, maxWidth: '92vw', background: 'var(--panel)',
         border: '1px solid var(--border)', borderRadius: 12, padding: 24,
         color: 'var(--fg)', boxShadow: '0 30px 80px rgba(0,0,0,0.5)',

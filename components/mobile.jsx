@@ -15,6 +15,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
   const [openCrateId, setOpenCrateId] = React.useState(null);
   const [libSearch, setLibSearch] = React.useState('');
   const [profileOpen, setProfileOpen] = React.useState(false);
+  const [calendarOpen, setCalendarOpen] = React.useState(false); // page inside Profile
+  const upcomingGigs = (gigs || []).filter(g => gigStatus(g) === 'upcoming').length;
   // Now tab set selection: null = builder, else saved set id
   const [selectedSetId, setSelectedSetId] = React.useState(null);
   // Set tab sub-page: 'hub' (list), 'builder', or a saved set id (detail)
@@ -65,7 +67,7 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
         }}>Kollector Studio</div>
         {profile && (
           <ProfileAvatar profile={profile} size={32}
-            onClick={() => setProfileOpen(true)} />
+            onClick={() => { setCalendarOpen(false); setProfileOpen(true); }} />
         )}
       </div>
 
@@ -79,8 +81,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             display: 'flex', alignItems: 'center', gap: 10,
             borderBottom: `1px solid ${border}`,
           }}>
-            <button onClick={() => setProfileOpen(false)} style={{
-              width: 30, height: 30, borderRadius: 15,
+            <button aria-label="Back" onClick={() => calendarOpen ? setCalendarOpen(false) : setProfileOpen(false)} style={{
+              width: 40, height: 40, borderRadius: 20,
               border: `1px solid ${border}`, background: 'transparent',
               color: fg, cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -89,10 +91,30 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             <div style={{
               fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2,
               textTransform: 'uppercase', opacity: 0.55,
-            }}>Profile</div>
+            }}>{calendarOpen ? 'Back to profile' : 'Profile'}</div>
           </div>
+          {calendarOpen ? (
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 14 }}>
+              <MobileCalendar gigs={gigs || []} savedSets={savedSets || []}
+                onAddGig={onAddGig} onUpdateGig={onUpdateGig} onDeleteGig={onDeleteGig}
+                accent={accent} fg={fg} soft={soft} border={border} />
+            </div>
+          ) : (
           <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px 20px' }}>
-            <ProfilePage profile={profile} setProfile={setProfile}
+            <button onClick={() => setCalendarOpen(true)} style={{
+              width: '100%', minHeight: 56, marginBottom: 14, padding: '10px 14px',
+              display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
+              borderRadius: 10, border: `1px solid ${border}`, background: soft,
+              color: fg, fontFamily: 'inherit', cursor: 'pointer',
+            }}>
+              {Icon.Calendar}
+              <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Calendar</span>
+              <span style={{ fontSize: 12, opacity: 0.6 }}>
+                {upcomingGigs ? `${upcomingGigs} upcoming` : 'No upcoming gigs'}
+              </span>
+              <span style={{ opacity: 0.4, fontSize: 16 }}>›</span>
+            </button>
+            <ProfilePage hideCalendar profile={profile} setProfile={setProfile}
               records={records} savedSets={savedSets || []} gigs={gigs || []}
               user={user} onSignOut={onSignOut} />
             {onSignOut && (
@@ -109,6 +131,7 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
@@ -184,12 +207,6 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
         <MobileSync bpms={deckBpms} setBpms={setDeckBpms}
           accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
       )}
-      {tab === 'calendar' && (
-        <MobileCalendar gigs={gigs || []} savedSets={savedSets || []}
-          onAddGig={onAddGig} onUpdateGig={onUpdateGig} onDeleteGig={onDeleteGig}
-          accent={accent} fg={fg} soft={soft} border={border} />
-      )}
-
       {/* Tab bar */}
       <div style={{
         flexShrink: 0, display: 'flex',
@@ -199,7 +216,6 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
         {[
           { id: 'now', label: 'Gig', icon: Icon.Disc },
           { id: 'sync', label: 'Sync', icon: Icon.Tap },
-          { id: 'calendar', label: 'Cal', icon: Icon.Calendar },
           { id: 'lib', label: 'Library', icon: Icon.Dig },
           { id: 'crates', label: 'Crates', icon: Icon.Heart },
           { id: 'set', label: 'Sets', icon: Icon.Deck },
@@ -1583,9 +1599,7 @@ function MobileRecordGrid({ records, accent, fg, border, setTrackIds, onToggleTr
 function MobileCalendar({ gigs, savedSets, onAddGig, onUpdateGig, onDeleteGig,
                          accent, fg, soft, border }) {
   const [editing, setEditing] = React.useState(null);
-  const today = new Date().toISOString().slice(0, 10);
-  const inferStatus = (g) => g.status
-    || (g.playedAt && g.playedAt < today ? 'played' : 'upcoming');
+  const inferStatus = gigStatus;
 
   const upcoming = gigs.filter(g => inferStatus(g) === 'upcoming')
     .sort((a, b) => (a.playedAt || '￿').localeCompare(b.playedAt || '￿'));

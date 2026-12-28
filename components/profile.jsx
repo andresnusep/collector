@@ -142,6 +142,7 @@ function ProfileScreen({ profile, sets = [], gigs = [], records = [],
                          followerCount = 0, followingCount = 0,
                          isFollowing = false, canFollow = false,
                          followBusy = false,
+                         hideCalendar = false, // phone: Profile links to the full calendar instead
                          onFollow, onShowFollowers, onShowFollowing }) {
   const [tab, setTab] = React.useState('info');
   // Owner sees everything (with private badges); visitors see public-only.
@@ -164,7 +165,7 @@ function ProfileScreen({ profile, sets = [], gigs = [], records = [],
         onShowFollowing={onShowFollowing}
         onEdit={onEdit} onShare={onShare} />
 
-      <ProfileTabs tab={tab} setTab={setTab}
+      <ProfileTabs tab={tab} setTab={setTab} hideCalendar={hideCalendar}
         infoCount={null}
         calendarCount={visibleGigs.length}
         setsCount={visibleSets.length} />
@@ -450,10 +451,10 @@ function ProfileLinks({ links }) {
 
 // ─────────── Tabs ───────────
 
-function ProfileTabs({ tab, setTab, calendarCount, setsCount }) {
+function ProfileTabs({ tab, setTab, calendarCount, setsCount, hideCalendar }) {
   const items = [
     { id: 'info', label: 'DJ Info', badge: null },
-    { id: 'calendar', label: 'Calendar', badge: calendarCount },
+    ...(hideCalendar ? [] : [{ id: 'calendar', label: 'Calendar', badge: calendarCount }]),
     { id: 'sets', label: 'Sets', badge: setsCount },
   ];
   return (
@@ -1011,7 +1012,7 @@ function useFollowData(userId, viewerId) {
 
 // ─────────── In-app wrapper (the /profile view) ───────────
 
-function ProfilePage({ profile, setProfile, records, savedSets, gigs, user, onSignOut, onRetryBpmAnalysis }) {
+function ProfilePage({ profile, setProfile, records, savedSets, gigs, user, onSignOut, onRetryBpmAnalysis, hideCalendar }) {
   const [editing, setEditing] = React.useState(false);
   const [shareMsg, setShareMsg] = React.useState('');
   const [followsModal, setFollowsModal] = React.useState(null); // 'followers' | 'following' | null
@@ -1049,7 +1050,7 @@ function ProfilePage({ profile, setProfile, records, savedSets, gigs, user, onSi
       )}
       <ProfileScreen profile={profile}
         sets={savedSets || []} gigs={gigs || []} records={records || []}
-        isOwner={true}
+        isOwner={true} hideCalendar={hideCalendar}
         followerCount={follow.followerCount}
         followingCount={follow.followingCount}
         onShowFollowers={() => setFollowsModal('followers')}
