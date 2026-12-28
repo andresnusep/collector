@@ -474,7 +474,8 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           style={{ width: 44, height: 44, borderRadius: 4, flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...ellipsis, fontSize: 14, fontWeight: 600 }}>{track.title}</div>
-          <div style={{ ...ellipsis, fontSize: 12, color: 'var(--dim)', marginTop: 1 }}>{note}</div>
+          <div style={{ ...ellipsis, fontSize: 12, color: 'var(--dim)', marginTop: 1 }}>
+            {track.fav && <FavoriteHeart inline />}{note}</div>
         </div>
         <PitchNumbers track={track} playingBpm={t.bpm} />
       </div>
@@ -503,7 +504,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           }}>{t.title}</div>
           <div style={{ fontSize: 14, lineHeight: 1.3, color: 'var(--dim)', marginTop: 6, overflow: 'hidden',
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-            {t.n ? `${t.n} · ` : ''}{r.artist}</div>
+            {t.fav && <FavoriteHeart inline />}{t.n ? `${t.n} · ` : ''}{r.artist}</div>
         </div>
         <PreviewBtn state={previewState(current.tid)} size={44}
           onClick={() => togglePreview(current.tid, r.artist, t.title || r.title)}
@@ -571,7 +572,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           <button onClick={() => onToggleMix(previous.tid, current.tid)} aria-pressed={mixed} style={{
             ...phoneButton, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8,
             ...(mixed && { background: accent, color: '#0E0C0A', borderColor: 'transparent' }),
-          }}>{mixed ? Icon.Check : Icon.Heart} Good mix</button>
+          }}>{mixed && Icon.Check} Good mix</button>
         </div>
       )}
 
@@ -1190,10 +1191,7 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                           fontFamily: 'JetBrains Mono, monospace', fontSize: 12, touchAction: 'manipulation',
                         }}>
                         <span style={{ opacity: t.fav ? 1 : 0.7 }}>{t.n || String(i + 1).padStart(2, '0')}</span>
-                        {t.fav && (
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="#E74C5C" aria-hidden="true">
-                            <path d="M12 21.2 3.2 12.4a5.5 5.5 0 0 1 7.8-7.8l1 1 1-1a5.5 5.5 0 0 1 7.8 7.8z" /></svg>
-                        )}
+                        {t.fav && <FavoriteHeart />}
                       </button>
                       <button onClick={() => setNoteTid(noteTid === tid ? null : tid)} aria-expanded={noteTid === tid}
                         aria-label={`${t.title}. ${t.note ? `Note: ${t.note}` : 'Add a note'}`} style={{

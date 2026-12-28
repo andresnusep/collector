@@ -252,6 +252,16 @@ function MobilePackingList({ name, items, packed, onChange, onBack }) {
   );
 }
 
+// Marks a favorite track. `inline` sits at the start of a line of text.
+function FavoriteHeart({ inline }) {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="#E74C5C" role={inline ? 'img' : undefined}
+      aria-label={inline ? 'Favorite' : undefined} aria-hidden={inline ? undefined : true}
+      style={inline && { verticalAlign: '-2px', marginRight: 5 }}>
+      <path d="M12 21.2 3.2 12.4a5.5 5.5 0 0 1 7.8-7.8l1 1 1-1a5.5 5.5 0 0 1 7.8 7.8z" /></svg>
+  );
+}
+
 const TRACK_ROW = 64; // height plus gap, so a drag distance maps to a position
 
 function MobileSetTracks({ queue, onMove, onRemove, onSetEnergy }) {
@@ -326,7 +336,8 @@ function MobileSetTracks({ queue, onMove, onRemove, onSetEnergy }) {
           <div style={{ fontSize: 14, fontWeight: 600,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
           <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 1,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.artist}</div>
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {t.fav && <FavoriteHeart inline />}{r.artist}</div>
         </div>
         <MobileTrackNumbers track={t} onSetEnergy={(n) => onSetEnergy(item.tid, n)} />
         <div style={{ display: 'flex' }}>
