@@ -10,7 +10,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   const [tab, setTab] = React.useState('now');
   // Sync tab readings, kept here so they survive switching tabs
   const [deckBpms, setDeckBpms] = React.useState([null, null]);
-  const [libPage, setLibPage] = React.useState('records'); // 'records' | 'crates'
+  const [libPage, setLibPage] = React.useState('records'); // 'records' | 'crates' | 'dig'
   const [openCrateId, setOpenCrateId] = React.useState(null);
   const [libSearch, setLibSearch] = React.useState('');
   const [libOpenId, setLibOpenId] = React.useState(null); // record to show opened up
@@ -278,8 +278,8 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           onRenameCrate={onRenameCrate} onDeleteCrate={onDeleteCrate} setLibPage={setLibPage}
           recordActions={recordActions} />
       )}
-      {tab === 'lib' && libPage === 'records' && (
-        <MobileLibrary key={libOpenId} openId={libOpenId} records={records}
+      {tab === 'lib' && libPage !== 'crates' && (
+        <MobileLibrary page={libPage} key={libOpenId} openId={libOpenId} records={records}
           daily={libSearch ? null : daily} onOpenDaily={() => setDailyOpen(true)}
           search={libSearch} setSearch={setLibSearch}
           discogsSync={discogsSync} onOpenImport={onOpenImport}
@@ -913,12 +913,12 @@ function LibraryHeader({ page, setPage, note, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 12, position: 'relative' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', gap: 18 }}>
-          {[['records', 'Records'], ['crates', 'Crates']].map(([id, label]) => (
+        <div style={{ display: 'flex', gap: 'min(18px, 4vw)' }}>
+          {[['records', 'Records'], ['crates', 'Crates'], ['dig', 'Dig']].map(([id, label]) => (
             <button key={id} onClick={() => setPage(id)} aria-pressed={page === id} style={{
               minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
               color: 'var(--fg)', opacity: page === id ? 1 : 0.4,
-              fontFamily: 'inherit', fontSize: 26, fontWeight: 700, letterSpacing: -0.6,
+              fontFamily: 'inherit', fontSize: 'min(26px, 6.7vw)', fontWeight: 700, letterSpacing: -0.6,
             }}>{label}</button>
           ))}
         </div>
@@ -929,7 +929,7 @@ function LibraryHeader({ page, setPage, note, children }) {
   );
 }
 
-function MobileLibrary({ records, openId, daily, onOpenDaily, search, setSearch, accent, fg, soft, border,
+function MobileLibrary({ page, records, openId, daily, onOpenDaily, search, setSearch, accent, fg, soft, border,
                          discogsSync, onOpenImport, onAddRecord, recordActions, setLibPage,
                          addTrackIds, onAddTrack }) {
   const [sortBy, setSortBy] = React.useState('recent');
@@ -942,9 +942,10 @@ function MobileLibrary({ records, openId, daily, onOpenDaily, search, setSearch,
   const genre = availableGenres.includes(genreChoice) ? genreChoice : 'All';
   const filtered = filterAndSort(records, { search, genre, sortBy });
   const count = plural(records.length, 'record');
-  return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
-      <LibraryHeader page="records" setPage={setLibPage}
+  const grid = { accent, fg, border, addTrackIds, onAddTrack, recordActions };
+  const top = (
+    <>
+      <LibraryHeader page={page} setPage={setLibPage}
         note={(filtered.length === records.length ? count : `${filtered.length} of ${count}`)
           + (discogsSync.message ? ` · ${discogsSync.message.replace(/\. Tap to .*/, '')}` : '')}>
         <button onClick={() => setMenuOpen(o => !o)} aria-label="Add records" aria-expanded={menuOpen}
@@ -961,10 +962,20 @@ function MobileLibrary({ records, openId, daily, onOpenDaily, search, setSearch,
         genre={genre} setGenre={setGenre} genres={availableGenres}
         fg={fg} soft={soft} border={border} />
 
+    </>
+  );
+  if (page === 'dig') return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flexShrink: 0, padding: '0 18px' }}>{top}</div>
+      <MobileDig records={filtered}
+        renderOpen={(r, onClose) => <MobileRecordGrid key={r.id} records={[r]} openId={r.id} onClose={onClose} {...grid} />} />
+    </div>
+  );
+  return (
+    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px' }}>
+      {top}
       {daily && genre === 'All' && <DailyRow record={daily} onOpen={onOpenDaily} />}
-      <MobileRecordGrid records={filtered} openId={openId} accent={accent} fg={fg} border={border}
-        addTrackIds={addTrackIds} onAddTrack={onAddTrack}
-        recordActions={recordActions} />
+      <MobileRecordGrid records={filtered} openId={openId} {...grid} />
     </div>
   );
 }
@@ -1128,13 +1139,14 @@ function MobileNameForm({ initial = '', placeholder, submitLabel, onSubmit, onCa
 }
 
 // "+" adds a track to the set in progress; addTrackIds are the ones already in it.
-function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
+function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
   const [expanded, setExpanded] = React.useState(openId);
   const [noteTid, setNoteTid] = React.useState(null); // track whose note is being written
   // Opening a record brings it to the top. Another one closing above it shifts
   // the list, so first put it back where it was tapped, then glide from there.
   const opening = React.useRef(null); // { card, top }
   const toggle = (id, button) => {
+    if (onClose && expanded === id) { onClose(); return; }
     const card = button.parentElement;
     opening.current = expanded === id ? null : { card, top: card.getBoundingClientRect().top };
     setExpanded(expanded === id ? null : id);
@@ -1168,9 +1180,9 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                 padding: 8, background: 'transparent', border: 'none',
                 color: fg, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
               }}>
-              <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
+              {!onClose && <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
                 title={r.title} artist={r.artist} size={42}
-                style={{ width: 42, height: 42, borderRadius: 3, flexShrink: 0 }} />
+                style={{ width: 42, height: 42, borderRadius: 3, flexShrink: 0 }} />}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 600,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
