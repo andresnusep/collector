@@ -127,16 +127,52 @@ function SetTimeline({ resolved }) {
 
 // ─────────── Collection health dashboard ───────────
 
-// Artists by number of records. "Various" is a compilation credit, not an artist.
+// Splits a shared credit ("J. Balvin & Bad Bunny") into its artists. A band
+// name can look the same ("Earth, Wind & Fire"), so a part only counts as an
+// artist if it also appears in the library alone or with different names.
+// Parts that don't are kept together as written.
+function creditSplitter(credits) {
+  const pieces = (credit) => credit.split(/(\s+(?:&|feat\.?|ft\.?|vs\.?|x)\s+|,\s+)/i); // name, joiner, name…
+  const partners = new Map(); // part → names that share every credit it appears in
+  const whole = new Set();
+  for (const credit of new Set(credits.map(c => c.toLowerCase()))) {
+    whole.add(credit);
+    const parts = pieces(credit).filter((_, i) => i % 2 === 0);
+    for (const part of parts) {
+      const others = parts.filter(p => p !== part);
+      partners.set(part, (partners.get(part) || others).filter(p => others.includes(p)));
+    }
+  }
+  const isArtist = (part) => whole.has(part.toLowerCase()) || !partners.get(part.toLowerCase()).length;
+  return (credit) => {
+    const names = [];
+    let rest = ''; // run of parts not known as artists
+    pieces(credit).forEach((piece, i, all) => {
+      if (i % 2) return;
+      if (isArtist(piece)) {
+        if (rest) names.push(rest);
+        rest = '';
+        names.push(piece);
+      } else rest = rest ? rest + all[i - 1] + piece : piece;
+    });
+    return rest ? [...names, rest] : names;
+  };
+}
+
+// Artists by number of records; a shared record counts for each of them.
+// "Various" is a compilation credit, not an artist.
 function topArtists(records) {
+  const credits = records.map(r => (r.artist || '').trim())
+    .filter(name => name && !/^(various( artists)?|unknown)$/i.test(name));
+  const split = creditSplitter(credits);
   const counts = new Map();
-  for (const r of records) {
-    const name = (r.artist || '').trim();
-    if (!name || /^(various( artists)?|unknown)$/i.test(name)) continue;
-    const key = name.toLowerCase();
-    const row = counts.get(key) || { key, label: name, value: 0 };
-    row.value++;
-    counts.set(key, row);
+  for (const credit of credits) {
+    const names = new Map(split(credit).map(name => [name.toLowerCase(), name]));
+    for (const [key, label] of names) {
+      const row = counts.get(key) || { key, label, value: 0 };
+      row.value++;
+      counts.set(key, row);
+    }
   }
   return [...counts.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
