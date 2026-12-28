@@ -453,6 +453,34 @@ function SectionHeader({ children }) {
 
 // ─────────── Gig mode ───────────
 
+// Stops the screen from locking while `on`. The browser drops the lock when you
+// leave the app, so it's asked for again on return. A refusal (low battery, or
+// no tap yet) is retried on the next tap.
+function useScreenOn(on) {
+  React.useEffect(() => {
+    if (!on || !navigator.wakeLock) return;
+    let lock = null, asking = false, stopped = false;
+    const ask = async () => {
+      if (asking || stopped || document.hidden || (lock && !lock.released)) return;
+      asking = true;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (stopped) lock.release().catch(() => {});
+      } catch {}
+      asking = false;
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    document.addEventListener('click', ask);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', ask);
+      document.removeEventListener('click', ask);
+      lock?.release().catch(() => {});
+    };
+  }, [on]);
+}
+
 function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                    theme, accent, onClose }) {
   const [index, setIndex] = React.useState(0);
@@ -481,14 +509,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
 
   React.useEffect(() => { setElapsed(0); }, [index]);
 
-  // Wake lock
-  React.useEffect(() => {
-    let lock = null;
-    (async () => {
-      try { lock = await navigator.wakeLock?.request('screen'); } catch {}
-    })();
-    return () => { try { lock?.release?.(); } catch {} };
-  }, []);
+  useScreenOn(true);
 
   const next = () => setIndex(i => Math.min(resolved.length - 1, i + 1));
   const prev = () => setIndex(i => Math.max(0, i - 1));

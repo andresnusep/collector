@@ -320,6 +320,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
                     accent, fg, bg, border }) {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const current = queue[position];
+  useScreenOn(!!current);
   // iTunes preview playback — shared <audio> element, one-track-at-a-time.
   const audioRef = React.useRef(null);
   const [playingTid, setPlayingTid] = React.useState(null);
