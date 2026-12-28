@@ -1189,8 +1189,8 @@ function PublicTopBar({ viewerSession, onExit }) {
         color: 'var(--fg)', padding: 0, display: 'flex', alignItems: 'center', gap: 8,
       }}>
         <picture>
-          <source srcSet="kollectorlogo.webp" type="image/webp" />
-          <img src="kollectorlogo.png" alt="Kollector Studio"
+          <source srcSet="kollectorlogo.webp?v=2" type="image/webp" />
+          <img src="kollectorlogo.png?v=2" alt="Kollector Studio"
             className="brand-logo"
             style={{ height: 26, width: 'auto', display: 'block' }} />
         </picture>

@@ -70,8 +70,8 @@ function SignInScreen({ tweaks }) {
           {/* Full wordmark logo. The PNG has its own internal padding, so no
               extra margin needed. Capped width keeps it readable on phones. */}
           <picture>
-            <source srcSet="kollectorlogo.webp" type="image/webp" />
-            <img src="kollectorlogo.png" alt="Kollector Studio"
+            <source srcSet="kollectorlogo.webp?v=2" type="image/webp" />
+            <img src="kollectorlogo.png?v=2" alt="Kollector Studio"
               className="brand-logo"
               style={{ maxWidth: 220, width: '60%', height: 'auto', display: 'block',
                 margin: '0 auto' }} />

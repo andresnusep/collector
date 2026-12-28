@@ -73,8 +73,8 @@ function MaintenanceScreen() {
       fontFamily: 'JetBrains Mono, monospace', padding: '40px 24px', gap: 18,
     }}>
       <picture>
-        <source srcSet="kollectorlogo.webp" type="image/webp" />
-        <img src="kollectorlogo.png" alt="Kollector Studio"
+        <source srcSet="kollectorlogo.webp?v=2" type="image/webp" />
+        <img src="kollectorlogo.png?v=2" alt="Kollector Studio"
           style={{ maxWidth: 160, width: '60%', height: 'auto' }} />
       </picture>
       <div style={{
