@@ -193,7 +193,8 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           onAddTracks={() => { setAddSetId(gigSet ? gigSet.id : null); setTab('lib'); }}
           onAddSuggestion={(tid, title) =>
             editSet(gigSet, [...gigSet.trackIds, tid], `Added ${title}`)}
-          accent={accent} fg={fg} soft={soft} border={border} />
+          onTapBpm={() => setTab('sync')}
+          accent={accent} fg={fg} bg={bg} border={border} />
       )}
       {tab === 'set' && (openSet ? (
         <MobileSetPage key={openSet.id} savedSet={openSet} records={records}
@@ -294,7 +295,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
 // ─────────── Now (gig mode) ───────────
 
 function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPickSet,
-                    onAddTracks, onAddSuggestion, accent, fg, soft, border }) {
+                    onAddTracks, onAddSuggestion, onTapBpm, accent, fg, bg, border }) {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const current = queue[position];
   // iTunes preview playback — shared <audio> element, one-track-at-a-time.
@@ -438,14 +439,16 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
 
       <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexShrink: 0 }}>
         <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
-          title={r.title} artist={r.artist} size={96}
-          style={{ width: 96, height: 96, borderRadius: 6, flexShrink: 0 }} />
+          title={r.title} artist={r.artist} size={120}
+          style={{ width: 120, height: 120, borderRadius: 6, flexShrink: 0,
+            boxShadow: '0 12px 28px rgba(0,0,0,0.35)' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
             fontSize: 20, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.15,
             overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           }}>{t.title}</div>
-          <div style={{ ...ellipsis, fontSize: 14, color: 'var(--dim)', marginTop: 4 }}>
+          <div style={{ fontSize: 14, lineHeight: 1.3, color: 'var(--dim)', marginTop: 6, overflow: 'hidden',
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
             {t.n ? `${t.n} · ` : ''}{r.artist}</div>
         </div>
         <PreviewBtn state={previewState(current.tid)} size={44}
@@ -454,31 +457,52 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
       </div>
 
       {/* The one thing to read from across the booth is the BPM */}
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, margin: '16px 0 18px', flexShrink: 0,
-        fontVariantNumeric: 'tabular-nums' }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 'min(100px, 25vw)', fontWeight: 700, lineHeight: 0.85, letterSpacing: -5, marginLeft: -5 }}>{t.bpm ?? '—'}</div>
-          <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 10 }}>BPM</div>
+      <div style={{ background: accent, color: '#0E0C0A', borderRadius: 14, padding: '18px 16px 16px',
+        margin: '22px 0 8px', flexShrink: 0, minHeight: 128, boxSizing: 'border-box',
+        display: 'flex', alignItems: 'flex-end', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {t.bpm != null ? (
+            <>
+              <div style={{ fontSize: 'min(104px, calc(40vw - 52px))', fontWeight: 700, lineHeight: 0.8,
+                letterSpacing: '-0.05em', marginLeft: '-0.03em' }}>{t.bpm}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, marginTop: 14 }}>BPM</div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 12 }}>No BPM yet</div>
+              <button onClick={onTapBpm} style={{ ...phoneButton, border: 'none',
+                background: '#0E0C0A', color: '#F4EFE6' }}>Tap it in Sync</button>
+            </>
+          )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '6px 12px', alignItems: 'baseline',
-          fontSize: 13, color: 'var(--dim)' }}>
-          {[['Key', t.key || '—'], ['RPM', r.rpm && r.rpm !== 33 ? r.rpm : '33⅓']].map(([label, value]) => (
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '8px 10px', alignItems: 'baseline',
+          fontSize: 13, fontWeight: 600 }}>
+          {[['Key', t.key], ['RPM', r.rpm && r.rpm !== 33 ? r.rpm : '33⅓']].map(([label, value]) => value && (
             <React.Fragment key={label}>
               <span>{label}</span>
-              <span style={{ fontSize: 28, fontWeight: 700, lineHeight: 1, color: fg }}>{value}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, lineHeight: 1 }}>{value}</span>
             </React.Fragment>
           ))}
           {t.energy >= 1 && t.energy <= 5 && (
-            <><span>Energy</span><EnergyMeter value={t.energy} size={8} /></>
+            <>
+              <span>Energy</span>
+              <span role="img" aria-label={`${t.energy} of 5`} style={{ display: 'flex', gap: 4 }}>
+                {[1, 2, 3, 4, 5].map(n => (
+                  <span key={n} style={{ width: 8, height: 8, borderRadius: 4, boxSizing: 'border-box',
+                    border: '1.5px solid #0E0C0A', background: n <= t.energy ? '#0E0C0A' : 'transparent' }} />
+                ))}
+              </span>
+            </>
           )}
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 22, flexShrink: 0 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexShrink: 0 }}>
         <button onClick={() => playAt(position - 1)} aria-label="Previous track"
-          style={{ ...phoneButton, width: 64, minHeight: 56, fontSize: 18 }}>←</button>
+          style={{ ...phoneButton, width: 64, minHeight: 60, fontSize: 18, borderRadius: 14 }}>←</button>
         <button onClick={() => playAt(position + 1)}
-          style={{ ...phoneButtonMain, flex: 1, minHeight: 56, fontSize: 16, background: accent }}>Next track</button>
+          style={{ ...phoneButton, flex: 1, minHeight: 60, fontSize: 17, fontWeight: 700, borderRadius: 14,
+            border: 'none', background: fg, color: bg }}>Next track →</button>
       </div>
 
       {upNext.length > 0 && (

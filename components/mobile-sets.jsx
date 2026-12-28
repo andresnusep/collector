@@ -254,8 +254,9 @@ function MobileSetTracks({ queue, onMove, onRemove }) {
 function TrackNumbers({ track }) {
   return (
     <div style={{ textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-      <div style={{ fontSize: 15, fontWeight: 700 }}>{track.bpm ?? '—'}</div>
-      <div style={{ fontSize: 12, color: 'var(--dim)' }}>{track.key || '—'}</div>
+      {track.bpm != null && <div style={{ fontSize: 15, fontWeight: 700 }}>{track.bpm}</div>}
+      {(track.key || track.bpm == null) && (
+        <div style={{ fontSize: 12, color: 'var(--dim)' }}>{track.key || 'No BPM'}</div>)}
     </div>
   );
 }
