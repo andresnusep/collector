@@ -127,10 +127,32 @@ function SetTimeline({ resolved }) {
 
 // ─────────── Collection health dashboard ───────────
 
+// The same leader is often credited with a band: "Ray Barretto Y Su Orquestra",
+// "Ray Barretto Charanga Band". Those count for the leader.
+const BAND_WORD = '(?:orquesta|orquestra|orchestra|orchester|orchestre|arkestra|band|banda|big band|conjunto|combo|charanga|'
+  + 'ensemble|group|grupo|trio|trío|quartet|quartett|cuarteto|quintet|quinteto|sextet|sexteto|septet|septeto|octet)';
+const HIS_BAND = new RegExp(`\\s+(?:y|e|con|and|&|with)\\s+(?:su|sus|sua|seu|his|her|their)\\s+(?:[^\\s&,]+\\s+){0,3}?${BAND_WORD}(?=\\s*(?:$|[&,]))`, 'gi');
+const ONLY_BAND_WORDS = new RegExp(`^(?:the\\s+)?${BAND_WORD}(?:\\s+${BAND_WORD})*$`, 'i');
+const ENDS_IN_BAND = new RegExp(`(?:^|\\s)${BAND_WORD}$`, 'i');
+
+// "Ray Barretto Charanga Band" → "Ray Barretto", if that artist is in `known`
+// (lowercase name → name). A one-word name needs a plain "Band" or "Trio" after
+// it, so "Love Unlimited Orchestra" isn't taken for "Love".
+function bandLeader(name, known) {
+  const words = name.split(/\s+/);
+  for (let n = words.length - 1; n >= Math.max(1, words.length - 3); n--) {
+    const leader = known.get(words.slice(0, n).join(' ').toLowerCase());
+    const tail = words.slice(n).join(' ');
+    if (leader && (n > 1 ? ENDS_IN_BAND : ONLY_BAND_WORDS).test(tail)) return leader;
+  }
+  return name;
+}
+
 // Splits a shared credit ("J. Balvin & Bad Bunny") into its artists. A band
 // name can look the same ("Earth, Wind & Fire"), so a part only counts as an
 // artist if it also appears in the library alone or with different names.
-// Parts that don't are kept together as written.
+// Parts that don't are kept together when they make up the whole credit or are
+// credited that way elsewhere.
 function creditSplitter(credits) {
   const pieces = (credit) => credit.split(/(\s+(?:&|feat\.?|ft\.?|vs\.?|x)\s+|,\s+)/i); // name, joiner, name…
   const partners = new Map(); // part → names that share every credit it appears in
@@ -146,28 +168,37 @@ function creditSplitter(credits) {
   const isArtist = (part) => whole.has(part.toLowerCase()) || !partners.get(part.toLowerCase()).length;
   return (credit) => {
     const names = [];
-    let rest = ''; // run of parts not known as artists
+    let rest = '', restParts = []; // run of parts not known as artists
+    const flush = () => {
+      if (rest) names.push(...(rest === credit || whole.has(rest.toLowerCase()) ? [rest] : restParts));
+      rest = ''; restParts = [];
+    };
     pieces(credit).forEach((piece, i, all) => {
       if (i % 2) return;
       if (isArtist(piece)) {
-        if (rest) names.push(rest);
-        rest = '';
+        flush();
         names.push(piece);
-      } else rest = rest ? rest + all[i - 1] + piece : piece;
+      } else {
+        rest = rest ? rest + all[i - 1] + piece : piece;
+        restParts.push(piece);
+      }
     });
-    return rest ? [...names, rest] : names;
+    flush();
+    return names;
   };
 }
 
 // Artists by number of records; a shared record counts for each of them.
 // "Various" is a compilation credit, not an artist.
 function topArtists(records) {
-  const creditOf = (r) => (r.artist || '').trim();
+  const creditOf = (r) => (r.artist || '').replace(HIS_BAND, '').trim();
   const credited = records.filter(r => !/^(various( artists)?|unknown)?$/i.test(creditOf(r)));
   const split = creditSplitter(credited.map(creditOf));
+  const splits = credited.map(r => split(creditOf(r)));
+  const known = new Map(splits.flat().map(name => [name.toLowerCase(), name]));
   const counts = new Map();
-  for (const record of credited) {
-    const names = new Map(split(creditOf(record)).map(name => [name.toLowerCase(), name]));
+  for (const [i, record] of credited.entries()) {
+    const names = new Map(splits[i].map(name => bandLeader(name, known)).map(name => [name.toLowerCase(), name]));
     for (const [key, label] of names) {
       const row = counts.get(key) || { key, label, value: 0, records: [] };
       row.value++;
