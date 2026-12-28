@@ -53,19 +53,40 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
   const [bpm, setBpm] = React.useState(null);
   const [saved, setSaved] = React.useState('');
   const at = missing.findIndex(m => m.tid === tid);
-  const now = missing[at];
+  // While a save plays out, the track just saved stays on screen for a moment.
+  const [leaving, setLeaving] = React.useState(null);
+  const [wave, setWave] = React.useState(null); // { x, y }
+  const swap = React.useRef(0);
+  React.useEffect(() => () => clearTimeout(swap.current), []);
+  const now = leaving || missing[at];
   const go = (row) => { setBpm(null); setTid(row ? row.tid : null); };
   // The one after this, or back to the first that was skipped.
   const next = missing.length > 1 ? missing[(at + 1) % missing.length] : null;
-  const save = () => {
+  const save = (e) => {
     onSetTrackBpm(now.record.id, now.i, Math.round(bpm));
-    setSaved(`${now.track.title} is now ${Math.round(bpm)} BPM`);
-    go(next);
+    const finish = () => {
+      setLeaving(null);
+      setSaved(`${now.track.title} is now ${Math.round(bpm)} BPM`);
+      go(next);
+    };
+    if (calmMotion()) { finish(); return; }
+    const box = e.currentTarget.getBoundingClientRect();
+    setLeaving(now);
+    setWave({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    swap.current = setTimeout(finish, WAVE_SWAP_MS);
   };
+  const waveLayer = wave && <DotWave key="wave" {...wave} onDone={() => setWave(null)} />;
+  const motion = leaving ? `cs-leave ${WAVE_SWAP_MS}ms ease-in both` : wave ? 'cs-enter 420ms ease-out both' : 'none';
   const line = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
   if (now) return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+    <>
+    {waveLayer}
+    <style>{`
+      @keyframes cs-leave { to { opacity: 0; filter: blur(8px) } }
+      @keyframes cs-enter { from { opacity: 0; filter: blur(8px) } }
+    `}</style>
+    <div key={now.tid} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', animation: motion }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button onClick={() => go(null)} style={{ ...phoneButton, border: 'none', background: 'var(--soft)' }}>‹ List</button>
         <div aria-live="polite" style={{ ...line, flex: 1, textAlign: 'right', fontSize: 13, color: 'var(--dim)' }}>
@@ -83,16 +104,19 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
       <div><PreviewButton key={now.tid} tid={now.tid} artist={now.record.artist} title={now.track.title} /></div>
       <TapDeck key={`deck-${now.tid}`} name="" bpm={bpm} onBpm={setBpm} accent={accent} fg={fg} darkMode={darkMode} />
       <div style={{ display: 'flex', gap: 10, paddingTop: 12 }}>
-        <button onClick={() => go(next)} style={{ ...phoneButton, minHeight: 50, border: 'none', background: 'var(--soft)' }}>
+        <button onClick={() => go(next)} disabled={!!leaving} style={{ ...phoneButton, minHeight: 50, border: 'none', background: 'var(--soft)' }}>
           Skip</button>
-        <button onClick={save} disabled={!bpm} style={{ ...phoneButtonMain, minHeight: 50, flex: 1, fontSize: 16,
+        <button onClick={save} disabled={!bpm || !!leaving} style={{ ...phoneButtonMain, minHeight: 50, flex: 1, fontSize: 16,
           opacity: bpm ? 1 : 0.4 }}>
           {!bpm ? 'Tap in time with the beat' : `Save ${Math.round(bpm)}${next ? ' and next' : ''}`}</button>
       </div>
     </div>
+    </>
   );
 
   return (
+    <>
+    {waveLayer}
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
       <button onClick={onClose} style={{ ...phoneButton, border: 'none', background: 'var(--soft)' }}>‹ Sync</button>
       <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6, marginTop: 14 }}>Missing BPM</div>
@@ -125,5 +149,6 @@ function MissingBpm({ records, savedSets, onSetTrackBpm, onClose, accent, fg, da
           border: 'none', background: 'var(--soft)' }}>Show more</button>
       )}
     </div>
+    </>
   );
 }
