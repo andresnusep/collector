@@ -1670,9 +1670,11 @@ function TopBar({ view, search, setSearch, viewStyle, setViewStyle, genreFilter,
             view === 'dashboard' ? 'Collection health' : ''
           }</div>
           <h1 style={{
-            margin: 0, fontSize: 44, fontWeight: 800, letterSpacing: -1.6, lineHeight: 1,
+            margin: 0, fontSize: 42, fontWeight: 600, letterSpacing: -1, lineHeight: 1,
+            // A crate keeps the name it was given
+            textTransform: view === 'crates' && activeCrateName ? 'none' : 'uppercase',
           }}>
-            {view === 'collection' && <>Collection<span style={{ color: 'var(--accent)' }}>.</span></>}
+            {view === 'collection' && <>Kollection<span style={{ color: 'var(--accent)' }}>.</span></>}
             {view === 'crates' && (activeCrateName
               ? <>{activeCrateName}<span style={{ color: 'var(--accent)' }}>.</span></>
               : <>Crates<span style={{ color: 'var(--accent)' }}>.</span></>)}
