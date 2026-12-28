@@ -731,7 +731,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                           style={{
                             display: 'flex', gap: 10, alignItems: 'center', padding: 10,
                             borderRadius: 8, background: 'var(--hover)',
-                            border: `1px solid ${good ? accentColor : 'var(--border)'}`,
+                            border: `1px solid ${good ? 'var(--match)' : 'var(--border)'}`,
                             color: 'var(--fg)', fontFamily: 'inherit',
                             width: '100%',
                           }}>
@@ -756,7 +756,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
                           <div style={{ textAlign: 'right', flexShrink: 0 }}>
                             <div style={{ fontFamily: 'JetBrains Mono, monospace',
                               fontSize: 16, fontWeight: 700,
-                              color: good ? accentColor : 'var(--fg)' }}>
+                              color: 'var(--fg)' }}>
                               {s.track.bpm}
                             </div>
                             <div style={{ fontFamily: 'JetBrains Mono, monospace',
@@ -907,12 +907,12 @@ function TransitionHint({ fromBpm, toBpm, fromKey, toKey, accentColor }) {
       background: good
         ? `color-mix(in oklab, ${accentColor} 12%, transparent)`
         : 'var(--hover)',
-      border: `1px solid ${good ? accentColor : 'var(--border)'}`,
+      border: `1px solid ${good ? 'var(--match)' : 'var(--border)'}`,
       marginBottom: 20,
     }}>
       <div style={{
         fontFamily: 'JetBrains Mono, monospace', fontSize: 9, letterSpacing: 1.5,
-        textTransform: 'uppercase', color: good ? accentColor : 'var(--dim)',
+        textTransform: 'uppercase', color: good ? 'var(--fg)' : 'var(--dim)',
         marginBottom: 6,
       }}>Transition</div>
       <div style={{ fontSize: 14 }}>
@@ -1495,7 +1495,7 @@ function TrackPicker({ records, trackIds, onAdd }) {
                       <span style={{
                         fontFamily: 'JetBrains Mono, monospace', fontSize: 10, fontWeight: 700,
                         padding: '2px 6px', borderRadius: 3,
-                        background: 'var(--accent)', color: 'var(--on-accent)',
+                        background: 'var(--match)', color: 'var(--on-accent)',
                       }}>{inSetCount}/{r.tracks.length}</span>
                     )}
                     <span style={{ color: 'var(--dim)', fontSize: 11, width: 12, textAlign: 'center' }}>

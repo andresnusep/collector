@@ -485,7 +485,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
   const inThisSet = new Set(queue.map(q => q.record.id));
 
   // One line in Up next or Suggestions. Tapping the text plays it, if it can.
-  const row = ({ tid, record, track }, { note, onOpen, action }) => (
+  const row = ({ tid, record, track }, { note, fits, onOpen, action }) => (
     <div key={tid} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60,
       borderBottom: `1px solid ${border}` }}>
       <div onClick={onOpen} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12,
@@ -496,7 +496,9 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...ellipsis, fontSize: 14, fontWeight: 600 }}>{track.title}</div>
           <div style={{ ...ellipsis, fontSize: 12, color: 'var(--dim)', marginTop: 1 }}>
-            {track.fav && <FavoriteHeart inline />}{note}</div>
+            {track.fav && <FavoriteHeart inline />}
+            {fits && <span aria-hidden="true" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4,
+              background: 'var(--match)', marginRight: 5 }} />}{note}</div>
         </div>
         <PitchNumbers track={track} playingBpm={t.bpm} />
       </div>
@@ -592,7 +594,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           </div>
           <button onClick={() => onToggleMix(previous.tid, current.tid)} aria-pressed={mixed} style={{
             ...phoneButton, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8,
-            ...(mixed && { background: accent, color: 'var(--on-accent)', borderColor: 'transparent' }),
+            ...(mixed && { background: 'var(--match)', color: 'var(--on-accent)', borderColor: 'transparent' }),
           }}>{mixed && Icon.Check} Good mix</button>
         </div>
       )}
@@ -635,6 +637,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           <div style={sectionTitle}>Closest matches</div>
           <div style={{ fontSize: 12, color: 'var(--dim)', marginBottom: 2 }}>From the records in this set</div>
           {matches.map(s => row(s, {
+            fits: s.keyPenalty <= 1,
             note: ['Same key', 'Key fits', 'Key is close'][Math.ceil(s.keyPenalty)] || 'Key clashes',
             action: <button onClick={() => onAddSuggestion(s.tid, s.track.title)}
               aria-label={`Add ${s.track.title} to the set`} style={roundButton(false, border, fg, accent)}>+</button>,
@@ -987,7 +990,7 @@ function MobileLibrary({ page, records, openId, daily, onOpenDaily, search, setS
 // steps the energy 1 to 5, then back to not set.
 function MobileTrackNumbers({ track, onSetEnergy }) {
   const v = track.energy >= 1 && track.energy <= 5 ? Math.round(track.energy) : 0;
-  const color = v <= 2 ? '#1FA94C' : v === 3 ? '#F5B400' : '#D3163A'; // as EnergyMeter
+  const color = v <= 2 ? '#00BF5A' : v === 3 ? '#F5B400' : '#D3163A'; // as EnergyMeter
   return (
     <button onClick={() => onSetEnergy(v === 5 ? 0 : v + 1)}
       aria-label={`${track.bpm != null ? `${track.bpm} BPM` : 'No BPM'}${track.key ? `, key ${track.key}` : ''}. Energy for ${track.title}: ${v ? `${v} of 5` : 'not set'}`}
@@ -1198,7 +1201,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                 <span style={{
                   fontSize: 12, fontWeight: 700,
                   padding: '2px 6px', borderRadius: 4,
-                  background: accent, color: 'var(--on-accent)', flexShrink: 0,
+                  background: 'var(--match)', color: 'var(--on-accent)', flexShrink: 0,
                 }}>{inCount} in set</span>
               )}
               <span style={{ opacity: 0.4, fontSize: 11, flexShrink: 0,
@@ -1240,7 +1243,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                         onSetEnergy={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
                       <button onClick={() => onAddTrack(tid, t.title)}
                         aria-label={inSet ? `${t.title} is in the set. Choose sets` : `Add ${t.title} to a set`}
-                        style={roundButton(inSet, border, fg, accent)}>{inSet ? '✓' : '+'}</button>
+                        style={roundButton(inSet, border, fg, 'var(--match)')}>{inSet ? '✓' : '+'}</button>
                     </div>
                     {noteTid === tid && recordActions && (
                       <TrackNoteEditor note={t.note} title={t.title} onDone={() => setNoteTid(null)}

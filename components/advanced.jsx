@@ -1149,7 +1149,7 @@ function CrateRecordCard({ record, onSelect, onRemove, onAddToSet, inSet, densit
           style={{
             position: 'absolute', bottom: 8, right: 8, zIndex: 2,
             width: 32, height: 32, borderRadius: 16, border: 'none', cursor: 'pointer',
-            background: inSet ? 'var(--accent)' : 'var(--bg)',
+            background: inSet ? 'var(--match)' : 'var(--bg)',
             color: inSet ? 'var(--on-accent)' : 'var(--fg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             opacity: hover || inSet ? 1 : 0, transition: 'all 0.15s',

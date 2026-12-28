@@ -114,7 +114,7 @@ function TapDeck({ name, bpm, onBpm, onSave, accent, fg, darkMode }) {
 
 // The line between the decks doubles as Deck 2's pitch fader: the dot sits
 // where the real one should go.
-function PitchLine({ pct, message, accent, fg, bg }) {
+function PitchLine({ pct, message, fg, bg }) {
   const ready = pct != null;
   const matched = ready && Math.abs(pct) < 0.1;
   const clamped = ready ? Math.max(-PITCH_RANGE, Math.min(PITCH_RANGE, pct)) : 0;
@@ -135,7 +135,7 @@ function PitchLine({ pct, message, accent, fg, bg }) {
           <div style={{
             position: 'absolute', top: 0, width: 18, height: 18, boxSizing: 'border-box',
             left: `calc(${(clamped + PITCH_RANGE) / (2 * PITCH_RANGE)} * (100% - 18px))`,
-            borderRadius: '50%', background: matched ? accent : fg,
+            borderRadius: '50%', background: matched ? 'var(--match)' : fg,
             border: `3px solid ${matched ? fg : bg}`,
             transition: 'left 0.2s ease-out',
           }} />
@@ -241,7 +241,7 @@ function MobileSync({ bpms, setBpms, records, setTrackIds, nowTid, nextTid, onSe
         @media (prefers-reduced-motion: reduce) { .cs-beat-ring { animation: none; opacity: 0.4 } }
       `}</style>
       <TapDeck name="Deck 1" bpm={one} onBpm={set(0)} onSave={() => setSaving(Math.round(one))} {...look} />
-      <PitchLine message={saved} pct={one && two ? pitchToMatch(two, one) : null} accent={accent} fg={fg} bg={bg} />
+      <PitchLine message={saved} pct={one && two ? pitchToMatch(two, one) : null} fg={fg} bg={bg} />
       <TapDeck name="Deck 2" bpm={two} onBpm={set(1)} onSave={() => setSaving(Math.round(two))} {...look} />
       {saving != null && (
         <BpmTrackPicker bpm={saving} records={records} setTrackIds={setTrackIds}

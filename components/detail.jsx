@@ -269,8 +269,8 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
               <div key={i} style={{
                 display: 'flex', alignItems: 'center', gap: 10,
                 padding: '10px 8px', borderRadius: 6,
-                background: added ? 'color-mix(in oklab, var(--accent) 10%, transparent)' : 'transparent',
-                border: `1px solid ${added ? 'color-mix(in oklab, var(--accent) 40%, transparent)' : 'transparent'}`,
+                background: added ? 'color-mix(in oklab, var(--match) 10%, transparent)' : 'transparent',
+                border: `1px solid ${added ? 'color-mix(in oklab, var(--match) 40%, transparent)' : 'transparent'}`,
                 marginBottom: 4, transition: 'all 0.12s',
               }}>
                 <button
@@ -301,7 +301,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                       }}>MP3</span>
                     )}
                     {/* Saved-set membership pill. Distinct from the live-builder
-                        tint (whole-row accent + ✓): an outlined accent pill that
+                        tint (whole-row green + ✓): an outlined accent pill that
                         names the set, or "IN N SETS" when a track lives in
                         several. Hover lists them all. */}
                     {(() => {
@@ -379,7 +379,7 @@ function RecordDetail({ record, onClose, onPrev, onNext, positionLabel, onAddTra
                   title="Add to a set"
                   style={{
                     width: 28, height: 28, borderRadius: 14, border: 'none',
-                    background: added ? 'var(--accent)' : 'var(--border)',
+                    background: added ? 'var(--match)' : 'var(--border)',
                     color: added ? 'var(--on-accent)' : 'var(--fg)',
                     cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                     flexShrink: 0,
@@ -924,7 +924,7 @@ function EnergyMeter({ value, onChange, size = 10 }) {
   // Read-only mode with no energy → don't render at all so list rows
   // without a value don't get 5 empty placeholder dots.
   if (!interactive && v === 0) return null;
-  const colorFor = (n) => n <= 2 ? '#1FA94C'  // green (chill)
+  const colorFor = (n) => n <= 2 ? '#00BF5A'  // green (chill)
     : n === 3 ? '#F5B400'                       // amber (mid)
     : '#D3163A';                                // red (peak)
   return (

@@ -65,7 +65,7 @@ function GridCard({ record, onSelect, onAddToSet, inSet, density, showOverlays }
             position: 'absolute', bottom: 8, right: 8, zIndex: 2,
             width: 32, height: 32, borderRadius: 16,
             border: 'none', cursor: 'pointer',
-            background: inSet ? 'var(--accent)' : 'var(--bg)',
+            background: inSet ? 'var(--match)' : 'var(--bg)',
             color: inSet ? 'var(--on-accent)' : 'var(--fg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             opacity: hover || inSet ? 1 : 0,
@@ -155,7 +155,7 @@ function CollectionList({ records, onSelect, onAddToSet, inSet, density, showOve
                 title={added ? 'Open album — some tracks already in set' : 'Open album to pick tracks'}
                 style={{
                   width: 28, height: 28, borderRadius: 14, border: 'none',
-                  background: added ? 'var(--accent)' : 'var(--border)',
+                  background: added ? 'var(--match)' : 'var(--border)',
                   color: added ? 'var(--on-accent)' : 'var(--fg)',
                   cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -244,7 +244,7 @@ function CrateRow({ genre, records, onSelect, onAddToSet, inSet, showOverlays })
                   position: 'absolute', bottom: 8, right: 8,
                   width: 30, height: 30, borderRadius: 15,
                   border: 'none', cursor: 'pointer',
-                  background: inSet(r.id) ? 'var(--accent)' : 'var(--bg)',
+                  background: inSet(r.id) ? 'var(--match)' : 'var(--bg)',
                   color: inSet(r.id) ? 'var(--on-accent)' : 'var(--fg)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.3)',

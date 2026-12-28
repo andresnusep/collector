@@ -457,7 +457,7 @@ function TrackRow({ resolved, index, onRemove, onMoveUp, onMoveDown, bpmDelta, k
           <span style={{
             width: 6, height: 6, borderRadius: '50%',
             background: keyTransition.unknown ? 'var(--dim)'
-              : (keyTransition.harmonic ? 'oklch(0.75 0.18 145)' : 'oklch(0.7 0.18 30)'),
+              : (keyTransition.harmonic ? 'var(--match)' : 'oklch(0.7 0.18 30)'),
           }} />
           <span>
             {keyTransition.unknown ? 'unknown key' : (keyTransition.harmonic ? 'harmonic' : 'tension')}

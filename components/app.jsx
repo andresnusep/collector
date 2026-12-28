@@ -1541,8 +1541,8 @@ function ApiStatus({ label, ok }) {
     }}>
       <span style={{
         width: 6, height: 6, borderRadius: '50%',
-        background: ok ? 'oklch(0.75 0.18 145)' : 'oklch(0.65 0.2 20)',
-        boxShadow: ok ? '0 0 6px oklch(0.75 0.18 145)' : 'none',
+        background: ok ? 'var(--match)' : 'oklch(0.65 0.2 20)',
+        boxShadow: ok ? '0 0 6px var(--match)' : 'none',
       }} />
       {label}
     </div>
