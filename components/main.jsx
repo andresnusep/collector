@@ -91,7 +91,7 @@ function MaintenanceScreen() {
       <div style={{
         marginTop: 8, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase',
         color: 'var(--dim, #8A8A8A)', opacity: 0.6,
-      }}>For vinyl DJs · v1.0 BETA</div>
+      }}>For vinyl DJs · v4.0 Beta</div>
     </div>
   );
 }

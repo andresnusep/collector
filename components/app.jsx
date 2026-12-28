@@ -1362,7 +1362,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
       {/* Wordmark — the brand-logo class flips luminance in dark/warm themes
           while keeping STUDIO orange (see index.html). <picture> serves WebP
           where supported (60% smaller) and falls back to PNG elsewhere.
-          The "For vinyl DJs · v1.0 BETA" tagline used to live under this
+          The "For vinyl DJs · v4.0 Beta" tagline used to live under this
           logo; user moved it down to the attribution footer so it doesn't
           compete with the brand mark. */}
       <div style={{ marginBottom: 18 }}>
@@ -1497,7 +1497,7 @@ function Sidebar({ view, setView, set, records, gigs, onOpenImport, onAddRecord,
           marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)',
           letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--dim)',
           opacity: 0.7,
-        }}>For vinyl DJs · v1.0 BETA</div>
+        }}>For vinyl DJs · v4.0 Beta</div>
       </div>
     </aside>
   );

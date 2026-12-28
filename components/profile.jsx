@@ -220,7 +220,7 @@ function ProfileHeader({ profile, isOwner, recordsCount = 0, setsCount, gigsCoun
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {isOwner
               ? (profile.is_discoverable ? 'Profile · Public' : 'Profile · Private')
-              : 'DJ Profile · v1.0'}
+              : 'DJ Profile · v4.0'}
             {profile.slug && (
               <span className="cs-profile-bar-slug">
                 {' · '}
