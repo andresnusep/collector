@@ -76,7 +76,7 @@ function MobileDig({ records, renderOpen }) {
       face.style.transformOrigin = above ? '50% 0' : '50% 100%';
       face.style.transform = above ? `translateY(${DIG.spine}px) rotateX(-90deg)` : `translateY(${-size}px) rotateX(90deg)`;
       node.querySelector('[data-shade]').style.background =
-        `linear-gradient(${above ? 180 : 0}deg, transparent 20%, rgba(0,0,0,0.6))`;
+        `linear-gradient(${above ? 180 : 0}deg, transparent 20%, rgba(0,0,0,0.35))`;
     }
   };
   React.useLayoutEffect(place);
@@ -88,7 +88,7 @@ function MobileDig({ records, renderOpen }) {
   };
 
   return (
-    <div style={{ flex: 1, minHeight: 0, position: 'relative', background: '#0E0C0A' }}>
+    <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
       <div ref={scroller} onScroll={onScroll} data-dig="" style={{ position: 'absolute', inset: 0, overflowY: 'auto',
         overflowX: 'hidden', overscrollBehavior: 'contain' }}>
         {box && (
@@ -106,7 +106,7 @@ function MobileDig({ records, renderOpen }) {
       </div>
       {!records.length && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#F4EFE6', opacity: 0.6, fontSize: 14 }}>No records here</div>
+          color: 'var(--dim)', fontSize: 14 }}>No records here</div>
       )}
       {open && (
         <div role="dialog" aria-label={open.title} style={{ position: 'absolute', inset: 0, zIndex: 2, overflowY: 'auto',
