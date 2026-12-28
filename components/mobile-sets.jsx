@@ -371,7 +371,8 @@ function PitchNumbers({ track, playingBpm }) {
 }
 
 // Choose a set, or name a new one.
-function MobileSetPicker({ title, subtitle, savedSets, records, selectedId, onPick, onCreate, onClose }) {
+// With `trackId` it's a checklist instead: the sets that track is in, any number.
+function MobileSetPicker({ title, subtitle, savedSets, records, selectedId, trackId, onPick, onCreate, onClose }) {
   return (
     <div onClick={onClose} style={{
       position: 'fixed', inset: 0, zIndex: 220, padding: 20, background: 'rgba(0,0,0,0.55)',
@@ -393,46 +394,33 @@ function MobileSetPicker({ title, subtitle, savedSets, records, selectedId, onPi
           {onCreate && (
             <MobileNameForm placeholder="New set name" submitLabel="Create" onSubmit={onCreate} />
           )}
-          {[...savedSets].reverse().map(s => (
-            <button key={s.id} aria-pressed={s.id === selectedId} onClick={() => onPick(s.id)}
-              style={{ ...trackAddRowStyle(s.id === selectedId), minHeight: 48 }}>
+          {[...savedSets].reverse().map(s => {
+            const on = trackId ? s.trackIds.includes(trackId) : s.id === selectedId;
+            return (
+            <button key={s.id} aria-pressed={on} onClick={() => onPick(s.id)}
+              style={{ ...trackAddRowStyle(on), minHeight: 48 }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600,
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
               <span style={{ fontSize: 12, color: 'var(--dim)', flexShrink: 0 }}>
                 {setSummary(resolveTracks(s.trackIds, records))}</span>
+              {trackId && <span style={trackAddCheckStyle(on)}>{on && Icon.Check}</span>}
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
 
-// Sits above the tab bar while "+" is adding to a set.
-function AddingToBar({ savedSet, records, onSwitch, onDone }) {
-  return (
-    <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 18px',
-      borderTop: '1px solid var(--border)' }}>
-      <button onClick={onSwitch} aria-label={`Adding to ${savedSet.name}. Switch set`} style={{
-        flex: 1, minWidth: 0, minHeight: 44, padding: 0, border: 'none', background: 'transparent',
-        color: 'var(--fg)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
-        <div style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          Adding to <b>{savedSet.name}</b> <span style={{ opacity: 0.5, fontSize: 10 }}>▼</span></div>
-        <div style={{ fontSize: 12, color: 'var(--dim)' }}>{setSummary(resolveTracks(savedSet.trackIds, records))}</div>
-      </button>
-      <button onClick={onDone} style={phoneButton}>Done</button>
-    </div>
-  );
-}
-
-function UndoBar({ text, onUndo }) {
+function UndoBar({ text, action = 'Undo', onAction }) {
   return (
     <div role="status" style={{
       position: 'absolute', left: 18, right: 18, bottom: '100%', marginBottom: 10, zIndex: 40,
       display: 'flex', alignItems: 'center', gap: 10, padding: '4px 4px 4px 14px', borderRadius: 8,
       background: '#0E0C0A', color: '#F4EFE6', border: '1px solid rgba(244,239,230,0.2)', fontSize: 14 }}>
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
-      <button onClick={onUndo} style={{ ...phoneButton, border: 'none', color: 'inherit', fontWeight: 700 }}>Undo</button>
+      <button onClick={onAction} style={{ ...phoneButton, border: 'none', color: 'inherit', fontWeight: 700 }}>{action}</button>
     </div>
   );
 }

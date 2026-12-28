@@ -45,23 +45,45 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   };
 
   // ── "+" on a track. The first tap asks which set; after that it keeps adding
-  // to the same one until Done.
+  // to the same one, and a message says where the track went. "More sets" there,
+  // or the ✓ on a track, lists every set so it can be in several.
   const [addSetId, setAddSetId] = React.useState(null);
-  const [picking, setPicking] = React.useState(null); // null | { tid?, title? }
+  const [picking, setPicking] = React.useState(null); // null | { tid?, title?, many? }
+  const [added, setAdded] = React.useState(null); // { text, tid?, title? }
   const addSet = findSet(addSetId);
   const addTrackIds = React.useMemo(() => new Set(addSet?.trackIds), [addSet?.trackIds]);
-  const onAddTrack = (tid, title) => {
-    if (!addSet) { setPicking({ tid, title }); return; }
-    onChangeSetTracks(addSet.id, addTrackIds.has(tid)
-      ? addSet.trackIds.filter(x => x !== tid) : [...addSet.trackIds, tid]);
-  };
-  const pickSet = (id) => {
-    const target = findSet(id);
-    if (picking.tid && !target.trackIds.includes(picking.tid)) {
-      onChangeSetTracks(id, [...target.trackIds, picking.tid]);
-    }
+  React.useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(null), 6000);
+    return () => clearTimeout(timer);
+  }, [added]);
+  const addTo = (id, name) => {
     setAddSetId(id);
+    setAdded(id ? { text: `Tap + to add to ${name}` } : null);
+  };
+  const onAddTrack = (tid, title) => {
+    if (!addSet || addTrackIds.has(tid)) { setAdded(null); setPicking({ tid, title, many: !!addSet }); return; }
+    onChangeSetTracks(addSet.id, [...addSet.trackIds, tid]);
+    setAdded({ text: `Added to ${addSet.name}`, tid, title });
+  };
+  // `id` is null for a new set.
+  const pickSet = (id, newName) => {
+    const { tid, title, many } = picking;
+    const target = findSet(id);
+    const has = !!tid && !!target?.trackIds.includes(tid);
+    if (!target) id = onCreateSet(newName, tid ? [tid] : []);
+    else if (tid && !has) onChangeSetTracks(id, [...target.trackIds, tid]);
+    else if (many) onChangeSetTracks(id, target.trackIds.filter(x => x !== tid));
+    if (many) {
+      // Keep adding to the same set, unless this track was just moved out of it
+      if (!has && !addTrackIds.has(tid)) setAddSetId(id);
+      return;
+    }
     setPicking(null);
+    const name = target ? target.name : newName;
+    if (!tid) { addTo(id, name); return; }
+    setAddSetId(id);
+    setAdded({ text: `Added to ${name}`, tid, title });
   };
 
   // ── Set edits save right away, so each one can be undone for a few seconds.
@@ -205,7 +227,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
         <MobileNow queue={queue} position={position} playAt={playAt} records={records}
           savedSets={savedSets || []} gigSet={gigSet}
           onPickSet={(id) => setGig({ setId: id, idx: 0 })}
-          onAddTracks={() => { setAddSetId(gigSet ? gigSet.id : null); setTab('lib'); }}
+          onAddTracks={() => { addTo(gigSet?.id || null, gigSet?.name); setTab('lib'); }}
           onAddSuggestion={(tid, title) =>
             editSet(gigSet, [...gigSet.trackIds, tid], `Added ${title}`)}
           onTapBpm={() => setTab('sync')}
@@ -220,7 +242,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           onDelete={() => { onDeleteSet(openSet.id); setOpenSetId(null); setUndo(null); }}
           onChange={(trackIds, text) => editSet(openSet, trackIds, text)}
           onPack={(packed) => onPackSet(openSet.id, packed)}
-          onAddTracks={() => { setAddSetId(openSet.id); setTab('lib'); }}
+          onAddTracks={() => { addTo(openSet.id, openSet.name); setTab('lib'); }}
           onPlay={() => { setGig({ setId: openSet.id, idx: 0 }); setTab('now'); }} />
       ) : (
         <MobileSetsHub savedSets={savedSets || []} records={records} webDraft={webDraft}
@@ -233,13 +255,13 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           openCrateId={openCrateId} setOpenCrateId={setOpenCrateId}
           accent={accent} fg={fg} soft={soft} border={border}
           addSet={addSet} addTrackIds={addTrackIds} onAddTrack={onAddTrack}
-          onMakeSet={(name) => setAddSetId(onCreateSet(name))}
+          onMakeSet={(name) => addTo(onCreateSet(name), name)}
           onRenameCrate={onRenameCrate} onDeleteCrate={onDeleteCrate} setLibPage={setLibPage}
           recordActions={recordActions} />
       )}
       {tab === 'lib' && libPage === 'records' && (
         <MobileLibrary key={libOpenId} openId={libOpenId} records={records}
-          daily={!addSet && !libSearch ? daily : null} onOpenDaily={() => setDailyOpen(true)}
+          daily={libSearch ? null : daily} onOpenDaily={() => setDailyOpen(true)}
           search={libSearch} setSearch={setLibSearch}
           discogsSync={discogsSync} onOpenImport={onOpenImport}
           onAddRecord={onAddRecord} recordActions={recordActions} setLibPage={setLibPage}
@@ -253,17 +275,11 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
       )}
       {picking && (
-        <MobileSetPicker title={picking.tid ? 'Add to a set' : 'Switch set'} subtitle={picking.title}
+        <MobileSetPicker title={picking.many ? 'In these sets' : picking.tid ? 'Add to a set' : 'Switch set'} subtitle={picking.title}
           savedSets={savedSets || []} records={records} selectedId={addSetId}
-          onPick={pickSet} onClose={() => setPicking(null)}
-          onCreate={(name) => {
-            setAddSetId(onCreateSet(name, picking.tid ? [picking.tid] : []));
-            setPicking(null);
-          }} />
-      )}
-      {addSet && tab === 'lib' && (
-        <AddingToBar savedSet={addSet} records={records}
-          onSwitch={() => setPicking({})} onDone={() => setAddSetId(null)} />
+          trackId={picking.many ? picking.tid : null}
+          onPick={(id) => pickSet(id)} onCreate={(name) => pickSet(null, name)}
+          onClose={() => setPicking(null)} />
       )}
       {/* Tab bar */}
       <div style={{
@@ -272,9 +288,15 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
         borderTop: `1px solid ${border}`, background: bg,
       }}>
         {undo && (tab === 'set' || tab === 'now') && (
-          <UndoBar text={undo.text} onUndo={() => {
+          <UndoBar text={undo.text} onAction={() => {
             onChangeSetTracks(undo.id, undo.trackIds);
             setUndo(null);
+          }} />
+        )}
+        {added && tab === 'lib' && (
+          <UndoBar text={added.text} action={added.tid ? 'More sets' : 'Change'} onAction={() => {
+            setPicking({ tid: added.tid, title: added.title, many: !!added.tid });
+            setAdded(null);
           }} />
         )}
         {[
@@ -721,7 +743,7 @@ function MobileCrates({ crates, records, openCrateId, setOpenCrateId, accent, fg
           genre={insideGenre} setGenre={setInsideGenre} genres={insideGenres}
           fg={fg} soft={soft} border={border} />
 
-        {openRecs.length > 0 && !addSet && (
+        {openRecs.length > 0 && addSet?.name !== open.name && (
           <button onClick={() => onMakeSet(open.name)}
             style={{ ...phoneButton, width: '100%', marginBottom: 12 }}>Make a set from this crate</button>
         )}
@@ -1079,6 +1101,26 @@ function MobileNameForm({ initial = '', placeholder, submitLabel, onSubmit, onCa
 function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
   const [expanded, setExpanded] = React.useState(openId);
   const [noteTid, setNoteTid] = React.useState(null); // track whose note is being written
+  // Opening a record brings it to the top. Another one closing above it shifts
+  // the list, so first put it back where it was tapped, then glide from there.
+  const opening = React.useRef(null); // { card, top }
+  const toggle = (id, button) => {
+    const card = button.parentElement;
+    opening.current = expanded === id ? null : { card, top: card.getBoundingClientRect().top };
+    setExpanded(expanded === id ? null : id);
+  };
+  React.useLayoutEffect(() => {
+    if (!opening.current) return;
+    const { card, top } = opening.current;
+    opening.current = null;
+    let list = card.parentElement;
+    while (list && getComputedStyle(list).overflowY !== 'auto') list = list.parentElement;
+    if (!list) return;
+    list.scrollTop += card.getBoundingClientRect().top - top;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollBy({ top: card.getBoundingClientRect().top - list.getBoundingClientRect().top - 4,
+      behavior: still ? 'auto' : 'smooth' });
+  }, [expanded]);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 20 }}>
       {records.map(r => {
@@ -1090,7 +1132,7 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
             border: isOpen ? `1px solid ${border}` : '1px solid transparent',
             overflow: 'hidden', transition: 'border-color 0.15s',
           }}>
-            <button onClick={() => setExpanded(e => e === r.id ? null : r.id)}
+            <button onClick={e => toggle(r.id, e.currentTarget)} aria-expanded={isOpen}
               style={{
                 width: '100%', display: 'flex', alignItems: 'center', gap: 10,
                 padding: 8, background: 'transparent', border: 'none',
@@ -1153,8 +1195,8 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                         <MobileEnergyButton value={t.energy} title={t.title}
                           onChange={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
                       )}
-                      <button onClick={() => onAddTrack(tid, t.title)} aria-pressed={inSet}
-                        aria-label={inSet ? `Remove ${t.title} from the set` : `Add ${t.title} to a set`}
+                      <button onClick={() => onAddTrack(tid, t.title)}
+                        aria-label={inSet ? `${t.title} is in the set. Choose sets` : `Add ${t.title} to a set`}
                         style={roundButton(inSet, border, fg, accent)}>{inSet ? '✓' : '+'}</button>
                     </div>
                     {noteTid === tid && recordActions && (
