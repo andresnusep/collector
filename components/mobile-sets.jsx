@@ -121,7 +121,7 @@ function MobileSetsHub({ savedSets, records, webDraft, onSaveWebDraft, onCreateS
   );
 }
 
-function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange, onAddTracks, onPlay, onPack }) {
+function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange, onAddTracks, onPlay, onPack, onSetEnergy }) {
   const [packing, setPacking] = React.useState(false);
   const queue = resolveTracks(savedSet.trackIds, records);
   const gigs = [...(savedSet.gigs || (savedSet.gig ? [savedSet.gig] : []))]
@@ -166,7 +166,7 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
       )}
 
       <SetShape queue={queue} />
-      <MobileSetTracks queue={queue}
+      <MobileSetTracks queue={queue} onSetEnergy={onSetEnergy}
         onMove={(tid, target) => onChange(moveTrack(savedSet.trackIds, tid, target), 'Order changed')}
         onRemove={({ tid, track }) =>
           onChange(savedSet.trackIds.filter(x => x !== tid), `Removed ${track.title}`)} />
@@ -254,7 +254,7 @@ function MobilePackingList({ name, items, packed, onChange, onBack }) {
 
 const TRACK_ROW = 64; // height plus gap, so a drag distance maps to a position
 
-function MobileSetTracks({ queue, onMove, onRemove }) {
+function MobileSetTracks({ queue, onMove, onRemove, onSetEnergy }) {
   const [drag, setDrag] = React.useState(null); // { from, to, dy }
   const active = React.useRef(null);
   React.useEffect(() => () => active.current?.stop(), []);
@@ -328,7 +328,7 @@ function MobileSetTracks({ queue, onMove, onRemove }) {
           <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 1,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.artist}</div>
         </div>
-        <TrackNumbers track={t} />
+        <MobileTrackNumbers track={t} onSetEnergy={(n) => onSetEnergy(item.tid, n)} />
         <div style={{ display: 'flex' }}>
           <button onClick={() => onRemove(item)} aria-label={`Remove ${t.title}`} style={iconButton}>{Icon.X}</button>
           <button onPointerDown={e => startDrag(e, i)} onKeyDown={e => onKey(e, i)}

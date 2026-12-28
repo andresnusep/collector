@@ -242,6 +242,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           onDelete={() => { onDeleteSet(openSet.id); setOpenSetId(null); setUndo(null); }}
           onChange={(trackIds, text) => editSet(openSet, trackIds, text)}
           onPack={(packed) => onPackSet(openSet.id, packed)}
+          onSetEnergy={(tid, n) => recordActions.onSetTrackEnergy(...splitTrackId(tid), n)}
           onAddTracks={() => { addTo(openSet.id, openSet.name); setTab('lib'); }}
           onPlay={() => { setGig({ setId: openSet.id, idx: 0 }); setTab('now'); }} />
       ) : (
@@ -948,23 +949,32 @@ function MobileLibrary({ records, openId, daily, onOpenDaily, search, setSearch,
   );
 }
 
-// One finger-sized button for a track's energy: each tap steps 1–5, then off.
-function MobileEnergyButton({ value, title, onChange }) {
-  const v = value >= 1 && value <= 5 ? Math.round(value) : 0;
+// BPM and key with the energy circles below, in Library and in a set. Tapping it
+// steps the energy 1 to 5, then back to not set.
+function MobileTrackNumbers({ track, onSetEnergy }) {
+  const v = track.energy >= 1 && track.energy <= 5 ? Math.round(track.energy) : 0;
   const color = v <= 2 ? '#54C964' : v === 3 ? '#F2C744' : '#E74C5C'; // as EnergyMeter
   return (
-    <button onClick={() => onChange(v === 5 ? 0 : v + 1)}
-      aria-label={`Energy for ${title}: ${v ? `${v} of 5` : 'not set'}`}
+    <button onClick={() => onSetEnergy(v === 5 ? 0 : v + 1)}
+      aria-label={`${track.bpm != null ? `${track.bpm} BPM` : 'No BPM'}${track.key ? `, key ${track.key}` : ''}. Energy for ${track.title}: ${v ? `${v} of 5` : 'not set'}`}
       style={{
-        width: 32, height: 40, padding: 0, flexShrink: 0, border: 'none',
-        background: 'transparent', color: 'inherit', cursor: 'pointer',
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2, paddingBottom: 11,
-        touchAction: 'manipulation',
+        minWidth: 64, minHeight: 44, padding: 0, flexShrink: 0, border: 'none', background: 'transparent',
+        color: 'inherit', fontFamily: 'inherit', cursor: 'pointer', touchAction: 'manipulation',
+        display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 6,
+        fontVariantNumeric: 'tabular-nums',
       }}>
-      {[1, 2, 3, 4, 5].map(n => (
-        <span key={n} style={{ width: 4, height: 4 + n * 3, borderRadius: 1,
-          background: n <= v ? color : 'currentColor', opacity: n <= v ? 1 : 0.18 }} />
-      ))}
+      <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, lineHeight: 1 }}>
+        {track.key && <span style={{ fontSize: 12, color: 'var(--dim)' }}>{track.key}</span>}
+        {track.bpm != null ? <span style={{ fontSize: 15, fontWeight: 700 }}>{track.bpm}</span>
+          : <span style={{ fontSize: 12, color: 'var(--dim)' }}>No BPM</span>}
+      </span>
+      <span style={{ display: 'flex', gap: 3 }}>
+        {[1, 2, 3, 4, 5].map(n => (
+          <span key={n} style={{ width: 9, height: 9, borderRadius: 5, boxSizing: 'border-box',
+            background: n <= v ? color : 'transparent',
+            border: n <= v ? 'none' : '1px solid color-mix(in srgb, currentColor 30%, transparent)' }} />
+        ))}
+      </span>
     </button>
   );
 }
@@ -1185,16 +1195,8 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                         <span style={{ display: 'block', fontSize: 13, marginTop: 1, overflowWrap: 'anywhere',
                           opacity: t.note ? 1 : 0.65 }}>{[t.len !== '0:00' && t.len, t.note || 'Add note'].filter(Boolean).join(' · ')}</span>
                       </button>
-                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: 14, fontWeight: 700 }}>{t.bpm ?? '—'}</div>
-                        <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: 12, opacity: 0.7 }}>{t.key ?? '—'}</div>
-                      </div>
-                      {recordActions && (
-                        <MobileEnergyButton value={t.energy} title={t.title}
-                          onChange={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
-                      )}
+                      <MobileTrackNumbers track={t}
+                        onSetEnergy={(n) => recordActions.onSetTrackEnergy(r.id, i, n)} />
                       <button onClick={() => onAddTrack(tid, t.title)}
                         aria-label={inSet ? `${t.title} is in the set. Choose sets` : `Add ${t.title} to a set`}
                         style={roundButton(inSet, border, fg, accent)}>{inSet ? '✓' : '+'}</button>
