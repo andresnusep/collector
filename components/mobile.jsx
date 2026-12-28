@@ -220,7 +220,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
                 <ThemeSwitch theme={darkMode ? 'dark' : 'light'} onChange={setTheme} height={38} />
               </div>
             </div>
-            <ProfilePage hideCalendar profile={profile} setProfile={setProfile}
+            <ProfilePage hideCalendar crates={crates} profile={profile} setProfile={setProfile}
               records={records} savedSets={savedSets || []} gigs={gigs || []}
               user={user} onSignOut={onSignOut} />
             {onSignOut && (

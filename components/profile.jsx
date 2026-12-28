@@ -405,7 +405,8 @@ function ProfileLinks({ links }) {
         // If user pasted a full URL, link to it directly. Otherwise prepend prefix.
         const url = /^https?:\/\//i.test(raw)
           ? raw
-          : item.prefix + raw.replace(/^@/, '').replace(/^\/+/, '');
+          // Always a web address: other people open these, so never `javascript:`
+          : (item.prefix || 'https://') + raw.replace(/^@/, '').replace(/^\/+/, '');
         return (
           <a key={item.key} href={url} target="_blank" rel="noreferrer noopener"
             style={{
@@ -982,8 +983,9 @@ function useFollowData(userId, viewerId) {
 
 // ─────────── In-app wrapper (the /profile view) ───────────
 
-function ProfilePage({ profile, setProfile, records, savedSets, gigs, user, onSignOut, onRetryBpmAnalysis, hideCalendar }) {
+function ProfilePage({ profile, setProfile, records, savedSets, crates, gigs, user, onSignOut, onRetryBpmAnalysis, hideCalendar }) {
   const [editing, setEditing] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const [shareMsg, setShareMsg] = React.useState('');
   const [followsModal, setFollowsModal] = React.useState(null); // 'followers' | 'following' | null
 
@@ -1030,9 +1032,14 @@ function ProfilePage({ profile, setProfile, records, savedSets, gigs, user, onSi
       {editing && (
         <EditProfileModal profile={profile}
           user={user} onSignOut={onSignOut}
+          onDeleteAccount={user?.id ? () => { setEditing(false); setDeleting(true); } : null}
           onRetryBpmAnalysis={onRetryBpmAnalysis}
           onSave={(p) => { setProfile(p); setEditing(false); }}
           onClose={() => setEditing(false)} />
+      )}
+      {deleting && (
+        <DeleteAccountModal user={user} onClose={() => setDeleting(false)}
+          data={{ records: records || [], savedSets: savedSets || [], crates: crates || [], gigs: gigs || [] }} />
       )}
       {followsModal && (
         <FollowListModal kind={followsModal} userId={ownerId}
@@ -1210,7 +1217,53 @@ function ProfileNotFound({ onExit }) {
 
 // ─────────── Edit profile modal ───────────
 
-function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBpmAnalysis }) {
+// The last question before an account and everything in it goes.
+function DeleteAccountModal({ user, data, onClose }) {
+  const [typed, setTyped] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const sure = typed.trim().toUpperCase() === 'DELETE';
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!sure || busy) return;
+    setBusy(true); setError('');
+    try { await window.deleteAccount(user.id, data.records); }
+    catch (err) {
+      console.warn('[account] not deleted', err?.message);
+      setBusy(false); setError("Your account wasn't deleted. Check your connection and try again.");
+    }
+  };
+  const button = { minHeight: 46, border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
+    background: 'var(--soft)', color: 'var(--fg)', cursor: 'pointer' };
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Delete account" style={{
+      position: 'fixed', inset: 0, zIndex: 300, padding: 20, background: 'rgba(0,0,0,0.55)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      <form onSubmit={submit} style={{ width: '100%', maxWidth: 380, boxSizing: 'border-box', padding: 22, borderRadius: 16,
+        background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: -0.4 }}>Delete your account?</div>
+        <div style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--dim)', marginBottom: 6 }}>
+          Your {plural(data.records.length, 'record')}, sets, crates, gigs and profile go for good, on every device.
+          Your Discogs collection stays as it is.
+        </div>
+        <button type="button" disabled={busy} onClick={() => saveBackupFile(data)} style={button}>Save a backup file first</button>
+        <input value={typed} onChange={e => setTyped(e.target.value)} aria-label="Type DELETE to confirm"
+          placeholder="Type DELETE to confirm" autoComplete="off" autoCapitalize="characters" disabled={busy}
+          style={{ ...fieldStyle, minHeight: 46, boxSizing: 'border-box', fontSize: 16 }} />
+        {error && <div role="alert" style={{ fontSize: 13, color: 'var(--danger)', lineHeight: 1.45 }}>{error}</div>}
+        <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+          <button type="button" disabled={busy} onClick={onClose} style={{ ...button, flex: 1 }}>Keep it</button>
+          <button type="submit" disabled={!sure || busy} style={{ ...button, flex: 1, background: '#C91437', color: '#FFFFFF',
+            opacity: sure && !busy ? 1 : 0.4, cursor: sure && !busy ? 'pointer' : 'default' }}>
+            {busy ? 'Deleting…' : 'Delete account'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function EditProfileModal({ profile, user, onSignOut, onDeleteAccount, onSave, onClose, onRetryBpmAnalysis }) {
   const [draft, setDraft] = React.useState(profile);
   const [genreDraft, setGenreDraft] = React.useState('');
   // 'idle' | 'checking' | 'available' | 'taken' | 'error'
@@ -1539,6 +1592,11 @@ function EditProfileModal({ profile, user, onSignOut, onSave, onClose, onRetryBp
               <button type="button" onClick={() => { if (confirm('Sign out?')) onSignOut(); }}
                 style={{ ...accountBtn, color: 'var(--dim)' }}>
                 Sign out
+              </button>
+            )}
+            {onDeleteAccount && (
+              <button type="button" onClick={onDeleteAccount} style={{ ...accountBtn, color: 'var(--danger)' }}>
+                Delete account
               </button>
             )}
           </>

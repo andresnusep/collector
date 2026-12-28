@@ -114,6 +114,7 @@ function Root() {
   });
   const [editMode, setEditMode] = React.useState(false);
   const session = useSession();
+  const [recovery, endRecovery] = useRecovery();
 
   // Namespace localStorage per user so friends share a browser without clobbering each other.
   // MUST run synchronously during render (before child state initializers read storage),
@@ -122,7 +123,8 @@ function Root() {
   if (window.__csUserId !== userId) {
     const ns = userId ? `cs-u-${userId}-` : '';
     const keys = ['cs-set', 'cs-records', 'cs-crates', 'cs-saved-sets',
-      'cs-current-name', 'cs-profile', 'cs-loaded'];
+      'cs-current-name', 'cs-profile', 'cs-loaded', 'cs-gigs', 'cs-gig-now',
+      'cs-discogs-user', 'cs-discogs-token', 'cs-discogs-currency', 'cs-discogs-synced-at'];
     const proto = Storage.prototype;
     if (!window.__csStorage) {
       const native = { get: proto.getItem, set: proto.setItem, del: proto.removeItem };
@@ -242,6 +244,9 @@ function Root() {
   }
   if (!session) {
     return <SignInScreen tweaks={tweaks} />;
+  }
+  if (recovery) {
+    return <NewPasswordScreen tweaks={tweaks} email={session.user.email} onDone={endRecovery} />;
   }
 
   // Owner gate — anyone who isn't the configured owner sees the maintenance

@@ -46,6 +46,7 @@ const Backups = (() => {
 
   return {
     pack, list, keep,
+    clear: (user) => run('readwrite', s => s.delete(IDBKeyRange.bound(`${user}|`, `${user}|\uffff`))),
     read: (key) => run('readonly', s => s.get(key)),
     daily: async (data) => {
       const last = (await list()).find(c => c.kind === 'daily');

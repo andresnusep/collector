@@ -1211,7 +1211,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
               onAddGig={addGig} onUpdateGig={updateGig} onDeleteGig={deleteGig} />
           )}
           {view === 'profile' && (
-            <ProfilePage profile={profile} setProfile={setProfile}
+            <ProfilePage crates={crates} profile={profile} setProfile={setProfile}
               records={records} savedSets={savedSets} gigs={gigs}
               user={user} onSignOut={onSignOut}
               onRetryBpmAnalysis={() => {

@@ -97,5 +97,12 @@
     });
   }
 
-  window.AudioStore = { save, remove, move, getUrl, listKeys };
+  async function removeRecords(recordIds) {
+    const gone = new Set(recordIds);
+    for (const key of await listKeys()) {
+      if (gone.has(String(key).replace(/-\d+$/, ''))) await remove(key);
+    }
+  }
+
+  window.AudioStore = { save, remove, removeRecords, move, getUrl, listKeys };
 })();
