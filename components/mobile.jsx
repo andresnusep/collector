@@ -1142,16 +1142,16 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                 title={r.title} artist={r.artist} size={42}
                 style={{ width: 42, height: 42, borderRadius: 3, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 600,
+                <div style={{ fontSize: 15, fontWeight: 600,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
-                <div style={{ fontSize: 10, opacity: 0.6,
+                <div style={{ fontSize: 13, opacity: 0.7, marginTop: 1,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {r.rating > 0 && `★ ${r.rating} · `}{r.artist} · {r.tracks.length} tracks
                 </div>
               </div>
               {inCount > 0 && (
                 <span style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 9, fontWeight: 700,
+                  fontSize: 12, fontWeight: 700,
                   padding: '2px 6px', borderRadius: 4,
                   background: accent, color: '#0E0C0A', flexShrink: 0,
                 }}>{inCount} in set</span>
@@ -1173,23 +1173,23 @@ function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrack
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
                       <div style={{
                         fontFamily: 'JetBrains Mono, monospace',
-                        fontSize: 10, opacity: 0.55, width: 22, flexShrink: 0,
+                        fontSize: 12, opacity: 0.7, width: 24, flexShrink: 0,
                       }}>{t.n || String(i + 1).padStart(2, '0')}</div>
                       <button onClick={() => setNoteTid(noteTid === tid ? null : tid)} aria-expanded={noteTid === tid}
                         aria-label={`${t.title}. ${t.note ? `Note: ${t.note}` : 'Add a note'}`} style={{
                           flex: 1, minWidth: 0, minHeight: 44, padding: 0, border: 'none', background: 'transparent',
                           color: fg, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer',
                         }}>
-                        <span style={{ display: 'block', fontSize: 12, fontWeight: 500,
+                        <span style={{ display: 'block', fontSize: 15, fontWeight: 500,
                           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
-                        <span style={{ display: 'block', fontSize: 11, marginTop: 1, overflowWrap: 'anywhere',
-                          opacity: t.note ? 1 : 0.55 }}>{[t.len !== '0:00' && t.len, t.note || 'Add note'].filter(Boolean).join(' · ')}</span>
+                        <span style={{ display: 'block', fontSize: 13, marginTop: 1, overflowWrap: 'anywhere',
+                          opacity: t.note ? 1 : 0.65 }}>{[t.len !== '0:00' && t.len, t.note || 'Add note'].filter(Boolean).join(' · ')}</span>
                       </button>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: 11, fontWeight: 700 }}>{t.bpm ?? '—'}</div>
+                          fontSize: 14, fontWeight: 700 }}>{t.bpm ?? '—'}</div>
                         <div style={{ fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: 9, opacity: 0.6 }}>{t.key ?? '—'}</div>
+                          fontSize: 12, opacity: 0.7 }}>{t.key ?? '—'}</div>
                       </div>
                       {recordActions && (
                         <MobileEnergyButton value={t.energy} title={t.title}
