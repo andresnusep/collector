@@ -1,86 +1,74 @@
-// The tempo of a set from first track to last, with each track's energy below.
-// Drag or tap along it to read one track.
+// A set from first track to last, one bar per track: its tempo or its energy.
+// Tap or drag along it to read one track. A track without a value is a stub.
 
-const SHAPE_HEIGHT = 110;
+const SHAPE_HEIGHT = 96;
+const SHAPE_VIEWS = {
+  bpm: { label: 'BPM', value: (t) => t.bpm || null },
+  energy: { label: 'Energy', value: (t) => t.energy || null, max: 5 },
+};
 
 function SetShape({ queue }) {
+  const [viewId, setViewId] = React.useState('bpm');
   const [picked, setPicked] = React.useState(null);
-  const bpms = queue.map(q => q.track.bpm).filter(b => b != null);
-  if (queue.length < 2) return null;
-  const heading = (note) => (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>Set shape</div>
-      <div aria-live="polite" style={{ fontSize: 13, color: 'var(--dim)', marginTop: 2, minHeight: 18,
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</div>
-    </div>
-  );
-  if (bpms.length < 2) return heading('Shows up when two tracks have a BPM.');
+  const count = (id) => queue.filter(q => SHAPE_VIEWS[id].value(q.track) != null).length;
+  const ids = Object.keys(SHAPE_VIEWS).filter(id => count(id) >= 2);
+  if (queue.length < 2 || !ids.length) return null;
 
-  const low = Math.min(...bpms), high = Math.max(...bpms);
-  const span = Math.max(high - low, 12), middle = (low + high) / 2;
-  const x = (i) => ((i + 0.5) / queue.length) * 100;
-  const y = (bpm) => SHAPE_HEIGHT / 2 - ((bpm - middle) / span) * (SHAPE_HEIGHT - 20);
-  const steps = queue.slice(1).map(({ track }, k) => {
-    const from = queue[k].track.bpm, to = track.bpm;
-    if (from == null || to == null) return null;
-    return { i: k + 1, from, to, far: Math.abs(pitchToMatch(to, from)) > PITCH_RANGE };
-  }).filter(Boolean);
-  const jumps = steps.filter(s => s.far);
-  const hasEnergy = queue.some(q => q.track.energy >= 1);
-  const missing = queue.length - bpms.length;
+  const id = ids.includes(viewId) ? viewId : ids[0];
+  const view = SHAPE_VIEWS[id];
+  const values = queue.map(q => view.value(q.track));
+  const known = values.filter(v => v != null);
+  const low = Math.min(...known), high = Math.max(...known);
+  const missing = values.length - known.length;
   const at = picked != null && picked < queue.length ? picked : null;
+  const move = (i) => setPicked(Math.max(0, Math.min(queue.length - 1, i)));
   const pick = (e) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const i = Math.floor(((e.clientX - box.left) / box.width) * queue.length);
-    setPicked(Math.max(0, Math.min(queue.length - 1, i)));
+    move(Math.floor(((e.clientX - box.left) / box.width) * queue.length));
   };
-  const describe = (i) => {
-    const t = queue[i].track;
-    return [`${i + 1}. ${t.title}`, t.bpm != null ? `${t.bpm} BPM` : 'No BPM',
-      t.energy >= 1 && `energy ${t.energy}`].filter(Boolean).join(' · ');
-  };
-  const summary = [low === high ? `${low} BPM` : `${low} to ${high} BPM`,
-    jumps.length && plural(jumps.length, 'big jump'), missing && `${missing} without BPM`].filter(Boolean).join(' · ');
+  const reading = (i) => values[i] == null ? `No ${view.label === 'BPM' ? 'BPM' : 'energy'}`
+    : id === 'bpm' ? `${values[i]} BPM` : `${values[i]} of 5`;
+  const range = low === high ? low : `${low} to ${high}`;
+  const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
   return (
-    <div style={{ marginBottom: 20 }}>
-      {heading(at != null ? describe(at) : summary)}
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ display: 'flex', gap: 16 }}>
+        {ids.map(v => (
+          <button key={v} aria-pressed={v === id} onClick={() => setViewId(v)} style={{
+            minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
+            color: 'var(--fg)', opacity: v === id ? 1 : 0.4, fontFamily: 'inherit', fontSize: 16, fontWeight: 700,
+          }}>{SHAPE_VIEWS[v].label}</button>
+        ))}
+      </div>
       <div role="slider" tabIndex={0} aria-label="Track in the set" aria-valuemin={1} aria-valuemax={queue.length}
-        aria-valuenow={(at ?? 0) + 1} aria-valuetext={describe(at ?? 0)}
+        aria-valuenow={(at ?? 0) + 1} aria-valuetext={`${queue[at ?? 0].track.title}, ${reading(at ?? 0)}`}
         onPointerDown={pick} onPointerMove={e => { if (e.buttons || e.pointerType === 'touch') pick(e); }}
         onKeyDown={e => {
           const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-          if (by) setPicked(Math.max(0, Math.min(queue.length - 1, at == null ? 0 : at + by)));
+          if (by) move(at == null ? 0 : at + by);
         }}
-        style={{ position: 'relative', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none' }}>
-        {at != null && <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(at / queue.length) * 100}%`,
-          width: `${100 / queue.length}%`, background: 'var(--accent)', borderRadius: 4 }} />}
-        <div style={{ position: 'relative', height: SHAPE_HEIGHT }}>
-          <svg viewBox={`0 0 100 ${SHAPE_HEIGHT}`} preserveAspectRatio="none" aria-hidden="true"
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-            {steps.map(s => (
-              <line key={s.i} x1={x(s.i - 1)} y1={y(s.from)} x2={x(s.i)} y2={y(s.to)} vectorEffect="non-scaling-stroke"
-                stroke={s.far ? '#E74C5C' : 'var(--fg)'} strokeWidth="2" strokeDasharray={s.far ? '5 4' : undefined} />
-            ))}
-          </svg>
-          {queue.map(({ tid, track }, i) => track.bpm != null && (
-            <div key={tid} style={{ position: 'absolute', left: `${x(i)}%`, top: y(track.bpm), width: 8, height: 8,
-              margin: -4, borderRadius: 4, background: at === i ? '#0E0C0A' : 'var(--fg)' }} />
-          ))}
-        </div>
-        {hasEnergy && (
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', height: 34, marginTop: 6 }}>
-            {queue.map(({ tid, track }, i) => (
-              <div key={tid} style={{ flex: 1, padding: '0 1px' }}>
-                <div style={{ height: (track.energy || 0) * 6, borderRadius: '3px 3px 0 0',
-                  background: at === i ? '#0E0C0A' : 'var(--fg)', opacity: at === i ? 1 : 0.25 }} />
-              </div>
-            ))}
+        style={{ display: 'flex', alignItems: 'flex-end', height: SHAPE_HEIGHT, outlineOffset: 4,
+          touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none' }}>
+        {queue.map(({ tid }, i) => (
+          <div key={tid} style={{ flex: 1, minWidth: 0, padding: queue.length > 60 ? 0 : '0 1px' }}>
+            <div style={{ height: values[i] == null ? 3 : (values[i] / (view.max || high)) * SHAPE_HEIGHT,
+              borderRadius: values[i] == null ? 0 : '3px 3px 0 0', background: 'var(--fg)',
+              opacity: at === i || (at == null && values[i] != null) ? 1 : 0.2 }} />
           </div>
+        ))}
+      </div>
+      <div aria-live="polite" style={{ display: 'flex', gap: 12, marginTop: 10, fontSize: 14, lineHeight: '20px' }}>
+        {at == null ? (
+          <span style={{ color: 'var(--dim)' }}>
+            {id === 'bpm' ? `${range} BPM` : `Energy ${range}`}{missing > 0 && `, ${missing} missing`}</span>
+        ) : (
+          <>
+            <span style={{ ...ellipsis, flex: 1, fontWeight: 600 }}>{at + 1}. {queue[at].track.title}</span>
+            <span style={{ flexShrink: 0, color: values[at] == null ? 'var(--dim)' : 'inherit',
+              fontVariantNumeric: 'tabular-nums' }}>{reading(at)}</span>
+          </>
         )}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--dim)', marginTop: 8 }}>
-        {[`Line is BPM${hasEnergy ? ', bars are energy' : ''}.`,
-          jumps.length > 0 && `Dashed red is more than ${PITCH_RANGE}% apart.`].filter(Boolean).join(' ')}</div>
     </div>
   );
 }
