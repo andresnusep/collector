@@ -487,7 +487,7 @@ function GigMode({ resolved, records = [], setTrackIds = [], onAddTrack,
   const [elapsed, setElapsed] = React.useState(0);
   const [running, setRunning] = React.useState(false);
 
-  const accentColor = accent || '#EE5104';
+  const accentColor = accent || '#F36526';
 
   React.useEffect(() => {
     const onKey = (e) => {
