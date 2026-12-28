@@ -4,6 +4,143 @@
 
 const sb = () => window.supabaseClient;
 
+// ─────────── Outbox ───────────
+// Every write is stored on this device first and removed only once Supabase
+// confirms it, so a dropped connection or a closed tab can't lose an edit.
+// One localStorage entry per row, holding its latest state.
+
+const RETRY_STEPS_MS = [5000, 15000, 60000];
+
+const Outbox = (() => {
+  const unstored = new Map(); // entries that didn't fit in localStorage
+  const listeners = new Set();
+  let status = { pending: 0, failing: false };
+  let holds = 0, flushing = false, failures = 0, timer = null;
+
+  const prefix = () => `cs-ob-${window.__csUserId}-`;
+  const read = (key) => localStorage.getItem(key) ?? unstored.get(key) ?? null;
+  const keys = () => {
+    if (!window.__csUserId) return [];
+    const out = new Set([...unstored.keys()].filter(k => k.startsWith(prefix())));
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.startsWith(prefix())) out.add(k);
+    }
+    return [...out];
+  };
+  const remove = (key) => { localStorage.removeItem(key); unstored.delete(key); };
+
+  const publish = (failing = status.failing) => {
+    const pending = keys().length;
+    const next = { pending, failing: failing && pending > 0 };
+    if (next.pending === status.pending && next.failing === status.failing) return;
+    status = next;
+    listeners.forEach(fn => fn());
+  };
+  const schedule = (ms) => { clearTimeout(timer); timer = setTimeout(flush, ms); };
+
+  // op: { table, id, data, remove }. Tables with one row per user have no id.
+  const add = (op) => {
+    if (!window.__csUserId) return;
+    const key = `${prefix()}${op.table}:${op.id ?? ''}`;
+    const value = JSON.stringify({ ...op, at: Date.now() });
+    unstored.delete(key);
+    localStorage.setItem(key, value);
+    if (localStorage.getItem(key) !== value) { localStorage.removeItem(key); unstored.set(key, value); }
+    publish();
+    if (!status.failing) schedule(600); // also groups fast typing into one save
+  };
+
+  const send = async (key, user_id) => {
+    const value = read(key);
+    if (value == null) return true; // another tab already sent it
+    const { table, id, data, remove: del } = JSON.parse(value);
+    try {
+      let query;
+      if (del) query = sb().from(table).delete().eq('user_id', user_id).eq('id', id);
+      else {
+        const row = { user_id, data, updated_at: new Date().toISOString() };
+        query = id == null
+          ? sb().from(table).upsert(row, { onConflict: 'user_id' })
+          : sb().from(table).upsert({ ...row, id }, { onConflict: 'user_id,id' });
+      }
+      const { error } = await query;
+      if (error) throw error;
+      if (read(key) === value) remove(key); // else edited meanwhile: send again
+      announce(SCOPES[table]);
+      return true;
+    } catch (e) {
+      console.warn(`[sync] ${table} ${id ?? ''} not saved yet`, e?.message || e);
+      return false;
+    }
+  };
+
+  async function flush() {
+    clearTimeout(timer);
+    if (flushing || holds || !keys().length) return;
+    flushing = true;
+    let ok = true;
+    try {
+      // Reads the stored session: works without a network round trip.
+      const { data } = await sb().auth.getSession();
+      const user_id = data?.session?.user?.id;
+      if (!user_id || user_id !== window.__csUserId) throw new Error('No session');
+      const todo = keys();
+      for (let i = 0; i < todo.length; i += 6) {
+        const results = await Promise.all(todo.slice(i, i + 6).map(k => send(k, user_id)));
+        if (results.includes(false)) ok = false;
+        if (!results.includes(true)) break; // nothing gets through: stop trying
+      }
+    } catch { ok = false; }
+    flushing = false;
+    failures = ok ? 0 : failures + 1;
+    publish(!ok);
+    if (!ok) schedule(RETRY_STEPS_MS[Math.min(failures, RETRY_STEPS_MS.length) - 1]);
+    else if (keys().length) schedule(0);
+  }
+
+  window.addEventListener('online', () => flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') flush();
+  });
+
+  return {
+    add, flush,
+    status: () => status,
+    refresh: publish,
+    subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+    // Pause sending while cloud data is loading, so nothing can leave the
+    // outbox between the read and withPending() below.
+    hold: () => { holds++; return () => { holds--; if (!holds) schedule(0); }; },
+    // Lay unsent changes over rows loaded from the cloud (or this device).
+    withPending: (table, rows) => {
+      const byId = new Map(rows.map(r => [r.id, r]));
+      for (const key of keys()) {
+        const op = JSON.parse(read(key));
+        if (op.table !== table) continue;
+        if (op.remove) byId.delete(op.id); else byId.set(op.id, op.data);
+      }
+      return [...byId.values()];
+    },
+    pendingRow: (table) => {
+      const value = window.__csUserId ? read(`${prefix()}${table}:`) : null;
+      return value ? JSON.parse(value).data : null;
+    },
+  };
+})();
+
+const SCOPES = { profiles: 'profile', records: 'records', saved_sets: 'savedSets',
+  crates: 'crates', gigs: 'gigs', workspace: 'workspace' };
+
+// These throw when the cloud can't be read. "Couldn't load" must never look
+// like "you have nothing": the app would act on an empty library.
+async function currentUserId() {
+  const { data } = await sb().auth.getSession();
+  const user_id = data?.session?.user?.id;
+  if (!user_id) throw new Error('Not signed in.');
+  return user_id;
+}
+
 async function fetchAll(table) {
   // Explicitly filter by user_id even though RLS would normally enforce it.
   // The public-readable policies (saved_sets is_public, profiles is_discoverable,
@@ -11,48 +148,19 @@ async function fetchAll(table) {
   // read OTHER users' rows too. Hydration must only pull the viewer's own
   // data — without this filter, a brand-new user would inherit any
   // discoverable/public data from across the app on first sign-in.
-  const { data: auth } = await sb().auth.getUser();
-  const user_id = auth?.user?.id;
-  if (!user_id) return [];
   const { data, error } = await sb().from(table)
-    .select('id, data').eq('user_id', user_id);
-  if (error) { console.warn(`[${table}] fetch`, error); return []; }
+    .select('id, data').eq('user_id', await currentUserId());
+  if (error) throw new Error(`Could not load ${table}: ${error.message}`);
   return (data || []).map(row => row.data);
-}
-
-async function upsertRow(table, id, data) {
-  const { data: auth } = await sb().auth.getUser();
-  const user_id = auth?.user?.id;
-  if (!user_id) return;
-  const row = { id, user_id, data, updated_at: new Date().toISOString() };
-  const { error } = await sb().from(table).upsert(row, { onConflict: 'user_id,id' });
-  if (error) console.warn(`[${table}] upsert ${id}`, error);
-}
-
-async function deleteRow(table, id) {
-  const { error } = await sb().from(table).delete().eq('id', id);
-  if (error) console.warn(`[${table}] delete ${id}`, error);
-}
-
-async function upsertSingleton(table, data) {
-  const { data: auth } = await sb().auth.getUser();
-  const user_id = auth?.user?.id;
-  if (!user_id) return;
-  const row = { user_id, data, updated_at: new Date().toISOString() };
-  const { error } = await sb().from(table).upsert(row, { onConflict: 'user_id' });
-  if (error) console.warn(`[${table}] upsert singleton`, error);
 }
 
 async function fetchSingleton(table) {
   // Same reasoning as fetchAll — explicit user_id filter so RLS's
   // public-read policies don't bleed another user's profile/workspace
   // into a newly-signed-in viewer's state.
-  const { data: auth } = await sb().auth.getUser();
-  const user_id = auth?.user?.id;
-  if (!user_id) return null;
   const { data, error } = await sb().from(table)
-    .select('data').eq('user_id', user_id).maybeSingle();
-  if (error) { console.warn(`[${table}] fetch singleton`, error); return null; }
+    .select('data').eq('user_id', await currentUserId()).maybeSingle();
+  if (error) throw new Error(`Could not load ${table}: ${error.message}`);
   return data?.data ?? null;
 }
 
@@ -105,7 +213,7 @@ async function unfollow(followedId) {
 // re-fetch the affected collection.
 const Sync = {
   fetchProfile:     () => fetchSingleton('profiles'),
-  upsertProfile:    async (p)  => { await upsertSingleton('profiles', p); announce('profile'); },
+  upsertProfile: (p) => Outbox.add({ table: 'profiles', data: p }),
   fetchRecords:     () => fetchAll('records'),
   // Unlike the fetches above this throws on failure: callers use it to decide
   // what is safe to import, so "couldn't check" must not look like "not there".
@@ -122,19 +230,19 @@ const Sync = {
     }
     return out;
   },
-  upsertRecord:     async (r)  => { await upsertRow('records', r.id, r); announce('records'); },
-  deleteRecord:     async (id) => { await deleteRow('records', id); announce('records'); },
+  upsertRecord: (x) => Outbox.add({ table: 'records', id: x.id, data: x }),
+  deleteRecord: (id) => Outbox.add({ table: 'records', id, remove: true }),
   fetchSavedSets:   () => fetchAll('saved_sets'),
-  upsertSavedSet:   async (s)  => { await upsertRow('saved_sets', s.id, s); announce('savedSets'); },
-  deleteSavedSet:   async (id) => { await deleteRow('saved_sets', id); announce('savedSets'); },
+  upsertSavedSet: (x) => Outbox.add({ table: 'saved_sets', id: x.id, data: x }),
+  deleteSavedSet: (id) => Outbox.add({ table: 'saved_sets', id, remove: true }),
   fetchCrates:      () => fetchAll('crates'),
-  upsertCrate:      async (c)  => { await upsertRow('crates', c.id, c); announce('crates'); },
-  deleteCrate:      async (id) => { await deleteRow('crates', id); announce('crates'); },
+  upsertCrate: (x) => Outbox.add({ table: 'crates', id: x.id, data: x }),
+  deleteCrate: (id) => Outbox.add({ table: 'crates', id, remove: true }),
   fetchGigs:        () => fetchAll('gigs'),
-  upsertGig:        async (g)  => { await upsertRow('gigs', g.id, g); announce('gigs'); },
-  deleteGig:        async (id) => { await deleteRow('gigs', id); announce('gigs'); },
+  upsertGig: (x) => Outbox.add({ table: 'gigs', id: x.id, data: x }),
+  deleteGig: (id) => Outbox.add({ table: 'gigs', id, remove: true }),
   fetchWorkspace:   () => fetchSingleton('workspace'),
-  upsertWorkspace:  async (w)  => { await upsertSingleton('workspace', w); announce('workspace'); },
+  upsertWorkspace: (w) => Outbox.add({ table: 'workspace', data: w }),
   // Follow graph (junction table, different shape from the rest)
   fetchFollowing,
   fetchFollowers,
@@ -245,12 +353,27 @@ function diffArraySync({ prev, curr, getId, onUpsert, onDelete }) {
 }
 
 // Debounce wrapper for singleton upserts.
-function debounce(fn, ms) {
-  let t = null;
-  return (...args) => {
-    if (t) clearTimeout(t);
-    t = setTimeout(() => { t = null; fn(...args); }, ms);
-  };
+// Shown only when something is wrong; says nothing while saving works.
+function SyncNotice({ offline, onRetry, style }) {
+  const [, update] = React.useState(0);
+  React.useEffect(() => { Outbox.refresh(); return Outbox.subscribe(() => update(n => n + 1)); }, []);
+  const { pending, failing } = Outbox.status();
+  if (!offline && !failing) return null;
+  const text = pending > 0
+    ? `${pending} change${pending === 1 ? '' : 's'} saved on this device, not online yet`
+    : "Can't reach your online library. Showing this device's copy";
+  return (
+    <div role="status" style={{
+      display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 14px',
+      borderRadius: 8, background: '#0E0C0A', color: '#F4EFE6', fontSize: 13, ...style,
+    }}>
+      <span style={{ flex: 1 }}>{text}</span>
+      <button onClick={() => { Outbox.flush(); onRetry(); }} style={{
+        height: 40, padding: '0 14px', borderRadius: 6, border: 'none', flexShrink: 0,
+        background: 'rgba(244,239,230,0.14)', color: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+      }}>Retry</button>
+    </div>
+  );
 }
 
-Object.assign(window, { Sync, diffArraySync, debounce });
+Object.assign(window, { Sync, Outbox, SyncNotice, diffArraySync });

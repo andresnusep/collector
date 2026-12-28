@@ -39,10 +39,10 @@ class ErrorBoundary extends React.Component {
     if (!window.confirm('Clear local cache and reload? Your cloud data is safe.')) return;
     try {
       const keep = new Set(['cs-discogs-token', 'cs-discogs-user']);
-      const toDrop = [];
+      const toDrop = []; // cs-ob-* are edits that haven't reached the cloud yet
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && !keep.has(k)) toDrop.push(k);
+        if (k && !keep.has(k) && !k.startsWith('cs-ob-')) toDrop.push(k);
       }
       toDrop.forEach(k => { try { localStorage.removeItem(k); } catch {} });
     } catch {}

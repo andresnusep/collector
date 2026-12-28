@@ -5,8 +5,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
                      onToggleTrackInSavedSet, onCreateSetWithTrack,
                      onAddGig, onUpdateGig, onDeleteGig,
                      profile, setProfile, user, onSignOut,
-                     discogsSync, onOpenImport, onAddRecord,
-                     onRenameCrate, onDeleteCrate, recordActions,
+                     discogsSync, syncNotice, onOpenImport, onAddRecord,
+                     onRenameCrate, onDeleteCrate, recordActions, onSetTrackBpm,
                      darkMode, accent }) {
   const [tab, setTab] = React.useState('now');
   const [nowIdx, setNowIdx] = React.useState(0);
@@ -70,6 +70,8 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
             onClick={() => { setCalendarOpen(false); setProfileOpen(true); }} />
         )}
       </div>
+
+      {syncNotice}
 
       {profileOpen && profile && (
         <div style={{
@@ -205,6 +207,7 @@ function MobileApp({ records, set, crates, savedSets, gigs, currentSetName, setC
       )}
       {tab === 'sync' && (
         <MobileSync bpms={deckBpms} setBpms={setDeckBpms}
+          records={records} setTrackIds={set || []} onSetTrackBpm={onSetTrackBpm}
           accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
       )}
       {/* Tab bar */}
@@ -421,7 +424,12 @@ function MobileNow({ current, nextUp, queueLen, position, queue, onJumpTo, onNex
     return out;
   }, [queue, position]);
 
-  if (!current) return null;
+  if (!current) return (
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: 40, textAlign: 'center', fontSize: 14, lineHeight: 1.5, color: 'var(--dim)' }}>
+      Add tracks from the Library to start a gig.
+    </div>
+  );
   const r = current.record, t = current.track;
 
   return (

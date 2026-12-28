@@ -36,7 +36,7 @@ function pitchToMatch(from, to) {
 
 const PITCH_RANGE = 8; // ±%, the fader range on most turntables
 
-function TapDeck({ name, bpm, onBpm, accent, fg, darkMode }) {
+function TapDeck({ name, bpm, onBpm, onSave, accent, fg, darkMode }) {
   const taps = React.useRef([]);
   const [pressed, setPressed] = React.useState(false);
   const [beat, setBeat] = React.useState(0); // restarts the pulse on every tap
@@ -93,7 +93,14 @@ function TapDeck({ name, bpm, onBpm, accent, fg, darkMode }) {
           <span style={{ fontSize: 28, fontWeight: 600 }}>Tap</span>
         )}
       </button>
-      <span style={{ position: 'absolute', right: 0, bottom: 4, fontSize: 13, opacity: 0.6 }}>{name}</span>
+      <span style={{ position: 'absolute', left: 0, top: 4, fontSize: 13, opacity: 0.6 }}>{name}</span>
+      {bpm != null && (
+        <button onClick={onSave} aria-label={`Save ${name} BPM to a track`} style={{
+          position: 'absolute', right: -12, bottom: -9, height: 44, padding: '0 12px',
+          border: 'none', background: 'transparent', color: fg,
+          fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+        }}>Save</button>
+      )}
       {bpm != null && (
         <button onClick={reset} aria-label={`Reset ${name}`} style={{
           position: 'absolute', left: -12, bottom: -9, height: 44, padding: '0 12px',
@@ -107,18 +114,19 @@ function TapDeck({ name, bpm, onBpm, accent, fg, darkMode }) {
 
 // The line between the decks doubles as Deck 2's pitch fader: the dot sits
 // where the real one should go.
-function PitchLine({ pct, accent, fg, bg }) {
+function PitchLine({ pct, message, accent, fg, bg }) {
   const ready = pct != null;
   const matched = ready && Math.abs(pct) < 0.1;
   const clamped = ready ? Math.max(-PITCH_RANGE, Math.min(PITCH_RANGE, pct)) : 0;
-  const label = !ready ? 'Tap each deck in time with the beat'
+  const label = message ? message : !ready ? 'Tap each deck in time with the beat'
     : matched ? 'Decks match'
     : `Deck 2 pitch ${pct > 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%`;
   return (
     <div style={{ flexShrink: 0, padding: '14px 0 12px', textAlign: 'center' }}>
       <div aria-live="polite" style={{
         fontSize: ready ? 17 : 14, fontWeight: 600, lineHeight: '22px',
-        fontVariantNumeric: 'tabular-nums', opacity: ready ? 1 : 0.6,
+        fontVariantNumeric: 'tabular-nums', opacity: ready || message ? 1 : 0.6,
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
       }}>{label}</div>
       <div aria-hidden="true" style={{ position: 'relative', height: 18, marginTop: 6 }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 8, height: 2, background: fg, opacity: 0.15 }} />
@@ -137,10 +145,81 @@ function PitchLine({ pct, accent, fg, bg }) {
   );
 }
 
-function MobileSync({ bpms, setBpms, accent, fg, bg, darkMode }) {
+// Pick the track a tapped tempo belongs to. Before searching, lists tracks from
+// the current set first, then the newest records; tracks missing a BPM lead.
+function BpmTrackPicker({ bpm, records, setTrackIds, onPick, onClose }) {
+  const [search, setSearch] = React.useState('');
+  const rows = React.useMemo(() => {
+    const inSet = new Set(setTrackIds);
+    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (const record of records) {
+      record.tracks.forEach((track, i) => {
+        const text = `${track.title} ${record.title} ${record.artist}`.toLowerCase();
+        if (words.every(w => text.includes(w))) {
+          const tid = `${record.id}-${i}`;
+          out.push({ tid, record, track, i,
+            rank: (inSet.has(tid) ? 0 : 2) + (track.bpm == null ? 0 : 1) });
+        }
+      });
+    }
+    return out.sort((a, b) => a.rank - b.rank
+      || (b.record.addedAt || 0) - (a.record.addedAt || 0)).slice(0, 40);
+  }, [records, setTrackIds, search]);
+  return (
+    <div onClick={onClose} style={{
+      position: 'fixed', inset: 0, zIndex: 220, padding: 20,
+      background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
+      display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+    }}>
+      <div role="dialog" aria-label={`Save ${bpm} BPM`} onClick={(e) => e.stopPropagation()} style={{
+        width: 380, maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column',
+        background: 'var(--panel)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 12,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px 10px' }}>
+          <div style={{ flex: 1, fontSize: 16, fontWeight: 700 }}>Save {bpm} BPM to</div>
+          <IconButton onClick={onClose} title="Close">{Icon.X}</IconButton>
+        </div>
+        <input value={search} onChange={e => setSearch(e.target.value)}
+          aria-label="Search tracks" placeholder="Search track, record, artist" style={{
+            margin: '0 12px 10px', height: 44, padding: '0 12px', borderRadius: 8, flexShrink: 0,
+            background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--fg)',
+            fontSize: 16, outline: 'none',
+          }} />
+        <div style={{ overflowY: 'auto', padding: '0 12px 12px' }}>
+          {rows.length === 0 && (
+            <div style={{ padding: 12, fontSize: 13, color: 'var(--dim)' }}>No tracks found.</div>
+          )}
+          {rows.map(({ tid, record, track, i }) => (
+            <button key={tid} style={trackAddRowStyle(false)} onClick={() => onPick(record, track, i)}>
+              <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 600,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.title}</span>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--dim)', marginTop: 2,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {record.artist} · {record.title}</span>
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--dim)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                {track.bpm == null ? 'No BPM' : `Now ${track.bpm}`}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileSync({ bpms, setBpms, records, setTrackIds, onSetTrackBpm, accent, fg, bg, darkMode }) {
   const [one, two] = bpms;
   const set = (i) => (value) => setBpms(cur => cur.map((b, j) => j === i ? value : b));
   const look = { accent, fg, darkMode };
+  const [saving, setSaving] = React.useState(null); // BPM waiting for a track
+  const [saved, setSaved] = React.useState('');
+  React.useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(''), 3000);
+    return () => clearTimeout(timer);
+  }, [saved]);
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px 12px' }}>
       <style>{`
@@ -149,9 +228,18 @@ function MobileSync({ bpms, setBpms, accent, fg, bg, darkMode }) {
         @keyframes cs-beat { 0% { opacity: 1 } 45%, 100% { opacity: 0.12 } }
         @media (prefers-reduced-motion: reduce) { .cs-beat-ring { animation: none; opacity: 0.4 } }
       `}</style>
-      <TapDeck name="Deck 1" bpm={one} onBpm={set(0)} {...look} />
-      <PitchLine pct={one && two ? pitchToMatch(two, one) : null} accent={accent} fg={fg} bg={bg} />
-      <TapDeck name="Deck 2" bpm={two} onBpm={set(1)} {...look} />
+      <TapDeck name="Deck 1" bpm={one} onBpm={set(0)} onSave={() => setSaving(Math.round(one))} {...look} />
+      <PitchLine message={saved} pct={one && two ? pitchToMatch(two, one) : null} accent={accent} fg={fg} bg={bg} />
+      <TapDeck name="Deck 2" bpm={two} onBpm={set(1)} onSave={() => setSaving(Math.round(two))} {...look} />
+      {saving != null && (
+        <BpmTrackPicker bpm={saving} records={records} setTrackIds={setTrackIds}
+          onClose={() => setSaving(null)}
+          onPick={(record, track, i) => {
+            onSetTrackBpm(record.id, i, saving);
+            setSaved(`${track.title} is now ${saving} BPM`);
+            setSaving(null);
+          }} />
+      )}
     </div>
   );
 }

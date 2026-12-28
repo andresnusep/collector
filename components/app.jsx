@@ -9,6 +9,8 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     mql.addEventListener('change', handler);
     return () => mql.removeEventListener('change', handler);
   }, []);
+  // Whether this device has ever loaded the library, so its copy can be trusted.
+  const [hadLocalCopy] = React.useState(() => localStorage.getItem('cs-loaded') != null);
   const [view, setView] = React.useState('collection'); // collection | set | sets | dashboard | calendar | profile
   const [viewingSetId, setViewingSetId] = React.useState(null);
   const [gigMode, setGigMode] = React.useState(false);
@@ -335,6 +337,14 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     }
   };
 
+  // Save a tempo tapped in Sync. Also fills the album BPM if it has none.
+  const setTrackBpm = (recordId, trackIndex, bpm) => {
+    setRecords(cur => cur.map(r => r.id !== recordId ? r : {
+      ...r, bpm: r.bpm ?? bpm,
+      tracks: r.tracks.map((t, i) => i === trackIndex ? { ...t, bpm } : t),
+    }));
+  };
+
   const deleteRecord = (id) => {
     setRecords(cur => cur.filter(r => r.id !== id));
     setSet(s => s.filter(tid => !tid.startsWith(`${id}-`)));
@@ -361,19 +371,42 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   }, [records]);
 
   // ── Supabase sync ──────────────────────────────────────────────────────
+  // hydrated = the cloud copy has been loaded and merged. Until then the app
+  // runs on this device's copy, and edits are still queued by the effects
+  // below because these refs start at that copy.
   const [hydrated, setHydrated] = React.useState(false);
-  const prevRecordsRef = React.useRef(null);
-  const prevSetsRef = React.useRef(null);
-  const prevCratesRef = React.useRef(null);
-  const prevGigsRef = React.useRef(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [loadAttempt, setLoadAttempt] = React.useState(0);
+  const prevRecordsRef = React.useRef(records);
+  const prevSetsRef = React.useRef(savedSets);
+  const prevCratesRef = React.useRef(crates);
+  const prevGigsRef = React.useRef(gigs);
+  const prevProfileRef = React.useRef(profile);
+  const local = React.useRef({});
+  local.current = { records, savedSets, crates, gigs, set, activeSetId, currentSetName, profile };
+
+  // Take on the cloud's builder state without writing it straight back.
+  const prevWorkspaceRef = React.useRef(JSON.stringify([set, activeSetId, currentSetName]));
+  const applyWorkspace = (w) => {
+    const now = local.current;
+    const next = [
+      Array.isArray(w.set) ? w.set : now.set,
+      w.activeSetId !== undefined ? w.activeSetId : now.activeSetId,
+      typeof w.currentSetName === 'string' ? w.currentSetName : now.currentSetName,
+    ];
+    prevWorkspaceRef.current = JSON.stringify(next);
+    setSet(next[0]); setActiveSetId(next[1]); setCurrentSetName(next[2]);
+  };
 
   // Hydrate from Supabase on mount. If cloud is empty but we have local data,
   // migrate local data up so first-time users don't lose what they already built.
   React.useEffect(() => {
-    if (!user) return;
+    if (!user || hydrated) return;
     let cancelled = false;
+    let retry = null;
+    const release = window.Outbox.hold();
     (async () => {
-      const [cloudProfile, cloudRecords, cloudSets, cloudCrates, cloudWorkspace, cloudGigs] = await Promise.all([
+      const cloud = await Promise.all([
         window.Sync.fetchProfile(),
         window.Sync.fetchRecords(),
         window.Sync.fetchSavedSets(),
@@ -382,6 +415,20 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
         window.Sync.fetchGigs(),
       ]);
       if (cancelled) return;
+      // Unsent edits win over the cloud. Everything from here to the setters
+      // is synchronous, so no edit can slip in between.
+      const { withPending, pendingRow } = window.Outbox;
+      const cloudProfile = pendingRow('profiles') || cloud[0];
+      const cloudWorkspace = pendingRow('workspace') || cloud[4];
+      const cloudRecords = withPending('records', cloud[1]);
+      const cloudSets = withPending('saved_sets', cloud[2]);
+      const cloudCrates = withPending('crates', cloud[3]);
+      const cloudGigs = withPending('gigs', cloud[5]);
+      const { profile, set, activeSetId, currentSetName } = local.current;
+      const records = withPending('records', local.current.records);
+      const savedSets = withPending('saved_sets', local.current.savedSets);
+      const crates = withPending('crates', local.current.crates);
+      const gigs = withPending('gigs', local.current.gigs);
 
       // Merge local + cloud by id. Cloud wins on conflicts; local-only items
       // get uploaded so nothing is lost when a device signs in after another
@@ -426,7 +473,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
         cleanedSet = (set || []).filter(tid => !isSeedTrackId(tid));
         // Tear them out of the cloud too. Saved sets/crates that lost
         // entries will be re-upserted by the diff effect once state settles.
-        await Promise.all(seedRecords.map(r => window.Sync.deleteRecord(r.id)));
+        seedRecords.forEach(r => window.Sync.deleteRecord(r.id));
       }
 
       // One-time migration: lift nested saved_sets.gigs[] into the new gigs
@@ -493,6 +540,18 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
         recordCount: recordsAfterEnergyReset.length,
       };
 
+      // Prime refs so write-through doesn't re-upsert what we just merged.
+      // Use the cleaned versions so the diff effect doesn't double-fire the
+      // seed-record deletes we already issued above. For gigs we prime with
+      // the pre-migration list so the diff effect upserts the freshly-lifted
+      // gigs to the cloud (and the upsert of the profile sets the migration
+      // flag, preventing re-runs).
+      prevRecordsRef.current = cleanedRecords;
+      prevSetsRef.current    = mergedSets;   // still merged: cleanedSets has new
+      prevCratesRef.current  = mergedCrates; // object refs that should upsert
+      prevGigsRef.current    = mergedGigs;   // before migration, so new ones upload
+      prevProfileRef.current = null;         // always write the stamped profile back
+
       setProfile(profileAfterMigration);
       setRecords(recordsAfterEnergyReset);
       setSavedSets(cleanedSets);
@@ -500,9 +559,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       setGigs(gigsAfterMigration);
       if (seedRecords.length) setSet(cleanedSet);
       if (cloudWorkspace) {
-        if (Array.isArray(cloudWorkspace.set)) setSet(cloudWorkspace.set);
-        if (typeof cloudWorkspace.currentSetName === 'string') setCurrentSetName(cloudWorkspace.currentSetName);
-        if (cloudWorkspace.activeSetId !== undefined) setActiveSetId(cloudWorkspace.activeSetId);
+        applyWorkspace(cloudWorkspace);
       }
 
       // Push anything that only exists locally so the cloud catches up.
@@ -517,30 +574,25 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       const lockFresh = lockRaw && (Date.now() - Number(lockRaw)) < HYDRATE_TTL_MS;
       if (!lockFresh) {
         localStorage.setItem(HYDRATE_LOCK_KEY, String(Date.now()));
-        await Promise.all([
-          !cloudProfile && window.Sync.upsertProfile(profile),
-          !cloudWorkspace && window.Sync.upsertWorkspace({ set, activeSetId, currentSetName }),
-          ...localOnly(records,   cloudRecords).map(r => window.Sync.upsertRecord(r)),
-          ...localOnly(savedSets, cloudSets).map(s => window.Sync.upsertSavedSet(s)),
-          ...localOnly(crates,    cloudCrates).map(c => window.Sync.upsertCrate(c)),
-          ...localOnly(gigs,      cloudGigs).map(g => window.Sync.upsertGig(g)),
-        ].filter(Boolean));
+        if (!cloudWorkspace) window.Sync.upsertWorkspace({ set, activeSetId, currentSetName });
+        localOnly(records,   cloudRecords).forEach(r => window.Sync.upsertRecord(r));
+        localOnly(savedSets, cloudSets).forEach(s => window.Sync.upsertSavedSet(s));
+        localOnly(crates,    cloudCrates).forEach(c => window.Sync.upsertCrate(c));
+        localOnly(gigs,      cloudGigs).forEach(g => window.Sync.upsertGig(g));
       }
-
-      // Prime refs so write-through doesn't re-upsert what we just merged.
-      // Use the cleaned versions so the diff effect doesn't double-fire the
-      // seed-record deletes we already issued above. For gigs we prime with
-      // the pre-migration list so the diff effect upserts the freshly-lifted
-      // gigs to the cloud (and the upsert of the profile sets the migration
-      // flag, preventing re-runs).
-      prevRecordsRef.current = cleanedRecords;
-      prevSetsRef.current    = mergedSets;   // still merged: cleanedSets has new
-      prevCratesRef.current  = mergedCrates; // object refs that should upsert
-      prevGigsRef.current    = mergedGigs;   // before migration, so new ones upload
+      localStorage.setItem('cs-loaded', '1');
+      setLoadFailed(false);
       setHydrated(true);
-    })();
-    return () => { cancelled = true; };
-  }, [user?.id]);
+    })().catch((e) => {
+      console.warn('[sync] load failed', e?.message || e);
+      if (cancelled) return;
+      setLoadFailed(true);
+      retry = setTimeout(() => setLoadAttempt(n => n + 1), 15000);
+    }).finally(release);
+    const again = () => setLoadAttempt(n => n + 1);
+    window.addEventListener('online', again);
+    return () => { cancelled = true; clearTimeout(retry); window.removeEventListener('online', again); };
+  }, [user?.id, loadAttempt]);
 
   // Cross-tab sync: when another tab writes, refetch the affected scope so
   // the user sees their edits appear without a manual refresh. Only listens
@@ -551,48 +603,56 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     const refresh = async (scope) => {
       if (inflight) return;
       inflight = true;
+      const release = window.Outbox.hold();
+      const { withPending, pendingRow } = window.Outbox;
       try {
         if (scope === 'records') {
-          const cloud = await window.Sync.fetchRecords();
+          const cloud = withPending('records', await window.Sync.fetchRecords());
           setRecords(cloud);
           prevRecordsRef.current = cloud;
         } else if (scope === 'savedSets') {
-          const cloud = await window.Sync.fetchSavedSets();
+          const cloud = withPending('saved_sets', await window.Sync.fetchSavedSets());
           setSavedSets(cloud);
           prevSetsRef.current = cloud;
         } else if (scope === 'crates') {
-          const cloud = await window.Sync.fetchCrates();
+          const cloud = withPending('crates', await window.Sync.fetchCrates());
           setCrates(cloud);
           prevCratesRef.current = cloud;
         } else if (scope === 'gigs') {
-          const cloud = await window.Sync.fetchGigs();
+          const cloud = withPending('gigs', await window.Sync.fetchGigs());
           setGigs(cloud);
           prevGigsRef.current = cloud;
         } else if (scope === 'workspace') {
-          const cloud = await window.Sync.fetchWorkspace();
+          const fetched = await window.Sync.fetchWorkspace();
+          const cloud = pendingRow('workspace') || fetched;
           if (cloud) {
-            if (Array.isArray(cloud.set)) setSet(cloud.set);
-            if (typeof cloud.currentSetName === 'string') setCurrentSetName(cloud.currentSetName);
-            if (cloud.activeSetId !== undefined) setActiveSetId(cloud.activeSetId);
+            applyWorkspace(cloud);
           }
         } else if (scope === 'profile') {
-          const cloud = await window.Sync.fetchProfile();
-          if (cloud) setProfile(window.migrateProfile(cloud));
+          const fetched = await window.Sync.fetchProfile();
+          const cloud = pendingRow('profiles') || fetched;
+          if (cloud) {
+            prevProfileRef.current = window.migrateProfile(cloud);
+            setProfile(prevProfileRef.current);
+          }
         }
         // 'follows' scope is handled inside the per-profile useFollowData
         // hook (it subscribes via window.Sync.onPeerChange separately and
         // refetches its own counts), so no app-level state to refresh here.
-      } finally { inflight = false; }
+      } catch (e) {
+        console.warn('[sync] refresh failed', e?.message || e); // keep what we have
+      } finally { inflight = false; release(); }
     };
     return window.Sync.onPeerChange(refresh);
   }, [hydrated, user?.id]);
 
-  // Write-through: profile (debounced)
-  const upsertProfileDebounced = React.useMemo(
-    () => window.debounce(window.Sync.upsertProfile, 600), []);
+  // Write-through: profile. Waits for the cloud copy when this device has no
+  // saved one, so an empty starter profile can't replace the real one.
   React.useEffect(() => {
-    if (!hydrated) return;
-    upsertProfileDebounced(profile);
+    if (prevProfileRef.current === profile) return;
+    if (!hydrated && !hadLocalCopy) return;
+    prevProfileRef.current = profile;
+    window.Sync.upsertProfile(profile);
   }, [profile, hydrated]);
 
   // Denormalize the collection size onto the profile so the PUBLIC profile
@@ -608,7 +668,6 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
 
   // Write-through: records (diff upsert/delete)
   React.useEffect(() => {
-    if (!hydrated) return;
     const prev = prevRecordsRef.current || [];
     window.diffArraySync({
       prev, curr: records,
@@ -649,7 +708,6 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
   // Write-through: saved sets. Each upsert regenerates trackSnapshot so the
   // public-route view stays current with the owner's collection.
   React.useEffect(() => {
-    if (!hydrated) return;
     const prev = prevSetsRef.current || [];
     window.diffArraySync({
       prev, curr: savedSets,
@@ -687,7 +745,6 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
 
   // Write-through: crates
   React.useEffect(() => {
-    if (!hydrated) return;
     const prev = prevCratesRef.current || [];
     window.diffArraySync({
       prev, curr: crates,
@@ -700,7 +757,6 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
 
   // Write-through: gigs
   React.useEffect(() => {
-    if (!hydrated) return;
     const prev = prevGigsRef.current || [];
     window.diffArraySync({
       prev, curr: gigs,
@@ -711,12 +767,13 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     prevGigsRef.current = gigs;
   }, [gigs, hydrated]);
 
-  // Write-through: workspace (current builder + active set + name, debounced)
-  const upsertWorkspaceDebounced = React.useMemo(
-    () => window.debounce(window.Sync.upsertWorkspace, 600), []);
+  // Write-through: workspace (current builder + active set + name)
   React.useEffect(() => {
-    if (!hydrated) return;
-    upsertWorkspaceDebounced({ set, activeSetId, currentSetName });
+    const now = JSON.stringify([set, activeSetId, currentSetName]);
+    if (prevWorkspaceRef.current === now) return;
+    if (!hydrated && !hadLocalCopy) return;
+    prevWorkspaceRef.current = now;
+    window.Sync.upsertWorkspace({ set, activeSetId, currentSetName });
   }, [set, activeSetId, currentSetName, hydrated]);
 
   // Auto-analyze: quietly fill BPM/key for any track that's missing them.
@@ -882,9 +939,12 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           profile={profile} setProfile={setProfile}
           user={user} onSignOut={onSignOut}
           discogsSync={discogsSync}
+          syncNotice={<SyncNotice offline={loadFailed} onRetry={() => setLoadAttempt(n => n + 1)}
+            style={{ margin: '0 18px 10px', flexShrink: 0 }} />}
           onOpenImport={() => setImportOpen(true)}
           onAddRecord={openNewRecord}
           onRenameCrate={renameCrate} onDeleteCrate={deleteCrate}
+          onSetTrackBpm={setTrackBpm}
           recordActions={{
             crates, onEdit: openEditRecord,
             onRefreshDiscogs: refreshDiscogsRecord, onRefreshAlbumBpms: refreshAlbumBpms,
@@ -905,6 +965,8 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       background: 'var(--bg)', color: 'var(--fg)',
       transition: 'grid-template-columns 0.3s cubic-bezier(0.2, 0, 0.2, 1)',
     }}>
+      <SyncNotice offline={loadFailed} onRetry={() => setLoadAttempt(n => n + 1)}
+        style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 150, width: 380 }} />
       {/* Sidebar */}
       <Sidebar view={view} setView={setView} set={set} records={records} gigs={gigs}
         onOpenImport={() => setImportOpen(true)}
