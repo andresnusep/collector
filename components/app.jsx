@@ -1208,13 +1208,13 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
               }} />
           )}
           {view === 'profile' && (
-            <div style={{ maxWidth: 420, margin: '32px 0' }}>
+            <div style={{ maxWidth: 920, margin: '0 auto 32px' }}><div style={{ maxWidth: 420 }}>
               <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4 }}>Backup</div>
               <div style={{ fontSize: 14, color: 'var(--dim)', margin: '4px 0 16px' }}>
                 Your records, sets, crates and gigs.
               </div>
               {backup}
-            </div>
+            </div></div>
           )}
           {view === 'crates' && (
             <CratesPage crates={crates} records={records}
