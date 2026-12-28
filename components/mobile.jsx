@@ -134,8 +134,10 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           {profilePage === 'stats' ? (
             <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 20px' }}>
               <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.6, marginBottom: 14 }}>Stats</div>
-              <Dashboard compact records={records} set={NO_TRACKS}
-                savedSets={savedSets || []} gigs={gigs || []} />
+              <MobileStats records={records} savedSets={savedSets || NO_TRACKS}
+                onOpenArtist={(name) => {
+                  setLibSearch(name); setLibPage('records'); setTab('lib'); setProfilePage(null);
+                }} />
             </div>
           ) : profilePage === 'calendar' ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 14 }}>

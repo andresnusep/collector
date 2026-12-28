@@ -162,15 +162,16 @@ function creditSplitter(credits) {
 // Artists by number of records; a shared record counts for each of them.
 // "Various" is a compilation credit, not an artist.
 function topArtists(records) {
-  const credits = records.map(r => (r.artist || '').trim())
-    .filter(name => name && !/^(various( artists)?|unknown)$/i.test(name));
-  const split = creditSplitter(credits);
+  const creditOf = (r) => (r.artist || '').trim();
+  const credited = records.filter(r => !/^(various( artists)?|unknown)?$/i.test(creditOf(r)));
+  const split = creditSplitter(credited.map(creditOf));
   const counts = new Map();
-  for (const credit of credits) {
-    const names = new Map(split(credit).map(name => [name.toLowerCase(), name]));
+  for (const record of credited) {
+    const names = new Map(split(creditOf(record)).map(name => [name.toLowerCase(), name]));
     for (const [key, label] of names) {
-      const row = counts.get(key) || { key, label, value: 0 };
+      const row = counts.get(key) || { key, label, value: 0, records: [] };
       row.value++;
+      row.records.push(record);
       counts.set(key, row);
     }
   }
@@ -236,8 +237,8 @@ function BarList({ title, rows, unit, empty, limit = 5 }) {
   );
 }
 
-// `compact` is the phone layout.
-function Dashboard({ records, set, savedSets = [], gigs = [], compact = false }) {
+// The phone has its own version: MobileStats.
+function Dashboard({ records, set, savedSets = [], gigs = [] }) {
   const total = records.length;
   const allTracks = records.flatMap(r => r.tracks);
   const totalTracks = allTracks.length;
@@ -267,13 +268,6 @@ function Dashboard({ records, set, savedSets = [], gigs = [], compact = false })
   const years = Object.entries(yearCounts).map(([y, c]) => [Number(y), c]).sort((a, b) => a[0] - b[0]);
   const maxYear = years.length ? Math.max(...years.map(([, c]) => c)) : 1;
 
-  const decadeCounts = {};
-  for (const [y, c] of years) {
-    const d = Math.floor(y / 10) * 10;
-    decadeCounts[d] = (decadeCounts[d] || 0) + c;
-  }
-  const decades = Object.entries(decadeCounts).map(([d, c]) => ({ key: d, label: `${d}s`, value: c }));
-
   const totalValue = records.reduce((s, r) => s + (r.value || 0), 0);
   const bpms = allTracks.map(t => t.bpm).filter(b => b != null);
   const avgBpm = bpms.length ? Math.round(bpms.reduce((a, b) => a + b, 0) / bpms.length) : 0;
@@ -289,7 +283,7 @@ function Dashboard({ records, set, savedSets = [], gigs = [], compact = false })
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{
-        display: 'grid', gridTemplateColumns: `repeat(${compact ? 2 : 4}, minmax(0, 1fr))`, gap: 12,
+        display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12,
       }}>
         <StatCard label="Records" value={total} />
         <StatCard label="Tracks" value={totalTracks} />
@@ -297,14 +291,13 @@ function Dashboard({ records, set, savedSets = [], gigs = [], compact = false })
         <StatCard label="Avg BPM" value={avgBpm || '—'} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(3, 1fr)', gap: 12,
-        order: compact ? 1 : 0 /* last on the phone */ }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
         <CoverageBar label="BPM data" done={withBpm} total={totalTracks} />
         <CoverageBar label="Key data" done={withKey} total={totalTracks} />
         <CoverageBar label="Never in a set" done={neverInSet} total={total} invert />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: compact ? 'minmax(0, 1fr)' : 'repeat(3, minmax(0, 1fr))',
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
         gap: 12, alignItems: 'start' }}>
         <BarList title="Artists with most records" unit="record" rows={topArtists(records)}
           empty="No artists yet." />
@@ -315,10 +308,7 @@ function Dashboard({ records, set, savedSets = [], gigs = [], compact = false })
           empty="Save a set and the records in it show up here." />
       </div>
 
-      {compact && decades.length > 0 && (
-        <BarList title="Records by decade" unit="record" rows={decades} limit={20} />
-      )}
-      {!compact && years.length > 0 && (
+      {years.length > 0 && (
         <div style={{
           padding: 20, border: '1px solid var(--border)', borderRadius: 10,
           background: 'var(--panel)',
