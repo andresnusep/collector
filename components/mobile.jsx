@@ -1,7 +1,7 @@
 // Mobile companion — gig-ready quick reference
 
 function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
-                     onSaveSet, onCreateSet, onRenameSet, onDeleteSet, onChangeSetTracks,
+                     onSaveSet, onCreateSet, onRenameSet, onDeleteSet, onChangeSetTracks, onPackSet, onToggleMix,
                      onAddGig, onUpdateGig, onDeleteGig,
                      profile, setProfile, user, onSignOut,
                      discogsSync, syncNotice, onOpenImport, onAddRecord,
@@ -35,9 +35,11 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   const samePlace = gig.setId === gigSet?.id;
   const found = samePlace ? queue.findIndex(q => q.tid === gig.tid) : 0;
   const position = found >= 0 ? found : Math.max(0, Math.min(gig.idx || 0, queue.length - 1));
-  const playAt = (i) => {
+  const playAt = (i, goingBack = false) => {
     const idx = (i + queue.length) % queue.length;
-    setGig({ setId: gigSet.id, idx, tid: queue[idx].tid });
+    // The track mixed out of: the one playing now, or going back, the one before.
+    const prevTid = goingBack ? queue[idx - 1]?.tid : queue[position].tid;
+    setGig({ setId: gigSet.id, idx, tid: queue[idx].tid, prevTid });
   };
 
   // ── "+" on a track. The first tap asks which set; after that it keeps adding
@@ -196,6 +198,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           onAddSuggestion={(tid, title) =>
             editSet(gigSet, [...gigSet.trackIds, tid], `Added ${title}`)}
           onTapBpm={() => setTab('sync')}
+          prevTid={samePlace ? gig.prevTid : null} onToggleMix={onToggleMix}
           accent={accent} fg={fg} bg={bg} border={border} />
       )}
       {tab === 'set' && (openSet ? (
@@ -204,6 +207,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           onRename={(name) => onRenameSet(openSet.id, name)}
           onDelete={() => { onDeleteSet(openSet.id); setOpenSetId(null); setUndo(null); }}
           onChange={(trackIds, text) => editSet(openSet, trackIds, text)}
+          onPack={(packed) => onPackSet(openSet.id, packed)}
           onAddTracks={() => { setAddSetId(openSet.id); setTab('lib'); }}
           onPlay={() => { setGig({ setId: openSet.id, idx: 0 }); setTab('now'); }} />
       ) : (
@@ -298,7 +302,8 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
 // ─────────── Now (gig mode) ───────────
 
 function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPickSet,
-                    onAddTracks, onAddSuggestion, onTapBpm, accent, fg, bg, border }) {
+                    onAddTracks, onAddSuggestion, onTapBpm, prevTid, onToggleMix,
+                    accent, fg, bg, border }) {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const current = queue[position];
   // iTunes preview playback — shared <audio> element, one-track-at-a-time.
@@ -395,6 +400,8 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
         {position + 1} of {queue.length}</span>}
     </div>
   );
+  const partnerIds = React.useMemo(
+    () => current ? mixPartners(records, current.tid) : [], [records, current?.tid]);
   if (!current) return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
       {setButton}
@@ -412,6 +419,12 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
   const sectionTitle = { fontSize: 14, fontWeight: 700, marginBottom: 2 };
   const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
+  const previous = prevTid && prevTid !== current.tid ? resolveTracks([prevTid], records)[0] : null;
+  const mixed = previous && partnerIds.includes(previous.tid);
+  const goodMixes = resolveTracks(partnerIds, records);
+  const matches = suggestions.filter(s => !partnerIds.includes(s.tid));
+  const inThisSet = new Set(queue.map(q => q.record.id));
+
   // One line in Up next or Suggestions. Tapping the text plays it, if it can.
   const row = ({ tid, record, track }, { note, onOpen, action }) => (
     <div key={tid} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60,
@@ -425,7 +438,7 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
           <div style={{ ...ellipsis, fontSize: 14, fontWeight: 600 }}>{track.title}</div>
           <div style={{ ...ellipsis, fontSize: 12, color: 'var(--dim)', marginTop: 1 }}>{note}</div>
         </div>
-        <TrackNumbers track={track} />
+        <PitchNumbers track={track} playingBpm={t.bpm} />
       </div>
       {action}
     </div>
@@ -501,16 +514,49 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexShrink: 0 }}>
-        <button onClick={() => playAt(position - 1)} aria-label="Previous track"
+        <button onClick={() => playAt(position - 1, true)} aria-label="Previous track"
           style={{ ...phoneButton, width: 64, minHeight: 60, fontSize: 18, borderRadius: 14 }}>←</button>
         <button onClick={() => playAt(position + 1)}
           style={{ ...phoneButton, flex: 1, minHeight: 60, fontSize: 17, fontWeight: 700, borderRadius: 14,
             border: 'none', background: fg, color: bg }}>Next track →</button>
       </div>
 
+      {previous && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22, flexShrink: 0 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 12, color: 'var(--dim)' }}>Mixed from</div>
+            <div style={{ ...ellipsis, fontSize: 14, fontWeight: 600 }}>{previous.track.title}</div>
+          </div>
+          <button onClick={() => onToggleMix(previous.tid, current.tid)} aria-pressed={mixed} style={{
+            ...phoneButton, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8,
+            ...(mixed && { background: accent, color: '#0E0C0A', borderColor: 'transparent' }),
+          }}>{mixed ? Icon.Check : Icon.Heart} Good mix</button>
+        </div>
+      )}
+
+      {goodMixes.length > 0 && (
+        <div style={{ marginBottom: 22 }}>
+          <div style={sectionTitle}>Your good mixes</div>
+          {goodMixes.map(m => {
+            const at = queue.findIndex(q => q.tid === m.tid);
+            return row(m, {
+              note: `${m.record.artist}${inThisSet.has(m.record.id) ? '' : ' · record not in this set'}`,
+              onOpen: at >= 0 ? () => playAt(at) : undefined,
+              action: at >= 0
+                ? <PreviewBtn state={previewState(m.tid)} size={40}
+                    onClick={() => togglePreview(m.tid, m.record.artist, m.track.title || m.record.title)}
+                    accent={accent} fg={fg} border={border} />
+                : <button onClick={() => onAddSuggestion(m.tid, m.track.title)}
+                    aria-label={`Add ${m.track.title} to the set`} style={roundButton(false, border, fg, accent)}>+</button>,
+            });
+          })}
+        </div>
+      )}
+
       {upNext.length > 0 && (
         <div style={{ marginBottom: 22 }}>
           <div style={sectionTitle}>Up next</div>
+          {t.bpm != null && <div style={{ fontSize: 12, color: 'var(--dim)' }}>Pitch to match {t.bpm} BPM</div>}
           {upNext.map(u => row(u, {
             note: `${u.track.n ? `${u.track.n} · ` : ''}${u.record.artist}`,
             onOpen: () => playAt(u.qIdx),
@@ -521,15 +567,12 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
         </div>
       )}
 
-      {suggestions.length > 0 && (
+      {matches.length > 0 && (
         <div>
           <div style={sectionTitle}>Closest matches</div>
           <div style={{ fontSize: 12, color: 'var(--dim)', marginBottom: 2 }}>From the records in this set</div>
-          {suggestions.map(s => row(s, {
-            note: [
-              s.bpmDiff === 0 ? 'Same BPM' : `±${+s.bpmDiff.toFixed(1)} BPM`,
-              ['same key', 'key fits', 'key is close'][Math.ceil(s.keyPenalty)] || 'key clashes',
-            ].join(', '),
+          {matches.map(s => row(s, {
+            note: ['Same key', 'Key fits', 'Key is close'][Math.ceil(s.keyPenalty)] || 'Key clashes',
             action: <button onClick={() => onAddSuggestion(s.tid, s.track.title)}
               aria-label={`Add ${s.track.title} to the set`} style={roundButton(false, border, fg, accent)}>+</button>,
           }))}

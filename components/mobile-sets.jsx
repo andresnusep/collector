@@ -4,13 +4,31 @@
 const NO_TRACKS = [];
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// 'd123-0' → ['d123', 0]
+function splitTrackId(tid) {
+  const cut = tid.lastIndexOf('-');
+  return [tid.slice(0, cut), Number(tid.slice(cut + 1))];
+}
+
+// Tracks marked as a good mix with this one. A pair is stored on either record.
+function mixPartners(records, tid) {
+  const [id, index] = splitTrackId(tid);
+  const out = new Set();
+  for (const r of records) {
+    if (!r.mixes) continue;
+    if (r.id === id) (r.mixes[index] || []).forEach(other => out.add(other));
+    for (const [i, list] of Object.entries(r.mixes)) if (list.includes(tid)) out.add(`${r.id}-${i}`);
+  }
+  return [...out];
+}
+
 // Track ids → [{ tid, record, track }], skipping records no longer owned.
 function resolveTracks(trackIds, records) {
   const byId = new Map(records.map(r => [r.id, r]));
   return (trackIds || []).map(tid => {
-    const cut = tid.lastIndexOf('-');
-    const record = byId.get(tid.slice(0, cut));
-    const track = record?.tracks[Number(tid.slice(cut + 1))];
+    const [id, index] = splitTrackId(tid);
+    const record = byId.get(id);
+    const track = record?.tracks[index];
     return track ? { tid, record, track } : null;
   }).filter(Boolean);
 }
@@ -103,7 +121,8 @@ function MobileSetsHub({ savedSets, records, webDraft, onSaveWebDraft, onCreateS
   );
 }
 
-function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange, onAddTracks, onPlay }) {
+function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange, onAddTracks, onPlay, onPack }) {
+  const [packing, setPacking] = React.useState(false);
   const queue = resolveTracks(savedSet.trackIds, records);
   const gigs = [...(savedSet.gigs || (savedSet.gig ? [savedSet.gig] : []))]
     .sort((a, b) => (b.playedAt || '').localeCompare(a.playedAt || ''));
@@ -113,6 +132,12 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
     if (!next) setName(savedSet.name);
     else if (next !== savedSet.name) onRename(next);
   };
+  const toPack = recordsToPack(queue);
+  const packedCount = toPack.filter(({ record }) => savedSet.packed?.includes(record.id)).length;
+  if (packing) return (
+    <MobilePackingList name={savedSet.name} items={toPack} packed={savedSet.packed || NO_TRACKS}
+      onChange={onPack} onBack={() => setPacking(false)} />
+  );
   return (
     <div data-scroll style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
       <BackHeader onBack={onBack} title="Sets" fg="var(--fg)" border="var(--border)" />
@@ -129,6 +154,16 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
         <button onClick={onPlay} disabled={!queue.length}
           style={{ ...phoneButton, flex: 1, opacity: queue.length ? 1 : 0.4 }}>Play in Gig</button>
       </div>
+      {toPack.length > 0 && (
+        <button onClick={() => setPacking(true)} style={{ ...phoneButton, width: '100%', marginBottom: 14,
+          display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ flex: 1, textAlign: 'left' }}>Packing list</span>
+          <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--dim)' }}>
+            {packedCount === toPack.length ? 'All packed' : packedCount ? `${packedCount} of ${toPack.length} packed`
+              : plural(toPack.length, 'record')}</span>
+          <span style={{ opacity: 0.4, fontSize: 16 }}>›</span>
+        </button>
+      )}
 
       <MobileSetTracks queue={queue}
         onMove={(tid, target) => onChange(moveTrack(savedSet.trackIds, tid, target), 'Order changed')}
@@ -154,6 +189,64 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
         if (confirm(`Delete the set "${savedSet.name}"? The records stay in your library.`)) onDelete();
       }} style={{ ...phoneButton, marginTop: 22, border: 'none', padding: 0, color: 'var(--dim)' }}>
         Delete set</button>
+    </div>
+  );
+}
+
+// The records behind a set, each once, with the tracks used from it. By artist,
+// the order you'd look for them on a shelf.
+function recordsToPack(queue) {
+  const byId = new Map();
+  for (const { record, track } of queue) {
+    if (!byId.has(record.id)) byId.set(record.id, { record, tracks: [] });
+    byId.get(record.id).tracks.push(track);
+  }
+  return [...byId.values()].sort((a, b) =>
+    a.record.artist.localeCompare(b.record.artist) || a.record.title.localeCompare(b.record.title));
+}
+
+function MobilePackingList({ name, items, packed, onChange, onBack }) {
+  const done = items.filter(({ record }) => packed.includes(record.id)).length;
+  return (
+    <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 20px' }}>
+      <BackHeader onBack={onBack} title={name} fg="var(--fg)" border="var(--border)" />
+      <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5 }}>Packing list</div>
+      <div aria-live="polite" style={{ fontSize: 13, color: 'var(--dim)', margin: '4px 0 10px' }}>
+        {done === items.length ? `All ${plural(items.length, 'record')} packed` : `${done} of ${plural(items.length, 'record')} packed`}</div>
+      <div style={{ height: 8, borderRadius: 4, background: 'var(--hover)', marginBottom: 14 }}>
+        <div style={{ height: '100%', width: `${(done / items.length) * 100}%`, borderRadius: 4,
+          background: 'var(--accent)', transition: 'width 0.2s' }} />
+      </div>
+      {items.map(({ record: r, tracks }) => {
+        const on = packed.includes(r.id);
+        return (
+          <button key={r.id} role="checkbox" aria-checked={on} aria-label={`${r.title}, ${r.artist}`}
+            onClick={() => onChange(on ? packed.filter(id => id !== r.id) : [...packed, r.id])} style={{
+              width: '100%', minHeight: 72, padding: '8px 0', display: 'flex', alignItems: 'center', gap: 12,
+              border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent',
+              color: 'var(--fg)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer',
+            }}>
+            <span style={{ display: 'flex', flex: 1, minWidth: 0, alignItems: 'center', gap: 12, opacity: on ? 0.45 : 1 }}>
+              <RecordCover hue={r.cover.hue} shape={r.cover.shape} imageUrl={r.cover.image}
+                title={r.title} artist={r.artist} size={56}
+                style={{ width: 56, height: 56, borderRadius: 4, flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                {[[r.title, 14, 600], [r.artist, 12, 400], [`For ${tracks.map(t => t.n || t.title).join(', ')}`, 12, 400]]
+                  .map(([text, fontSize, fontWeight], i) => (
+                    <span key={i} style={{ display: 'block', fontSize, fontWeight, marginTop: i ? 1 : 0,
+                      color: i ? 'var(--dim)' : 'inherit',
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
+                  ))}
+              </span>
+            </span>
+            <span style={{ ...trackAddCheckStyle(on), width: 32, height: 32, borderRadius: 16 }}>{on && Icon.Check}</span>
+          </button>
+        );
+      })}
+      {done > 0 && (
+        <button onClick={() => onChange([])} style={{ ...phoneButton, marginTop: 14, border: 'none', padding: 0,
+          color: 'var(--dim)' }}>Untick all</button>
+      )}
     </div>
   );
 }
@@ -257,6 +350,21 @@ function TrackNumbers({ track }) {
       {track.bpm != null && <div style={{ fontSize: 15, fontWeight: 700 }}>{track.bpm}</div>}
       {(track.key || track.bpm == null) && (
         <div style={{ fontSize: 12, color: 'var(--dim)' }}>{track.key || 'No BPM'}</div>)}
+    </div>
+  );
+}
+
+// How far to move the pitch fader so this track matches the playing BPM.
+function PitchNumbers({ track, playingBpm }) {
+  if (track.bpm == null || playingBpm == null) return <TrackNumbers track={track} />;
+  const pct = pitchToMatch(track.bpm, playingBpm);
+  const size = Math.abs(pct).toFixed(1);
+  const far = Math.abs(pct) > PITCH_RANGE;
+  return (
+    <div style={{ textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: far ? 'var(--dim)' : 'inherit' }}>
+        {far ? 'Too far' : size === '0.0' ? '0%' : `${pct > 0 ? '+' : '−'}${size}%`}</div>
+      <div style={{ fontSize: 12, color: 'var(--dim)' }}>{track.bpm}{track.key && ` · ${track.key}`}</div>
     </div>
   );
 }

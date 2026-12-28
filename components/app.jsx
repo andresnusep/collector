@@ -127,6 +127,10 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     setSavedSets(ss => ss.map(s => s.id === id ? { ...s, trackIds } : s));
     if (activeSetId === id) setSet(trackIds);
   };
+  // Records of a set that are already in the bag (phone packing list).
+  const updateSavedSetPacked = (id, packed) => {
+    setSavedSets(ss => ss.map(s => s.id === id ? { ...s, packed } : s));
+  };
   const updateSavedSetGigs = (id, gigs) => {
     setSavedSets(ss => ss.map(s => s.id === id ? { ...s, gigs } : s));
   };
@@ -342,6 +346,20 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
       tracks: r.tracks.map((t, i) => i === trackIndex ? { ...t, bpm } : t),
     }));
   };
+
+  // Remember two tracks as a good mix, or forget it. Kept on one of the two
+  // records as mixes: { trackIndex: [other track ids] }; see mixPartners.
+  const toggleMix = (tid, otherTid) => setRecords(cur => {
+    const good = mixPartners(cur, tid).includes(otherTid);
+    const [id, index] = splitTrackId(tid), [otherId, otherIndex] = splitTrackId(otherTid);
+    const edit = (r, i, fn) => ({ ...r, mixes: { ...r.mixes, [i]: fn(r.mixes?.[i] || []) } });
+    return cur.map(r => {
+      if (!good) return r.id === id ? edit(r, index, list => [...list, otherTid]) : r;
+      if (r.id === id) r = edit(r, index, list => list.filter(x => x !== otherTid));
+      if (r.id === otherId) r = edit(r, otherIndex, list => list.filter(x => x !== tid));
+      return r;
+    });
+  });
 
   const deleteRecord = (id) => {
     setRecords(cur => cur.filter(r => r.id !== id));
@@ -927,7 +945,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           currentSetName={currentSetName}
           onSaveSet={saveCurrentSet} onCreateSet={createEmptySet}
           onRenameSet={renameSavedSet} onDeleteSet={deleteSavedSet}
-          onChangeSetTracks={updateSavedSetTracks}
+          onChangeSetTracks={updateSavedSetTracks} onPackSet={updateSavedSetPacked} onToggleMix={toggleMix}
           onAddGig={addGig} onUpdateGig={updateGig} onDeleteGig={deleteGig}
           profile={profile} setProfile={setProfile}
           user={user} onSignOut={onSignOut}
