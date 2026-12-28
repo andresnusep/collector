@@ -13,6 +13,8 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   const [libPage, setLibPage] = React.useState('records'); // 'records' | 'crates'
   const [openCrateId, setOpenCrateId] = React.useState(null);
   const [libSearch, setLibSearch] = React.useState('');
+  const [libOpenId, setLibOpenId] = React.useState(null); // record to show opened up
+  const [dailyOpen, setDailyOpen] = React.useState(false);
   const [profilePage, setProfilePage] = React.useState(null); // null | 'main' | 'calendar' | 'stats'
   const upcoming = (gigs || []).filter(g => gigStatus(g) === 'upcoming');
   const [openSetId, setOpenSetId] = React.useState(null); // set open in the Sets tab
@@ -81,6 +83,8 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
     && !(savedSets || []).some(s => s.trackIds.join() === set.join())
     ? { name: currentSetName || 'From the web builder', queue: draftQueue } : null;
 
+  const daily = React.useMemo(
+    () => dailyRecords(records, savedSets || NO_TRACKS)[0], [records, savedSets, tab]);
   const openSet = findSet(openSetId);
   const bg = darkMode ? '#0E0C0A' : '#F4EFE6';
   const fg = darkMode ? '#F4EFE6' : '#0E0C0A';
@@ -190,6 +194,13 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
         </div>
       )}
 
+      {dailyOpen && (
+        <MobileDaily records={records} savedSets={savedSets || NO_TRACKS} onClose={() => setDailyOpen(false)}
+          onSeeTracks={(r) => {
+            setLibSearch(r.title); setLibOpenId(r.id); setLibPage('records'); setTab('lib'); setDailyOpen(false);
+          }} />
+      )}
+
       {tab === 'now' && (
         <MobileNow queue={queue} position={position} playAt={playAt} records={records}
           savedSets={savedSets || []} gigSet={gigSet}
@@ -199,6 +210,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
             editSet(gigSet, [...gigSet.trackIds, tid], `Added ${title}`)}
           onTapBpm={() => setTab('sync')}
           prevTid={samePlace ? gig.prevTid : null} onToggleMix={onToggleMix}
+          onSetNote={recordActions.onSetTrackNote}
           accent={accent} fg={fg} bg={bg} border={border} />
       )}
       {tab === 'set' && (openSet ? (
@@ -226,7 +238,9 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           recordActions={recordActions} />
       )}
       {tab === 'lib' && libPage === 'records' && (
-        <MobileLibrary records={records} search={libSearch} setSearch={setLibSearch}
+        <MobileLibrary key={libOpenId} openId={libOpenId} records={records}
+          daily={!addSet && !libSearch ? daily : null} onOpenDaily={() => setDailyOpen(true)}
+          search={libSearch} setSearch={setLibSearch}
           discogsSync={discogsSync} onOpenImport={onOpenImport}
           onAddRecord={onAddRecord} recordActions={recordActions} setLibPage={setLibPage}
           addTrackIds={addTrackIds} onAddTrack={onAddTrack}
@@ -302,7 +316,7 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
 // ─────────── Now (gig mode) ───────────
 
 function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPickSet,
-                    onAddTracks, onAddSuggestion, onTapBpm, prevTid, onToggleMix,
+                    onAddTracks, onAddSuggestion, onTapBpm, prevTid, onToggleMix, onSetNote,
                     accent, fg, bg, border }) {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const current = queue[position];
@@ -513,13 +527,16 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexShrink: 0 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexShrink: 0 }}>
         <button onClick={() => playAt(position - 1, true)} aria-label="Previous track"
           style={{ ...phoneButton, width: 64, minHeight: 60, fontSize: 18, borderRadius: 14 }}>←</button>
         <button onClick={() => playAt(position + 1)}
           style={{ ...phoneButton, flex: 1, minHeight: 60, fontSize: 17, fontWeight: 700, borderRadius: 14,
             border: 'none', background: fg, color: bg }}>Next track →</button>
       </div>
+
+      <GigNote key={current.tid} track={t}
+        onSave={(note) => onSetNote(r.id, splitTrackId(current.tid)[1], note)} />
 
       {previous && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22, flexShrink: 0 }}>
@@ -869,7 +886,7 @@ function LibraryHeader({ page, setPage, note, children }) {
   );
 }
 
-function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
+function MobileLibrary({ records, openId, daily, onOpenDaily, search, setSearch, accent, fg, soft, border,
                          discogsSync, onOpenImport, onAddRecord, recordActions, setLibPage,
                          addTrackIds, onAddTrack }) {
   const [sortBy, setSortBy] = React.useState('recent');
@@ -900,7 +917,8 @@ function MobileLibrary({ records, search, setSearch, accent, fg, soft, border,
         genre={genre} setGenre={setGenre} genres={availableGenres}
         fg={fg} soft={soft} border={border} />
 
-      <MobileRecordGrid records={filtered} accent={accent} fg={fg} border={border}
+      {daily && genre === 'All' && <DailyRow record={daily} onOpen={onOpenDaily} />}
+      <MobileRecordGrid records={filtered} openId={openId} accent={accent} fg={fg} border={border}
         addTrackIds={addTrackIds} onAddTrack={onAddTrack}
         recordActions={recordActions} />
     </div>
@@ -1057,8 +1075,9 @@ function MobileNameForm({ initial = '', placeholder, submitLabel, onSubmit, onCa
 }
 
 // "+" adds a track to the set in progress; addTrackIds are the ones already in it.
-function MobileRecordGrid({ records, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
-  const [expanded, setExpanded] = React.useState(null);
+function MobileRecordGrid({ records, openId = null, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
+  const [expanded, setExpanded] = React.useState(openId);
+  const [noteTid, setNoteTid] = React.useState(null); // track whose note is being written
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 20 }}>
       {records.map(r => {
@@ -1106,28 +1125,23 @@ function MobileRecordGrid({ records, accent, fg, border, addTrackIds, onAddTrack
                   const tid = `${r.id}-${i}`;
                   const inSet = addTrackIds.has(tid);
                   return (
-                    <div key={i} style={{
-                      display: 'flex', alignItems: 'center', gap: 10,
-                      padding: '6px 4px',
-                      borderBottom: i < r.tracks.length - 1
-                        ? `1px solid ${border}` : 'none',
-                    }}>
+                    <div key={i} style={{ padding: '0 4px',
+                      borderBottom: i < r.tracks.length - 1 ? `1px solid ${border}` : 'none' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
                       <div style={{
                         fontFamily: 'JetBrains Mono, monospace',
                         fontSize: 10, opacity: 0.55, width: 22, flexShrink: 0,
                       }}>{t.n || String(i + 1).padStart(2, '0')}</div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 500,
-                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {t.title}
-                        </div>
-                        {t.len && (
-                          <div style={{
-                            fontFamily: 'JetBrains Mono, monospace',
-                            fontSize: 9, opacity: 0.5,
-                          }}>{t.len}</div>
-                        )}
-                      </div>
+                      <button onClick={() => setNoteTid(noteTid === tid ? null : tid)} aria-expanded={noteTid === tid}
+                        aria-label={`${t.title}. ${t.note ? `Note: ${t.note}` : 'Add a note'}`} style={{
+                          flex: 1, minWidth: 0, minHeight: 44, padding: 0, border: 'none', background: 'transparent',
+                          color: fg, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer',
+                        }}>
+                        <span style={{ display: 'block', fontSize: 12, fontWeight: 500,
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+                        <span style={{ display: 'block', fontSize: 11, marginTop: 1, overflowWrap: 'anywhere',
+                          opacity: t.note ? 1 : 0.55 }}>{[t.len !== '0:00' && t.len, t.note || 'Add note'].filter(Boolean).join(' · ')}</span>
+                      </button>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <div style={{ fontFamily: 'JetBrains Mono, monospace',
                           fontSize: 11, fontWeight: 700 }}>{t.bpm ?? '—'}</div>
@@ -1141,6 +1155,11 @@ function MobileRecordGrid({ records, accent, fg, border, addTrackIds, onAddTrack
                       <button onClick={() => onAddTrack(tid, t.title)} aria-pressed={inSet}
                         aria-label={inSet ? `Remove ${t.title} from the set` : `Add ${t.title} to a set`}
                         style={roundButton(inSet, border, fg, accent)}>{inSet ? '✓' : '+'}</button>
+                    </div>
+                    {noteTid === tid && recordActions && (
+                      <TrackNoteEditor note={t.note} title={t.title} onDone={() => setNoteTid(null)}
+                        onSave={(note) => recordActions.onSetTrackNote(r.id, i, note)} style={{ paddingBottom: 10 }} />
+                    )}
                     </div>
                   );
                 })}

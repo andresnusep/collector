@@ -165,6 +165,7 @@ function MobileSetPage({ savedSet, records, onBack, onRename, onDelete, onChange
         </button>
       )}
 
+      <SetShape queue={queue} />
       <MobileSetTracks queue={queue}
         onMove={(tid, target) => onChange(moveTrack(savedSet.trackIds, tid, target), 'Order changed')}
         onRemove={({ tid, track }) =>

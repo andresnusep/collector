@@ -347,6 +347,12 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
     }));
   };
 
+  const setTrackNote = (recordId, trackIndex, note) => {
+    setRecords(cur => cur.map(r => r.id !== recordId ? r : {
+      ...r, tracks: r.tracks.map((t, i) => i === trackIndex ? { ...t, note } : t),
+    }));
+  };
+
   // Remember two tracks as a good mix, or forget it. Kept on one of the two
   // records as mixes: { trackIndex: [other track ids] }; see mixPartners.
   const toggleMix = (tid, otherTid) => setRecords(cur => {
@@ -959,7 +965,7 @@ function CollectorStudio({ tweaks, setTweaks, user, onSignOut }) {
           recordActions={{
             crates, onEdit: openEditRecord,
             onRefreshDiscogs: refreshDiscogsRecord, onRefreshAlbumBpms: refreshAlbumBpms,
-            onRateRecord: rateRecord, onSetTrackEnergy: setTrackEnergy,
+            onRateRecord: rateRecord, onSetTrackEnergy: setTrackEnergy, onSetTrackNote: setTrackNote,
             onAddToCrate: addToCrate, onRemoveFromCrate: removeFromCrate, onNewCrate: newCrate,
           }}
           darkMode={tweaks.theme === 'dark'} accent={ACCENTS[tweaks.accent] || tweaks.accent} />

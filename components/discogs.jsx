@@ -565,6 +565,7 @@ function mergeDiscogsIntoRecord(full, existing) {
         mood: prev.mood || '',
         energy: prev.energy ?? null,
         rating: prev.rating ?? null,
+        note: prev.note || '',
         bpmTried: false, // re-try auto BPM lookup since title may have changed
       };
     });
