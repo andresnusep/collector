@@ -29,7 +29,7 @@ const app = SOURCES.map((path) => {
 }).join(';\n');
 const js = [...VENDOR.map(path => read(`node_modules/${path}`)), app].join(';\n');
 
-const hash = createHash('sha256').update(js).digest('hex').slice(0, 10);
+const hash = createHash('sha256').update(js).digest('hex').slice(0, 12);
 const html = read('index.html').replace(/dist\/app\.js(\?v=\w+)?/, `dist/app.js?v=${hash}`);
 
 if (process.argv.includes('--check')) {
