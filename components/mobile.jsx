@@ -547,41 +547,41 @@ function MobileNow({ queue, position, playAt, records, savedSets, gigSet, onPick
       <div ref={card} style={{ background: accent, color: 'var(--on-accent)', borderRadius: 14, padding: '18px 16px 16px',
         position: 'relative', overflow: 'hidden',
         margin: '22px 0 8px', flexShrink: 0, minHeight: 128, boxSizing: 'border-box',
-        display: 'flex', alignItems: 'flex-end', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
-        <div key={current.tid} className="cs-enter" style={{ flex: 1, minWidth: 0, animation: 'cs-enter 320ms ease-out' }}>
+        display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <div key={current.tid} className="cs-enter" style={{ animation: 'cs-enter 320ms ease-out' }}>
           {t.bpm != null ? (
-            <>
-              <div style={{ fontSize: 'min(104px, calc(40vw - 52px))', fontWeight: 600, lineHeight: 0.8,
-                letterSpacing: '-0.05em', marginLeft: '-0.03em', fontVariantNumeric: 'normal' }}>{t.bpm}</div>
-              <div style={{ fontSize: 13, fontWeight: 600, marginTop: 14 }}>BPM</div>
-            </>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <span style={{ fontSize: 'min(104px, calc(40vw - 52px))', fontWeight: 600, lineHeight: 0.8,
+                letterSpacing: '-0.05em', marginLeft: '-0.03em' }}>{t.bpm}</span>
+              <span style={{ fontSize: 18, fontWeight: 600 }}>BPM</span>
+            </div>
           ) : (
-            <>
-              <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.6, marginBottom: 12 }}>No BPM yet</div>
+            // As tall as the number, so Next track doesn't move
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+              height: 'calc(min(104px, 40vw - 52px) * 0.8)' }}>
+              <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: -0.5 }}>No BPM yet</span>
               <button onClick={onTapBpm} style={{ ...phoneButton, border: 'none',
                 background: '#222222', color: '#F1F1F1' }}>Tap it in Sync</button>
-            </>
+            </div>
           )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '8px 10px', alignItems: 'baseline',
-          fontSize: 13, fontWeight: 600 }}>
-          {[['Key', t.key], ['RPM', r.rpm && r.rpm !== 33 ? r.rpm : '33⅓']].map(([label, value]) => value && (
-            <React.Fragment key={label}>
-              <span>{label}</span>
-              <span style={{ fontSize: 28, fontWeight: 600, lineHeight: 1 }}>{value}</span>
-            </React.Fragment>
-          ))}
-          {t.energy >= 1 && t.energy <= 5 && (
-            <>
-              <span>Energy</span>
-              <span role="img" aria-label={`${t.energy} of 5`} style={{ display: 'flex', gap: 4 }}>
+        {/* Always these three in the same place, so the eye knows where to go */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 76px' }}>
+          {[['Key', t.key || '–'], ['RPM', r.rpm && r.rpm !== 33 ? r.rpm : '33⅓'],
+            ['Energy', t.energy >= 1 && t.energy <= 5 ? (
+              <span role="img" aria-label={`${t.energy} of 5`} style={{ display: 'flex', alignItems: 'center', gap: 5, height: 24 }}>
                 {[1, 2, 3, 4, 5].map(n => (
-                  <span key={n} style={{ width: 8, height: 8, borderRadius: 4, boxSizing: 'border-box',
+                  <span key={n} style={{ width: 11, height: 11, borderRadius: 6, boxSizing: 'border-box',
                     border: '1.5px solid #222222', background: n <= t.energy ? '#222222' : 'transparent' }} />
                 ))}
               </span>
-            </>
-          )}
+            ) : '–'],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>{label}</div>
+              <div style={{ fontSize: 22, fontWeight: 600, lineHeight: '24px' }}>{value}</div>
+            </div>
+          ))}
         </div>
       </div>
 
