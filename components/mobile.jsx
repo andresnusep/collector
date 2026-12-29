@@ -15,6 +15,9 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
   const [libSearch, setLibSearch] = React.useState('');
   const [libOpenId, setLibOpenId] = React.useState(null); // record to show opened up
   const [dailyOpen, setDailyOpen] = React.useState(false);
+  const [tapTid, setTapTid] = React.useState(null); // swiped in Library, to tap its BPM
+  const tapped = tapTid && window.parseTrackId(tapTid);
+  const libraryActions = { ...recordActions, onTapBpm: setTapTid };
   const [profilePage, setProfilePage] = React.useState(null); // null | 'main' | 'calendar' | 'stats' | 'backup'
   const upcoming = (gigs || []).filter(g => gigStatus(g) === 'upcoming');
   const [openSetId, setOpenSetId] = React.useState(null); // set open in the Sets tab
@@ -283,14 +286,14 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           addSet={addSet} addTrackIds={addTrackIds} onAddTrack={onAddTrack}
           onMakeSet={(name) => addTo(onCreateSet(name), name)}
           onRenameCrate={onRenameCrate} onDeleteCrate={onDeleteCrate} setLibPage={setLibPage}
-          recordActions={recordActions} />
+          recordActions={libraryActions} />
       )}
       {tab === 'lib' && libPage !== 'crates' && (
         <MobileLibrary page={libPage} key={libOpenId} openId={libOpenId} records={records}
           daily={libSearch ? null : daily} onOpenDaily={() => setDailyOpen(true)}
           search={libSearch} setSearch={setLibSearch}
           discogsSync={discogsSync} onOpenImport={onOpenImport}
-          onAddRecord={onAddRecord} recordActions={recordActions} setLibPage={setLibPage}
+          onAddRecord={onAddRecord} recordActions={libraryActions} setLibPage={setLibPage}
           addTrackIds={addTrackIds} onAddTrack={onAddTrack}
           accent={accent} fg={fg} soft={soft} border={border} />
       )}
@@ -299,6 +302,11 @@ function MobileApp({ records, set, currentSetName, crates, savedSets, gigs,
           records={records} savedSets={savedSets} setTrackIds={gigSet?.trackIds || NO_TRACKS} onSetTrackBpm={onSetTrackBpm}
           nowTid={queue[position]?.tid} nextTid={queue[(position + 1) % queue.length]?.tid}
           accent={accent} fg={fg} bg={bg} darkMode={darkMode} />
+      )}
+      {tapped && (
+        <TapOneTrack key={tapTid} tid={tapTid} record={tapped.record} track={tapped.track}
+          onSave={(bpm) => onSetTrackBpm(tapped.record.id, tapped.idx, bpm)}
+          onClose={() => setTapTid(null)} accent={accent} fg={fg} darkMode={darkMode} />
       )}
       {picking && (
         <MobileSetPicker title={picking.many ? 'In these sets' : picking.tid ? 'Add to a set' : 'Switch set'} subtitle={picking.title}
@@ -1166,6 +1174,13 @@ function MobileNameForm({ initial = '', placeholder, submitLabel, onSubmit, onCa
 function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border, addTrackIds, onAddTrack, recordActions }) {
   const [expanded, setExpanded] = React.useState(openId);
   const [noteTid, setNoteTid] = React.useState(null); // track whose note is being written
+  // The hint goes away for good after the first swipe.
+  const [swipeHint, setSwipeHint] = React.useState(() => !localStorage.getItem('cs-swiped-bpm'));
+  const tapBpm = (tid) => {
+    localStorage.setItem('cs-swiped-bpm', '1');
+    setSwipeHint(false);
+    recordActions.onTapBpm(tid);
+  };
   // Opening a record brings it to the top. Another one closing above it shifts
   // the list, so first put it back where it was tapped, then glide from there.
   const opening = React.useRef(null); // { card, top }
@@ -1230,12 +1245,17 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                 display: 'flex', flexDirection: 'column',
                 borderTop: `1px solid ${border}`, padding: '4px 8px 8px',
               }}>
+                {swipeHint && (
+                  <div style={{ fontSize: 13, color: 'var(--dim)', padding: '8px 4px 4px' }}>
+                    Swipe a song left to tap its BPM</div>
+                )}
                 {r.tracks.map((t, i) => {
                   const tid = `${r.id}-${i}`;
                   const inSet = addTrackIds.has(tid);
                   return (
                     <div key={i} style={{ padding: '0 4px',
                       borderBottom: i < r.tracks.length - 1 ? `1px solid ${border}` : 'none' }}>
+                    <SwipeRow label="Tap BPM" onSwipe={() => tapBpm(tid)}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
                       <button onClick={() => recordActions.onToggleFavorite(r.id, i)} aria-pressed={!!t.fav}
                         aria-label={`${t.n || i + 1}. Favorite ${t.title}`} style={{
@@ -1263,6 +1283,7 @@ function MobileRecordGrid({ records, openId = null, onClose, accent, fg, border,
                         aria-label={inSet ? `${t.title} is in the set. Choose sets` : `Add ${t.title} to a set`}
                         style={roundButton(inSet, border, fg, 'var(--match)')}>{inSet ? '✓' : '+'}</button>
                     </div>
+                    </SwipeRow>
                     {noteTid === tid && recordActions && (
                       <TrackNoteEditor note={t.note} title={t.title} onDone={() => setNoteTid(null)}
                         onSave={(note) => recordActions.onSetTrackNote(r.id, i, note)} style={{ paddingBottom: 10 }} />
