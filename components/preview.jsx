@@ -10,7 +10,7 @@ const CACHE_KEY = 'cs-itunes-cache';
 // Bump when the matching algorithm changes — old wrong matches (piano
 // covers, tribute-band hits) get flushed on next load instead of
 // lingering in localStorage forever.
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 const CACHE_VERSION_KEY = 'cs-itunes-cache-v';
 
 (function migrateCache() {
@@ -39,30 +39,70 @@ function normalizeEntry(v) {
   return { u: null, d: null };
 }
 
-// Normalize for fuzzy comparison: strip "the ", punctuation, lowercase.
+// Lowercase words without accents, "(2015 version)", "feat. …" or punctuation.
 function normalize(s) {
-  return String(s || '').toLowerCase()
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/^the\s+/, '')
-    .replace(/\([^)]*\)/g, ' ')     // drop "(remastered)", "(2015 version)" etc.
-    .replace(/\bfeat\.?\b.*$/i, ' ')  // drop "feat. …"
-    .replace(/\bft\.?\b.*$/i, ' ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/\b(feat|ft)\b.*$/, ' ')
+    .replace(/['’`]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
-// Jaccard-ish word overlap, with exact-match + substring bonuses.
-function similarity(a, b) {
-  const na = normalize(a), nb = normalize(b);
-  if (!na || !nb) return 0;
-  if (na === nb) return 1;
-  if (na.includes(nb) || nb.includes(na)) return 0.85;
-  const wa = new Set(na.split(' ').filter(Boolean));
-  const wb = new Set(nb.split(' ').filter(Boolean));
-  if (!wa.size || !wb.size) return 0;
-  const inter = [...wa].filter(x => wb.has(x)).length;
-  const union = new Set([...wa, ...wb]).size;
-  return inter / union;
+// Share of words two texts have in common.
+function overlap(a, b) {
+  const wa = new Set(a.split(' ')), wb = new Set(b.split(' '));
+  const both = [...wa].filter(x => wb.has(x)).length;
+  return both / (wa.size + wb.size - both);
+}
+
+// How alike two words are, 0 to 1, by the letters to change.
+function spelling(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return 1 - row[b.length] / Math.max(a.length, b.length);
+}
+
+// 0 when it's another song. An artist's songs often share words ("Baila",
+// "Baila conmigo"), so most of the title has to be the same.
+const TITLE_NOISE = /\b(remaster(ed|izado)?|original|version|mix|mono|stereo|album|single|ep|lp|part|pt|parte)\b/g;
+function titleMatch(a, b) {
+  const clean = (t) => {
+    const full = normalize(t);
+    return full.replace(TITLE_NOISE, ' ').replace(/\s+/g, ' ').trim() || full;
+  };
+  const x = clean(a), y = clean(b);
+  if (!x || !y) return 0;
+  const tx = x.replace(/ /g, ''), ty = y.replace(/ /g, '');
+  if (tx === ty) return 1;
+  const nx = x.match(/\d+/g), ny = y.match(/\d+/g);
+  if (nx && ny && nx.join() !== ny.join()) return 0; // part 1 isn't part 2
+  const score = Math.max(overlap(x, y), spelling(tx, ty) >= 0.85 ? 0.85 : 0);
+  return score >= 0.6 ? score : 0;
+}
+
+// "Bad Bunny & Benito Antonio Martínez Ocasio" → the whole and each name.
+function artistNames(artist) {
+  const parts = String(artist || '').split(/\s*[,&/+;]\s*|\s+(?:feat\.?|ft\.?|vs\.?|with|con|and|y|e|x)\s+/i);
+  return [...new Set([artist, ...parts].map(normalize).filter(Boolean))];
+}
+function artistMatch(a, b) {
+  let best = 0;
+  for (const x of artistNames(a)) {
+    for (const y of artistNames(b)) {
+      if (x === y) return 1;
+      const inside = ` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `);
+      best = Math.max(best, inside ? 0.85 : overlap(x, y));
+    }
+  }
+  return best;
 }
 
 // Words that signal a non-original version. Penalize if the user's title
@@ -92,78 +132,91 @@ const COMPILATION_ARTISTS = [
   'soundtrack', 'ost', 'original soundtrack', 'mixtape', 'unknown artist',
 ];
 
+// Whole words: "spa" isn't in "Spanish", nor "live" in "Olive".
+const hasWord = (text, words) => words.some(w => ` ${normalize(text)} `.includes(` ${normalize(w)} `));
+const FAKE_ARTIST_WORDS = ['tribute', 'karaoke', 'cover', 'covers', 'made famous by', 'in the style of', 'lullaby'];
+
+const isCompilation = (artist) => COMPILATION_ARTISTS.includes(normalize(artist))
+  || COMPILATION_ARTISTS.includes(String(artist).trim().toLowerCase());
+
 function scoreResult(r, wantArtist, wantTitle) {
   if (!r.previewUrl) return -Infinity; // no preview → useless
-  const artistSim = similarity(r.artistName || '', wantArtist);
-  const titleSim = similarity(r.trackName || '', wantTitle);
-  const isComp = COMPILATION_ARTISTS.includes(normalize(wantArtist));
-  // Hard artist gate: a tribute/cover act that name-checks the real
-  // artist in the album title can match the search query exactly while
-  // having an entirely different artistName. Without this gate, a
-  // "Doom Tribute Band" version of an MF Doom track sails through on
-  // title alone. Skipped for compilations, where the album artist is
-  // generic ("Various Artists") and the title is all we can trust.
-  if (!isComp && artistSim < 0.5) return -Infinity;
-  // Artist match matters more than title match (wrong artist = wrong song).
-  // On a compilation, lean almost entirely on the title.
-  let score = isComp
-    ? titleSim * 90 + artistSim * 10
-    : artistSim * 65 + titleSim * 35;
-  const foundName = (r.trackName || '').toLowerCase();
-  const foundCollection = (r.collectionName || '').toLowerCase();
-  const wantName = String(wantTitle).toLowerCase();
-  const wantsAlt = ALT_VERSION_WORDS.some(w => wantName.includes(w));
-  if (!wantsAlt) {
-    // Penalize hard when the alt-marker shows up in either the track
-    // title OR the album/collection name — "Piano Tribute to Bad Bunny"
-    // hides the marker in the album, not the song title.
-    for (const w of ALT_VERSION_WORDS) {
-      if (foundName.includes(w) || foundCollection.includes(w)) {
-        score -= 35;
-        break;
-      }
-    }
-  }
+  const isComp = isCompilation(wantArtist);
+  // Title and artist both have to be right: a different song by the same
+  // artist is as wrong as the same title by someone else. On a compilation the
+  // artist isn't known, so there only the very same title will do.
+  const title = titleMatch(r.trackName, wantTitle);
+  if (!title || (isComp && title < 1)) return -Infinity;
+  const artist = isComp ? 1 : artistMatch(r.artistName, wantArtist);
+  if (artist < 0.6 || (hasWord(r.artistName, FAKE_ARTIST_WORDS) && !hasWord(wantArtist, FAKE_ARTIST_WORDS))) return -Infinity;
+  let score = title * 60 + artist * 40;
+  // The marker can also hide in the album: "Piano Tribute to Bad Bunny". The
+  // brackets count here, so "(Live)" does too.
+  const about = `${r.trackName || ''} ${r.collectionName || ''}`.replace(/[()[\]]/g, ' ');
+  if (!hasWord(wantTitle, ALT_VERSION_WORDS) && hasWord(about, ALT_VERSION_WORDS)) score -= 35;
   return score;
 }
 
-// Returns { url, durationMs } — null url when no confident match.
+async function askApple(path) {
+  const res = await fetch(`https://itunes.apple.com/${path}`);
+  if (!res.ok) throw new Error(`iTunes ${res.status}`);
+  return (await res.json()).results || [];
+}
+const searchApple = (term) =>
+  askApple(`search?term=${encodeURIComponent(term)}&entity=song&limit=50`);
+
+// The record's own tracklist on Apple, or [] when it isn't there. A search for
+// songs only gives one or two per album, so it can miss the right one.
+const albumSongs = new Map(); // record id → promise of its songs
+function recordSongs(record) {
+  if (!albumSongs.has(record.id)) {
+    const isComp = isCompilation(record.artist);
+    const asking = (async () => {
+      // Found through its songs: the album search hides many real albums.
+      const albums = await searchApple(isComp ? record.title : `${searchName(record.artist)} ${record.title}`);
+      const best = albums.map(a => {
+        const title = titleMatch(a.collectionName, record.title);
+        const artist = isComp ? 1 : artistMatch(a.artistName, record.artist);
+        const wrong = !title || artist < 0.6 || (isComp && title < 1) || hasWord(a.artistName, FAKE_ARTIST_WORDS);
+        return { id: a.collectionId, s: wrong ? 0 : title + artist };
+      }).sort((a, b) => b.s - a.s)[0];
+      return best?.s ? askApple(`lookup?id=${best.id}&entity=song&limit=200`) : [];
+    })();
+    albumSongs.set(record.id, asking);
+    asking.catch(() => albumSongs.delete(record.id)); // ask again next time
+  }
+  return albumSongs.get(record.id);
+}
+
+// The first name finds more than a long list of them.
+const searchName = (artist) => artistNames(artist)[1] || artist;
+
+// Returns { url, durationMs }, with a null url when iTunes doesn't have the
+// song: no preview is better than another song. Throws when it can't be asked.
 // durationMs comes from iTunes's trackTimeMillis on the winning hit, so we
 // get a real duration for free every time a preview is looked up.
-async function fetchPreviewMeta(artist, title) {
+async function fetchPreviewMeta(artist, title, record) {
   if (!artist || !title) return { url: null, durationMs: null };
-  const cleanTitle = String(title).replace(/\s*\([^)]*\)/g, '').trim();
-  // For compilations the album artist ("Various Artists") would pollute the
-  // search — drop it and search by title alone.
-  const isComp = COMPILATION_ARTISTS.includes(normalize(artist));
-  const term = (isComp ? cleanTitle : `${artist} ${cleanTitle}`).trim();
-  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=10`;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return { url: null, durationMs: null };
-    const data = await res.json();
-    const results = data.results || [];
-    if (!results.length) return { url: null, durationMs: null };
-    const scored = results
+  const cleanTitle = String(title).replace(/\s*\([^)]*\)/g, '').trim() || title;
+  // Compilations have no name to search with.
+  const places = [
+    record?.title && (() => recordSongs(record)),
+    !isCompilation(artist) && (() => searchApple(`${searchName(artist)} ${cleanTitle}`)),
+    () => searchApple(cleanTitle),
+  ].filter(Boolean);
+  for (const songs of places) {
+    const best = (await songs())
       .map(r => ({ r, s: scoreResult(r, artist, cleanTitle) }))
-      .sort((a, b) => b.s - a.s);
-    // Reject if the best match is still weak — better to show no preview
-    // than a confidently-wrong one.
-    // Higher floor than before (was 35). With the new hard artist gate
-    // a low score now means *both* artist and title were shaky, which
-    // is the case where wrong previews used to slip through.
-    if (scored[0].s < 55) return { url: null, durationMs: null };
-    const hit = scored[0].r;
-    const durationMs = typeof hit.trackTimeMillis === 'number' && hit.trackTimeMillis > 0
-      ? hit.trackTimeMillis : null;
-    // iTunes returns previewUrl as http:// by default. Force https:// so
-    // playing a preview from a secure page doesn't trigger mixed-content
-    // warnings / blocks. The Apple CDN supports both schemes identically.
-    const safeUrl = hit.previewUrl
-      ? hit.previewUrl.replace(/^http:\/\//i, 'https://')
-      : null;
-    return { url: safeUrl, durationMs };
-  } catch { return { url: null, durationMs: null }; }
+      .sort((a, b) => b.s - a.s)[0];
+    if (!best || best.s < 40) continue;
+    const ms = best.r.trackTimeMillis;
+    return {
+      // iTunes can say http://, which a secure page may not play.
+      url: best.r.previewUrl.replace(/^http:\/\//i, 'https://'),
+      durationMs: typeof ms === 'number' && ms > 0 ? ms : null,
+    };
+  }
+  return { url: null, durationMs: null };
 }
 
 // Dispatch a global event so any listener (app.jsx) can backfill track.len
@@ -178,7 +231,7 @@ function announceDuration(trackKey, durationMs) {
 }
 
 async function getPreview(trackKey, artist, title, opts = {}) {
-  const cache = loadCache();
+  let cache = loadCache();
   if (!opts.force && trackKey in cache) {
     const entry = normalizeEntry(cache[trackKey]);
     // Announce cached duration too — the app may have started after the
@@ -186,7 +239,10 @@ async function getPreview(trackKey, artist, title, opts = {}) {
     announceDuration(trackKey, entry.d);
     return entry.u;
   }
-  const meta = await fetchPreviewMeta(artist, title);
+  let meta;
+  // Not kept when iTunes couldn't be asked, so the next tap tries again.
+  try { meta = await fetchPreviewMeta(artist, title, window.parseTrackId?.(trackKey)?.record); } catch { return null; }
+  cache = loadCache(); // others may have been found meanwhile
   cache[trackKey] = { u: meta.url, d: meta.durationMs };
   saveCache(cache);
   announceDuration(trackKey, meta.durationMs);
